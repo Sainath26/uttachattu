@@ -1,100 +1,402 @@
-"""Extract conservative, source-linked facts from normalized OCR output."""
+"""Extract source-linked facts from normalized label text, and do arithmetic on them. No network calls."""
 
-from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
+from dataclasses import dataclass, field
+from decimal import Decimal, ROUND_CEILING, ROUND_HALF_UP
 import re
 
 
 @dataclass(frozen=True)
+class Block:
+    text: str
+    region: tuple[float, float, float, float] | None = None
+
+
+@dataclass(frozen=True)
+class Table:
+    rows: tuple[tuple[str, ...], ...]
+    region: tuple[float, float, float, float] | None = None
+    merged: frozenset[int] = frozenset()  # rows with a merged cell that is not a full-width title
+    title: str = ""
+
+
+@dataclass(frozen=True)
 class Label:
-    blocks: tuple[str, ...]
-    tables: tuple[tuple[tuple[str, ...], ...], ...] = ()
+    blocks: tuple = ()
+    tables: tuple = ()
     partial: bool = False
 
+    def __post_init__(self):
+        object.__setattr__(self, "blocks", tuple(Block(b) if isinstance(b, str) else b for b in self.blocks))
+        object.__setattr__(self, "tables", tuple(t if isinstance(t, Table) else Table(tuple(t)) for t in self.tables))
 
-BASIS = re.compile(r"\bper\s+(\d+(?:\.\d+)?)\s*(ml|g)\b", re.I)
-MEASURE = re.compile(r"(\d+(?:\.\d+)?)\s*(kcal|mg|g|kj)", re.I)
-PACK = re.compile(r"\b(?:net\s+(?:quantity|volume|weight)|pack\s+size)\s*[:–-]?\s*(\d+(?:\.\d+)?)\s*(ml|g)\b", re.I)
+
+NUMBER = r"\d+(?:,\d{3})*(?:\.\d+)?|\.\d+"
+UNITS = {"kcal": "kcal", "cal": "kcal", "calories": "kcal", "kj": "kJ", "mg": "mg", "mcg": "mcg", "µg": "mcg",
+         "g": "g", "gm": "g", "gms": "g", "gram": "g", "grams": "g"}
+UNIT = r"kcal|calories|cal|kj|mcg|µg|mg|grams?|gms?|g"
+MEASURE = re.compile(rf"(<|less than|not more than|nmt|upto|up to|≤)?\s*({NUMBER})\s*({UNIT})?\.?", re.I)
+NAME_UNIT = re.compile(rf"[(\[,]\s*({UNIT})\s*[)\]]?\s*$", re.I)
+BASIS = re.compile(rf"(?:\bper\b|\b/|^)\s*({NUMBER})\s*(ml|gms?|g)\b", re.I)
+SERVE = re.compile(r"\bper\s+(?:serve|serving|portion|sachet|piece|biscuit)\b|\bserving\b", re.I)
+SERVE_SIZE = re.compile(rf"\b(?:serving|serve|portion)\s+size\s*(?:is|of)?\s*[:–-]?\s*(?:approx\.?\s*)?(?:[^\d\n]{{0,24}}\()?({NUMBER})\s*(ml|gms?|g)\b", re.I)
+BRACKET_SIZE = re.compile(rf"\(\s*(?:approx\.?\s*)?({NUMBER})\s*(ml|gms?|g)\s*\)", re.I)
+PACK_WORDS = r"net\s*(?:wt|weight|qty|quantity|vol|volume|contents?)|pack\s+size"
+PACK_START = re.compile(rf"\b(?:{PACK_WORDS})\b", re.I)
+PACK_UNIT = r"kgs?|gms?|grams?|g|ml|millilitres?|litres?|liters?|ltrs?|l"
+PACK_AMOUNT = re.compile(rf"(?:(\d+)\s*[x×]\s*)?({NUMBER})\s*({PACK_UNIT})\b", re.I)
+CODE = re.compile(r"(?<![\d.])(\d{3,4}[a-f]?(?:\s?\((?:i|ii|iii|iv|v|vi|vii|viii|ix|x)\))?)(?!\s*(?:%|g\b|mg\b|ml\b|\d|\.\d))", re.I)
+STOP = re.compile(
+    rf"^(?:{PACK_WORDS}|allerg|contains\b|may\s+contain|nutrition|storage|store\b|keep\b|best\s+before|use\s+by|expiry|"
+    r"mfg|mfd|pkd|manufactur|marketed|packed|packaged|imported|customer|consumer|address|batch|lot\b|m\.?r\.?p|fssai|"
+    r"lic\b|date\b|directions?|how\s+to|usage|instructions?|warning|serving|for\s+feedback|country\s+of)", re.I)
+
 NAMES = {
-    "energy": "energy", "calories": "energy", "energy (kcal)": "energy",
-    "total sugars": "totalSugars", "total sugar": "totalSugars",
+    "energy": "energy", "energy value": "energy", "calories": "energy", "calorific value": "energy",
+    "total sugars": "totalSugars", "total sugar": "totalSugars", "sugars": "totalSugars", "sugar": "totalSugars",
     "added sugars": "addedSugars", "added sugar": "addedSugars",
-    "carbohydrates": "carbohydrate", "carbohydrate": "carbohydrate",
-    "protein": "protein", "total fat": "fat", "fat": "fat", "sodium": "sodium",
-    "saturated fat": "saturatedFat", "trans fat": "transFat", "dietary fibre": "fiber",
-    "dietary fiber": "fiber", "salt": "salt", "cholesterol": "cholesterol",
+    "carbohydrates": "carbohydrate", "carbohydrate": "carbohydrate", "total carbohydrate": "carbohydrate",
+    "total carbohydrates": "carbohydrate", "protein": "protein", "proteins": "protein",
+    "total fat": "fat", "fat": "fat", "total fats": "fat", "fats": "fat", "sodium": "sodium",
+    "saturated fat": "saturatedFat", "saturated fats": "saturatedFat", "saturated fatty acids": "saturatedFat",
+    "saturates": "saturatedFat", "trans fat": "transFat", "trans fats": "transFat", "trans fatty acids": "transFat",
+    "dietary fibre": "fiber", "dietary fiber": "fiber", "fibre": "fiber", "fiber": "fiber",
+    "total dietary fibre": "fiber", "salt": "salt", "cholesterol": "cholesterol",
 }
+
+ALLERGENS = {
+    "a_milk": ("milk", "milk solids", "whey", "casein", "caseinate", "butter", "ghee", "cheese", "curd", "cream", "lactose"),
+    "a_peanut": ("peanut", "peanuts", "groundnut", "groundnuts"),
+    "a_tree_nut": ("tree nut", "tree nuts", "almond", "almonds", "cashew", "cashews", "cashewnut", "cashewnuts", "walnut",
+                   "walnuts", "pistachio", "pistachios", "hazelnut", "hazelnuts"),
+    "a_nut_unspecified": ("nut", "nuts"),
+    "a_soy": ("soy", "soya", "soybean", "soybeans", "soyabean", "soyabeans"),
+    "a_gluten": ("gluten", "wheat", "maida", "atta", "rye", "barley", "oats", "oat", "spelt", "semolina", "suji"),
+    "a_egg": ("egg", "eggs", "albumen"),
+    "a_fish": ("fish",),
+    "a_crustacean": ("crustacean", "crustaceans", "prawn", "prawns", "shrimp", "crab", "lobster"),
+    "a_sulphite": ("sulphite", "sulphites", "sulfite", "sulfites", "metabisulphite", "sulphur dioxide"),
+}
+# Phrases that contain an allergen word without being a source of that allergen.
+NOT_ALLERGEN = re.compile(
+    r"\b(?:(?:cocoa|peanut|groundnut|almond|cashew|shea|nut)\s+butter|cream\s+of\s+tartar|(?:coconut|soya?|almond|oat|cashew|rice)\s+(?:milk|cream)"
+    r"|tree\s+nuts?|butter\s*fruit|milk[- ]free|gluten[- ]free|nut[- ]free|egg[- ]?less)\b", re.I)
+KEEP = {"peanut butter": "peanut", "groundnut butter": "groundnut", "almond butter": "almond", "cashew butter": "cashew",
+        "nut butter": "nut", "almond milk": "almond", "cashew milk": "cashew", "soy milk": "soy", "soya milk": "soya",
+        "oat milk": "oat", "almond cream": "almond", "cashew cream": "cashew", "soy cream": "soy", "soya cream": "soya",
+        "oat cream": "oat", "tree nut": "treenut", "tree nuts": "treenut"}
+
+
+def allergens_in(text):
+    """Return {allergen id: matched word} for whole-word matches."""
+    plain = NOT_ALLERGEN.sub(lambda m: KEEP.get(" ".join(m[0].lower().split()), " "), text)
+    found = {}
+    for key, words in ALLERGENS.items():
+        for word in sorted((*words, *(("treenut",) if key == "a_tree_nut" else ())), key=len, reverse=True):
+            if match := re.search(rf"\b{re.escape(word)}\b", plain, re.I):
+                found[key] = "tree nut" if word == "treenut" else match[0]
+                break
+    if "a_sulphite" not in found and any(re.fullmatch(r"22[0-8]", code) for code in codes_in(text)):
+        found["a_sulphite"] = next(c for c in codes_in(text) if re.fullmatch(r"22[0-8]", c))
+    return found
+
+
+def codes_in(text):
+    """Additive codes, only where the text marks them as codes or lists them in brackets."""
+    found = []
+    for match in CODE.finditer(text):
+        before = text[:match.start()]
+        marked = re.search(r"(?:\bins|\be)[\s.:-]*(?:no\.?\s*)?(?:\d{3,4}[a-f]?(?:\s?\([ivx]+\))?\s*(?:,|&|and|/)\s*)*(?:ins|e)?[\s-]*$", before, re.I)
+        inside = before.count("(") + before.count("[") > before.count(")") + before.count("]")
+        if marked or inside:
+            code = re.sub(r"\s", "", match[1].lower())
+            if code not in found:
+                found.append(code)
+    return found
+
+
+def decimal(text):
+    return Decimal(text.replace(",", ""))
+
+
+def plain_number(value):
+    value = value if isinstance(value, Decimal) else decimal(value)
+    return format(value, "f")
+
+
+def split_items(text):
+    """Split at commas and semicolons outside brackets."""
+    parts, depth, current = [], 0, ""
+    for index, char in enumerate(text):
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth = max(0, depth - 1)
+        between_digits = char == "," and index and text[index - 1].isdigit() and text[index + 1:index + 4].isdigit()
+        if char in ",;" and depth == 0 and not between_digits:
+            parts.append(current)
+            current = ""
+        else:
+            current += char
+    parts.append(current)
+    return [clean for part in parts if (clean := part.strip(" .\t\n"))]
+
+
+def ingredient_items(facts):
+    items = []
+    for fact in facts:
+        if fact["type"] != "ingredients":
+            continue
+        for text in split_items(fact["value"]):
+            parent = {"id": f"i{len(items) + 1}", "text": text, "codes": codes_in(text), "factId": fact["id"], "parentId": None}
+            items.append(parent)
+            inner = re.search(r"[(\[](.*)[)\]]", text, re.S)
+            for child in split_items(inner[1]) if inner else []:
+                # A bracket holding only codes or a percentage describes its parent.
+                words = re.sub(r"\b(?:ins|e|no)\b|[\d.%()\[\]ivx,&\s-]", "", child, flags=re.I)
+                if len(words) > 2:
+                    items.append({"id": f"i{len(items) + 1}", "text": child, "codes": codes_in(child) or
+                                  codes_in(f"({child})"), "factId": fact["id"], "parentId": parent["id"]})
+    return items
+
+
+def _continues(text, previous, block):
+    if STOP.match(block.text.strip()):
+        return False
+    if previous and previous.region and block.region:
+        left, top, right, bottom = previous.region
+        lines = max(1, previous.text.count("\n") + 1)
+        gap = block.region[1] - bottom
+        overlap = min(right, block.region[2]) - max(left, block.region[0])
+        return -(bottom - top) <= gap <= 1.5 * (bottom - top) / lines and overlap > 0
+    return _open(text)
+
+
+def _open(text):
+    return text.rstrip().endswith((",", ";", "&", " and")) or text.count("(") > text.count(")") or text.count("[") > text.count("]")
+
+
+DECLARATION = re.compile(r"\b(may\s+(?:also\s+)?contain|contains?)\b\s*:?\s*(?:traces?\s+of\s+)?", re.I)
+
+
+def _declarations(line):
+    """Split 'CONTAINS A. MAY CONTAIN B' into qualified parts, or return nothing for other text."""
+    start = re.match(r"^(?:allerg\w*\s*(?:advice|information|info|declaration|warning|statement)?\s*[:–-]?\s*)?(?=(?:may\s+(?:also\s+)?contain|contains?)\b)", line, re.I)
+    if not start:
+        return []
+    marks = list(DECLARATION.finditer(line))
+    parts = []
+    for index, mark in enumerate(marks):
+        end = marks[index + 1].start() if index + 1 < len(marks) else len(line)
+        value = re.sub(r"[\s.,;]*(?:\band)?[\s.,;]*$", "", line[mark.end():end], flags=re.I)
+        if value:
+            parts.append(("mayContain" if mark[1].lower().startswith("may") else "contains", value,
+                          line[mark.start():end].strip()))
+    return parts
+
+
+def _pack(line):
+    """Return (quantity, unit), None for an unclear pack size, or False if the line has none."""
+    start = PACK_START.search(line)
+    if not start:
+        return False
+    rest = line[start.end():]
+    match = PACK_AMOUNT.search(rest)
+    if not match:
+        return False
+    if re.search(rf"(?:\+|extra|free)", rest[match.end():], re.I):
+        return None
+    amount, unit = decimal(match[2]) * int(match[1] or 1), match[3].lower()
+    if unit.startswith("kg"):
+        return amount * 1000, "g"
+    if unit.startswith("l"):
+        return amount * 1000, "ml"
+    return amount, "ml" if unit.startswith("m") else "g"
+
+
+def _heading(cell, serve_size):
+    """Describe a column heading: its basis, or None if it is not an amount column."""
+    if "%" in cell or re.search(r"\brda\b|\bdv\b", cell, re.I):
+        return None
+    if SERVE.search(cell):
+        size = BRACKET_SIZE.search(cell) or BASIS.search(cell)
+        if size:
+            return {"basisKind": "serve", "basisQuantity": plain_number(size[1]), "basisUnit": _basis_unit(size[2])}
+        if serve_size:
+            return {"basisKind": "serve", "basisQuantity": serve_size[0], "basisUnit": serve_size[1], "extra": serve_size[2]}
+        return {"basisKind": "serve", "basisQuantity": None, "basisUnit": None}
+    if match := BASIS.search(cell.strip()):
+        if decimal(match[1]) > 0:
+            return {"basisKind": "quantity", "basisQuantity": plain_number(match[1]), "basisUnit": _basis_unit(match[2])}
+    return None
+
+
+def _basis_unit(unit):
+    return "ml" if unit.lower() == "ml" else "g"
+
+
+def _name(cell):
+    unit = NAME_UNIT.search(cell)
+    name = cell[:unit.start()] if unit else cell
+    name = re.sub(r"[*†#:]|\(.*?\)", " ", name).strip(" -–•.").lower()
+    name = " ".join(re.sub(r"^(?:of\s+which|out\s+of\s+which|which)\s*[-–:]?\s*", "", name).split()).strip(" -–")
+    return NAMES.get(name), UNITS[unit[1].lower()] if unit else None
 
 
 def read_facts(label: Label, panel: str) -> list[dict]:
     facts = []
 
-    def add(kind, original, source, **fields):
-        facts.append({"id": f"{panel}:{len(facts)}", "type": kind, "original": original,
-                      "panelId": panel, "sourceIds": source, "status": "readable", **fields})
+    def add(kind, original, source, region=None, status="readable", **fields):
+        facts.append({"id": f"{panel}:{len(facts)}", "type": kind, "original": original, "panelId": panel,
+                      "sourceIds": source, "status": status, "region": list(region) if region else None, **fields})
+
+    serve_size = None
+    for index, block in enumerate(label.blocks):
+        if match := SERVE_SIZE.search(block.text):
+            serve_size = (plain_number(match[1]), _basis_unit(match[2]), f"{panel}:b{index}")
+            break
+
+    ingredients = None  # the open ingredients list, while it may still continue
+
+    def close():
+        nonlocal ingredients
+        if ingredients and ingredients["text"].strip(" .,"):
+            text = " ".join(ingredients["text"].split())
+            add("ingredients", ingredients["original"], ingredients["source"], ingredients["region"],
+                value=text.rstrip(" .,;"), incomplete=_open(text))
+        ingredients = None
 
     for index, block in enumerate(label.blocks):
-        for line in block.splitlines():
-            line = line.strip()
+        source = f"{panel}:b{index}"
+        if ingredients and not _continues(ingredients["text"], ingredients["last"], block):
+            if ingredients["text"].strip():
+                close()
+        for line in (piece.strip() for piece in block.text.splitlines()):
             if not line:
                 continue
-            source = [f"{panel}:b{index}"]
-            if re.match(r"^ingredients?\s*[:–-]", line, re.I):
-                value = re.split(r"[:–-]", line, maxsplit=1)[1].strip()
-                if value:
-                    add("ingredients", line, source, value=value)
-            elif match := re.match(r"^(may contain|contains)\s*:?\s+(.+)", line, re.I):
-                add("declaration", line, source, value=match[2],
-                    qualifier="mayContain" if match[1].lower() == "may contain" else "contains")
-            elif match := PACK.search(line):
-                add("pack", line, source, quantity=match[1], unit=match[2].lower())
+            start = re.match(r"^(?:list\s+of\s+)?ingredients?(?:\s+list)?\s*(?:[:–-]\s*(.*)|$)", line, re.I)
+            if start:
+                close()
+                ingredients = {"text": start[1] or "", "original": line, "source": [source], "region": block.region, "last": block}
+                continue
+            if ingredients is not None and not STOP.match(line):
+                ingredients["text"] += (" " if ingredients["text"] else "") + line
+                ingredients["original"] += "\n" + line
+                ingredients["last"] = block
+                if source not in ingredients["source"]:
+                    ingredients["source"].append(source)
+                    ingredients["region"] = _union(ingredients["region"], block.region)
+                continue
+            close()
+            if parts := _declarations(line):
+                for qualifier, value, original in parts:
+                    add("declaration", original, [source], block.region, value=value, qualifier=qualifier,
+                        allergens=list(allergens_in(value)))
+            elif (pack := _pack(line)) is not False:
+                if pack:
+                    add("pack", line, [source], block.region, quantity=plain_number(pack[0]), unit=pack[1])
+                else:
+                    add("pack_unclear", line, [source], block.region, "unreadable")
             else:
-                add("text", line, source)
+                add("text", line, [source], block.region)
+    close()
 
     for table_index, table in enumerate(label.tables):
-        headings = {}
-        for row_index, cells in enumerate(table):
-            if len(cells) < 2:
-                continue
-            prefix = f"{panel}:t{table_index}r{row_index}"
-            nutrient = NAMES.get(cells[0].strip(" -–").lower())
-            if not nutrient:
-                for column, cell in enumerate(cells[1:], 1):
-                    if match := BASIS.search(cell):
-                        headings[column] = (match[1], match[2].lower(), f"{prefix}c{column}", cell)
-                continue
-            for column, cell in enumerate(cells[1:], 1):
-                match = MEASURE.fullmatch(cell.strip())
-                if match and column not in headings:
-                    add("nutrient_fragment", f"{cells[0]} · {cell}", [f"{prefix}c0", f"{prefix}c{column}"])
-                    facts[-1]["status"] = "unreadable"
-                if column not in headings or not match:
-                    continue
-                quantity, unit, header_source, heading = headings[column]
-                if Decimal(quantity) <= 0:
-                    continue
-                add("nutrient", f"{cells[0]} · {cell} · {heading}", [f"{prefix}c0", f"{prefix}c{column}", header_source],
-                    nutrientId=nutrient, amount=match[1], unit=match[2].lower(),
-                    basisQuantity=quantity, basisUnit=unit)
+        _read_table(table, f"{panel}:t{table_index}", serve_size, add)
     return facts
 
 
-def display_decimal(value: Decimal) -> str:
-    rounded = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+def _union(a, b):
+    return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])) if a and b else a or b
+
+
+def _read_table(table, prefix, serve_size, add):
+    headings, percent = {}, set()
+    title_basis = _heading(table.title, serve_size) if table.title else None
+    for row_index, cells in enumerate(table.rows):
+        row = f"{prefix}r{row_index}"
+        text = " · ".join(cell for cell in cells if cell)
+        if not text:
+            continue
+        nutrient, name_unit = _name(cells[0])
+        basis_cells = {column: _heading(cell, serve_size) for column, cell in enumerate(cells)}
+        has_amounts = any(MEASURE.fullmatch(cell.strip()) for cell in cells[1:])
+        if not nutrient and not has_amounts:
+            percent |= {column for column, cell in enumerate(cells) if column and ("%" in cell or re.search(r"\brda\b", cell, re.I))}
+            found = {column: heading | {"cell": f"{row}c{column}", "text": cells[column]}
+                     for column, heading in basis_cells.items() if heading}
+            if 0 in found and len(found) == 1 and len(cells) == 2:
+                # "Nutrition per 100 g | Amount" puts the basis over the name column.
+                found = {1: found[0]}
+            else:
+                found.pop(0, None)
+            headings |= found
+            if not found and len(cells) > 1 and len(text) > 2 and row_index:
+                add("other", text, [f"{row}c0"], table.region)
+            continue
+        if not headings and title_basis:
+            columns = [c for c in range(1, len(cells)) if c not in percent]
+            if len(columns) == 1:
+                headings[columns[0]] = title_basis | {"cell": f"{prefix}title", "text": table.title}
+        if not nutrient:
+            add("other", text, [f"{row}c0"], table.region)
+            continue
+        kept = False
+        for column, cell in enumerate(cells[1:], 1):
+            value = cell.strip().rstrip("*†#")
+            if column in percent or "%" in value or not value or value in "-–—":
+                continue
+            source = [f"{row}c0", f"{row}c{column}"]
+            match = MEASURE.fullmatch(value)
+            heading = headings.get(column)
+            unit = UNITS[match[3].lower()] if match and match[3] else name_unit
+            clash = match and match[3] and name_unit and UNITS[match[3].lower()] != name_unit
+            if not match or not unit or clash or not heading or row_index in table.merged:
+                add("nutrient_fragment", f"{cells[0]} · {cell}", source, table.region, "unreadable", nutrientId=nutrient)
+                kept = True
+                continue
+            limit = (match[1] or "").lower()
+            comparison = "lessThan" if limit in ("<", "less than") else "atMost" if limit else None
+            extra = [heading["extra"]] if heading.get("extra") else []
+            add("nutrient", f"{cells[0]} · {cell} · {heading['text']}", [*source, heading["cell"], *extra], table.region,
+                nutrientId=nutrient, amount=plain_number(match[2]), unit=unit, comparison=comparison,
+                basisKind=heading["basisKind"], basisQuantity=heading["basisQuantity"], basisUnit=heading["basisUnit"])
+            kept = True
+        if not kept:
+            add("nutrient_fragment", text, [f"{row}c0"], table.region, "unreadable", nutrientId=nutrient)
+
+
+def display_decimal(value: Decimal, comparison=None) -> str:
+    step = Decimal("0.01")
+    if comparison:
+        rounded = value.quantize(step, rounding=ROUND_CEILING)
+        return ("<" if comparison == "lessThan" else "≤") + format(rounded.normalize(), "f")
+    rounded = value.quantize(step, rounding=ROUND_HALF_UP)
     if value > 0 and rounded == 0:
         return "<0.01"
     return format(rounded.normalize(), "f")
 
 
+def preferred(facts):
+    """One fact per nutrient and unit: the per-quantity column if printed, otherwise the serving column."""
+    chosen = {}
+    for fact in facts:
+        if fact["type"] == "nutrient" and fact["basisQuantity"]:
+            key = (fact["nutrientId"], fact["unit"], fact["basisUnit"])
+            if key not in chosen or (chosen[key]["basisKind"] == "serve" and fact["basisKind"] == "quantity"):
+                chosen[key] = fact
+    return list(chosen.values())
+
+
 def calculate(facts, quantity, unit):
     results = []
-    for fact in facts:
-        if fact["type"] != "nutrient" or fact["basisUnit"] != unit:
+    for fact in preferred(facts):
+        if fact["basisUnit"] != unit:
             continue
         amount = Decimal(fact["amount"]) * quantity / Decimal(fact["basisQuantity"])
         results.append({"id": fact["id"], "nutrientId": fact["nutrientId"], "operation": "scale",
                         "inputFactIds": [fact["id"]], "quantity": str(quantity), "quantityUnit": unit,
-                        "amount": format(amount, "f"), "displayAmount": display_decimal(amount), "unit": fact["unit"]})
+                        "amount": format(amount, "f"), "comparison": fact.get("comparison"),
+                        "displayAmount": display_decimal(amount, fact.get("comparison")), "unit": fact["unit"]})
     return results
 
 
@@ -102,7 +404,8 @@ def distinct_facts(facts, selections):
     groups = {}
     for fact in facts:
         if fact["type"] == "nutrient":
-            key = (fact["type"], fact["nutrientId"], fact["unit"], Decimal(fact["basisQuantity"]), fact["basisUnit"])
+            basis = Decimal(fact["basisQuantity"]) if fact["basisQuantity"] else None
+            key = ("nutrient", fact["nutrientId"], fact["unit"], fact["basisKind"], basis, fact["basisUnit"])
         elif fact["type"] == "pack":
             key = ("pack", fact["unit"])
         else:
@@ -110,7 +413,7 @@ def distinct_facts(facts, selections):
         groups.setdefault(key, []).append(fact)
     resolved, conflicts = [], []
     for group in groups.values():
-        values = {Decimal(f.get("amount", f.get("quantity", "0"))) for f in group}
+        values = {(Decimal(f.get("amount", f.get("quantity", "0"))), f.get("comparison")) for f in group}
         if len(values) > 1:
             picked = next((f for f in group if f["id"] in selections), None)
             if picked:
@@ -120,15 +423,3 @@ def distinct_facts(facts, selections):
         else:
             resolved.append(group[0])
     return resolved, conflicts
-
-
-REFERENCES = {
-    "330": {
-        "id": "codex:330",
-        "url": "https://www.fao.org/gsfaonline/additives/details.html?id=173",
-        "label": "INS 330",
-        "en-IN": "Citric acid can be used to control acidity.",
-        "ta-IN": "சிட்ரிக் அமிலம் புளிப்பைக் கட்டுப்படுத்த உதவும்.",
-        "te-IN": "సిట్రిక్ యాసిడ్ పులుపును నియంత్రించడానికి ఉపయోగపడుతుంది.",
-    },
-}

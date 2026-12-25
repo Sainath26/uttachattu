@@ -1,0 +1,698 @@
+[
+ {
+  "id": "ins-100",
+  "code": "100",
+  "name": "Curcumin",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-102",
+  "code": "102",
+  "name": "Tartrazine",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-110",
+  "code": "110",
+  "name": "Sunset yellow FCF",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-122",
+  "code": "122",
+  "name": "Carmoisine",
+  "aliases": [
+   "azorubine"
+  ],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-124",
+  "code": "124",
+  "name": "Ponceau 4R",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-127",
+  "code": "127",
+  "name": "Erythrosine",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-129",
+  "code": "129",
+  "name": "Allura red",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-133",
+  "code": "133",
+  "name": "Brilliant blue FCF",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-150a",
+  "code": "150a",
+  "name": "Plain caramel",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-150c",
+  "code": "150c",
+  "name": "Ammonia caramel",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-150d",
+  "code": "150d",
+  "name": "Sulphite ammonia caramel",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-160a",
+  "code": "160a",
+  "name": "Carotenes",
+  "aliases": [
+   "beta carotene"
+  ],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-160b",
+  "code": "160b",
+  "name": "Annatto",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-160c",
+  "code": "160c",
+  "name": "Paprika extract",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-171",
+  "code": "171",
+  "name": "Titanium dioxide",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "colour"
+ },
+ {
+  "id": "ins-200",
+  "code": "200",
+  "name": "Sorbic acid",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-202",
+  "code": "202",
+  "name": "Potassium sorbate",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-211",
+  "code": "211",
+  "name": "Sodium benzoate",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-220",
+  "code": "220",
+  "name": "Sulphur dioxide",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-223",
+  "code": "223",
+  "name": "Sodium metabisulphite",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-224",
+  "code": "224",
+  "name": "Potassium metabisulphite",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-234",
+  "code": "234",
+  "name": "Nisin",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-250",
+  "code": "250",
+  "name": "Sodium nitrite",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-251",
+  "code": "251",
+  "name": "Sodium nitrate",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-260",
+  "code": "260",
+  "name": "Acetic acid",
+  "aliases": [],
+  "source": "off",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-270",
+  "code": "270",
+  "name": "Lactic acid",
+  "aliases": [],
+  "source": "fsa",
+  "status": "unverified"
+ },
+ {
+  "id": "ins-281",
+  "code": "281",
+  "name": "Sodium propionate",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-282",
+  "code": "282",
+  "name": "Calcium propionate",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "preservative"
+ },
+ {
+  "id": "ins-296",
+  "code": "296",
+  "name": "Malic acid",
+  "aliases": [],
+  "source": "fsa",
+  "status": "unverified"
+ },
+ {
+  "id": "ins-300",
+  "code": "300",
+  "name": "Ascorbic acid",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "antioxidant"
+ },
+ {
+  "id": "ins-304",
+  "code": "304",
+  "name": "Fatty acid esters of ascorbic acid",
+  "aliases": [
+   "ascorbyl palmitate"
+  ],
+  "source": "fsa",
+  "status": "checked",
+  "function": "antioxidant"
+ },
+ {
+  "id": "ins-306",
+  "code": "306",
+  "name": "Tocopherols",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "antioxidant"
+ },
+ {
+  "id": "ins-307",
+  "code": "307",
+  "name": "Alpha-tocopherol",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "antioxidant"
+ },
+ {
+  "id": "ins-319",
+  "code": "319",
+  "name": "TBHQ",
+  "aliases": [
+   "tertiary butylhydroquinone"
+  ],
+  "source": "fsa",
+  "status": "checked",
+  "function": "antioxidant"
+ },
+ {
+  "id": "ins-320",
+  "code": "320",
+  "name": "BHA",
+  "aliases": [
+   "butylated hydroxyanisole"
+  ],
+  "source": "fsa",
+  "status": "checked",
+  "function": "antioxidant"
+ },
+ {
+  "id": "ins-321",
+  "code": "321",
+  "name": "BHT",
+  "aliases": [
+   "butylated hydroxytoluene"
+  ],
+  "source": "fsa",
+  "status": "checked",
+  "function": "antioxidant"
+ },
+ {
+  "id": "ins-322",
+  "code": "322",
+  "name": "Lecithin",
+  "aliases": [
+   "lecithins",
+   "soy lecithin",
+   "soya lecithin"
+  ],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-330",
+  "code": "330",
+  "name": "Citric acid",
+  "aliases": [],
+  "source": "codex330",
+  "status": "checked",
+  "function": "acidity"
+ },
+ {
+  "id": "ins-331",
+  "code": "331",
+  "name": "Sodium citrates",
+  "aliases": [],
+  "source": "off",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-334",
+  "code": "334",
+  "name": "Tartaric acid",
+  "aliases": [],
+  "source": "off",
+  "status": "checked",
+  "function": "antioxidant"
+ },
+ {
+  "id": "ins-338",
+  "code": "338",
+  "name": "Phosphoric acid",
+  "aliases": [],
+  "source": "off",
+  "status": "checked",
+  "function": "antioxidant"
+ },
+ {
+  "id": "ins-339",
+  "code": "339",
+  "name": "Sodium phosphates",
+  "aliases": [],
+  "source": "off",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-341",
+  "code": "341",
+  "name": "Calcium phosphates",
+  "aliases": [],
+  "source": "off",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-401",
+  "code": "401",
+  "name": "Sodium alginate",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-407",
+  "code": "407",
+  "name": "Carrageenan",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-410",
+  "code": "410",
+  "name": "Locust bean gum",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-412",
+  "code": "412",
+  "name": "Guar gum",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-414",
+  "code": "414",
+  "name": "Gum arabic",
+  "aliases": [
+   "acacia gum"
+  ],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-415",
+  "code": "415",
+  "name": "Xanthan gum",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-420",
+  "code": "420",
+  "name": "Sorbitol",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "sweetener"
+ },
+ {
+  "id": "ins-421",
+  "code": "421",
+  "name": "Mannitol",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "sweetener"
+ },
+ {
+  "id": "ins-440",
+  "code": "440",
+  "name": "Pectin",
+  "aliases": [
+   "pectins"
+  ],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-450",
+  "code": "450",
+  "name": "Diphosphates",
+  "aliases": [],
+  "source": "off",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-451",
+  "code": "451",
+  "name": "Triphosphates",
+  "aliases": [],
+  "source": "off",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-452",
+  "code": "452",
+  "name": "Polyphosphates",
+  "aliases": [],
+  "source": "off",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-466",
+  "code": "466",
+  "name": "Sodium carboxymethyl cellulose",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-471",
+  "code": "471",
+  "name": "Mono- and diglycerides of fatty acids",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-472e",
+  "code": "472e",
+  "name": "DATEM",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-476",
+  "code": "476",
+  "name": "Polyglycerol polyricinoleate",
+  "aliases": [
+   "pgpr"
+  ],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-481",
+  "code": "481",
+  "name": "Sodium stearoyl lactylate",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "texture"
+ },
+ {
+  "id": "ins-500",
+  "code": "500",
+  "name": "Sodium carbonates",
+  "aliases": [],
+  "source": "fsa",
+  "status": "unverified"
+ },
+ {
+  "id": "ins-501",
+  "code": "501",
+  "name": "Potassium carbonates",
+  "aliases": [],
+  "source": "fsa",
+  "status": "unverified"
+ },
+ {
+  "id": "ins-503",
+  "code": "503",
+  "name": "Ammonium carbonates",
+  "aliases": [],
+  "source": "fsa",
+  "status": "unverified"
+ },
+ {
+  "id": "ins-508",
+  "code": "508",
+  "name": "Potassium chloride",
+  "aliases": [],
+  "source": "fsa",
+  "status": "unverified"
+ },
+ {
+  "id": "ins-551",
+  "code": "551",
+  "name": "Silicon dioxide",
+  "aliases": [],
+  "source": "fsa",
+  "status": "unverified"
+ },
+ {
+  "id": "ins-621",
+  "code": "621",
+  "name": "Monosodium glutamate",
+  "aliases": [
+   "msg"
+  ],
+  "source": "off",
+  "status": "checked",
+  "function": "flavour_enhancer"
+ },
+ {
+  "id": "ins-627",
+  "code": "627",
+  "name": "Disodium guanylate",
+  "aliases": [],
+  "source": "wiki:Disodium_guanylate",
+  "status": "checked",
+  "function": "flavour_enhancer"
+ },
+ {
+  "id": "ins-631",
+  "code": "631",
+  "name": "Disodium inosinate",
+  "aliases": [],
+  "source": "wiki:Disodium_inosinate",
+  "status": "checked",
+  "function": "flavour_enhancer"
+ },
+ {
+  "id": "ins-635",
+  "code": "635",
+  "name": "Disodium 5'-ribonucleotides",
+  "aliases": [],
+  "source": "wiki:Disodium_ribonucleotides",
+  "status": "checked",
+  "function": "flavour_enhancer"
+ },
+ {
+  "id": "ins-950",
+  "code": "950",
+  "name": "Acesulfame potassium",
+  "aliases": [
+   "acesulfame k"
+  ],
+  "source": "fsa",
+  "status": "checked",
+  "function": "sweetener"
+ },
+ {
+  "id": "ins-951",
+  "code": "951",
+  "name": "Aspartame",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "sweetener"
+ },
+ {
+  "id": "ins-955",
+  "code": "955",
+  "name": "Sucralose",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "sweetener"
+ },
+ {
+  "id": "ins-960",
+  "code": "960",
+  "name": "Steviol glycosides",
+  "aliases": [
+   "stevia"
+  ],
+  "source": "off",
+  "status": "checked",
+  "function": "sweetener"
+ },
+ {
+  "id": "ins-965",
+  "code": "965",
+  "name": "Maltitol",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "sweetener"
+ },
+ {
+  "id": "ins-967",
+  "code": "967",
+  "name": "Xylitol",
+  "aliases": [],
+  "source": "fsa",
+  "status": "checked",
+  "function": "sweetener"
+ }
+]

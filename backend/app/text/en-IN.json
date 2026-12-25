@@ -1,0 +1,68 @@
+{
+ "review": "approved",
+ "templates": {
+  "amount": "{nutrient} in {portion}: {value}.",
+  "teaspoons": "That is about {n} level teaspoons.",
+  "daily": "That is about {percent}% of the {reference} a day used on Indian food labels for an average adult.",
+  "not_listed": "The label text I read doesn't give {nutrient}.",
+  "unclear_amount": "I found {nutrient} on the label but couldn't read the amount clearly. Please take a closer photo that includes the table heading.",
+  "conflict": "Your photos show different amounts for {nutrient}. Please choose the right one first.",
+  "cannot_scale": "I couldn't work that amount out from this label, so this is for {portion}.",
+  "doctor": "The label can't tell you what is safe for a particular person. Please check with a doctor.",
+  "cannot_judge": "I can read this label, but I can't say how this food affects that condition.",
+  "allergen_contains": "The label says it contains {allergen}.",
+  "allergen_ingredient": "The ingredients include {ingredient}, which is a source of {allergen}.",
+  "allergen_may": "The label says it may contain {allergen}.",
+  "allergen_nut_type": "The label says \"{printed}\" but doesn't name the type. It may include {allergen}.",
+  "allergen_not_found": "I didn't find {allergen} in the text I read. That doesn't mean the food is free of it.",
+  "check_pack": "Check the packet itself before anyone with an allergy eats it.",
+  "listed": "Yes, {ingredient} is in the ingredients list.",
+  "not_in_text": "I didn't find that in the label text I read.",
+  "explanation": "{ingredient}: {text}",
+  "no_explanation": "{ingredient} is on the label, but I don't have a checked explanation for it yet.",
+  "printed": "The label says: {printed}",
+  "partial": "Some of the label was unclear, so this answer may be missing something.",
+  "ask_amount": "How much? Tell me an amount in grams or millilitres.",
+  "ask_allergen": "Which allergy should I look for?",
+  "off_topic": "I can only answer questions about this packet."
+ },
+ "values": {
+  "about": "about {x}",
+  "lessThan": "less than {x}",
+  "atMost": "at most {x}"
+ },
+ "units": {
+  "g": "grams",
+  "mg": "milligrams",
+  "kcal": "calories",
+  "kJ": "kilojoules",
+  "ml": "millilitres"
+ },
+ "nutrients": {
+  "totalSugars": "Total sugars",
+  "addedSugars": "Added sugars",
+  "sodium": "Sodium",
+  "energy": "Energy",
+  "protein": "Protein",
+  "carbohydrate": "Carbohydrate",
+  "fat": "Total fat"
+ },
+ "portions": {
+  "whole_pack": "the whole pack{size}",
+  "half_pack": "half the pack{size}",
+  "quarter_pack": "a quarter of the pack{size}",
+  "serve": "one serving{size}"
+ },
+ "allergens": {
+  "a_milk": "milk",
+  "a_peanut": "peanuts",
+  "a_tree_nut": "tree nuts",
+  "a_nut_unspecified": "nuts",
+  "a_soy": "soy",
+  "a_gluten": "gluten",
+  "a_egg": "egg",
+  "a_fish": "fish",
+  "a_crustacean": "crustaceans",
+  "a_sulphite": "sulphites"
+ }
+}

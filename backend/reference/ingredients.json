@@ -1,0 +1,695 @@
+[
+ {
+  "id": "maltodextrin",
+  "name": "Maltodextrin",
+  "aliases": [],
+  "source": "wiki:Maltodextrin",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A white powder made by breaking down plant starch. The body digests it quickly into glucose.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "தாவர மாவுச்சத்திலிருந்து செய்யப்படும் வெள்ளைப் பொடி. உடல் இதை விரைவாகக் குளுக்கோஸாக மாற்றும்.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "మొక్కల పిండి పదార్థం నుంచి తయారయ్యే తెల్లటి పొడి. శరీరం దీన్ని త్వరగా గ్లూకోజ్‌గా మారుస్తుంది.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "पौधों के स्टार्च से बना सफ़ेद पाउडर। शरीर इसे जल्दी ग्लूकोज़ में बदल देता है।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "dextrose",
+  "name": "Dextrose",
+  "aliases": [
+   "glucose"
+  ],
+  "source": "wiki:Glucose",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "Another name for glucose, a simple sugar.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "குளுக்கோஸ் என்ற எளிய சர்க்கரையின் மற்றொரு பெயர்.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "గ్లూకోజ్ అనే సాధారణ చక్కెరకు మరో పేరు.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "ग्लूकोज़ का दूसरा नाम, जो एक सरल चीनी है।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "glucose-syrup",
+  "name": "Glucose syrup",
+  "aliases": [
+   "liquid glucose"
+  ],
+  "source": "wiki:Glucose_syrup",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A sugar syrup made by breaking down starch.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "மாவுச்சத்தை உடைத்துச் செய்யப்படும் சர்க்கரைப் பாகு.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "పిండి పదార్థాన్ని విడగొట్టి చేసే చక్కెర పాకం.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "स्टार्च को तोड़कर बनाई गई चीनी की चाशनी।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "invert-sugar",
+  "name": "Invert sugar syrup",
+  "aliases": [
+   "invert sugar",
+   "invert syrup"
+  ],
+  "source": "wiki:Inverted_sugar_syrup",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A syrup of glucose and fructose made by splitting ordinary sugar.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "சாதாரண சர்க்கரையைப் பிரித்துச் செய்யப்படும் குளுக்கோஸ், ஃப்ரக்டோஸ் பாகு.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "మామూలు చక్కెరను విడగొట్టి చేసే గ్లూకోజ్, ఫ్రక్టోజ్ పాకం.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "साधारण चीनी को तोड़कर बनी ग्लूकोज़ और फ्रुक्टोज़ की चाशनी।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "hfcs",
+  "name": "High fructose corn syrup",
+  "aliases": [
+   "high-fructose corn syrup"
+  ],
+  "source": "wiki:High-fructose_corn_syrup",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A sweet syrup made from corn starch.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "சோள மாவுச்சத்திலிருந்து செய்யப்படும் இனிப்புப் பாகு.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "మొక్కజొన్న పిండి నుంచి చేసే తీపి పాకం.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "मक्के के स्टार्च से बनी मीठी चाशनी।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "jaggery",
+  "name": "Jaggery",
+  "aliases": [
+   "gur"
+  ],
+  "source": "wiki:Jaggery",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A traditional unrefined sugar made from cane juice or palm sap.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "கரும்புச் சாறு அல்லது பனஞ்சாற்றிலிருந்து செய்யப்படும் வெல்லம். இதுவும் ஒரு வகைச் சர்க்கரை.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "చెరకు రసం లేదా తాటి నీరాతో చేసే బెల్లం. ఇది కూడా ఒక రకమైన చక్కెరే.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "गन्ने या ताड़ के रस से बना गुड़। यह भी एक तरह की चीनी है।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "palm-oil",
+  "name": "Palm oil",
+  "aliases": [
+   "edible palm oil"
+  ],
+  "source": "wiki:Palm_oil",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A cooking oil pressed from the fruit of the oil palm.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "எண்ணெய்ப் பனையின் பழத்திலிருந்து எடுக்கப்படும் எண்ணெய்.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "ఆయిల్ పామ్ పండు నుంచి తీసే నూనె.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "ताड़ के फल से निकाला गया तेल।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "interesterified-fat",
+  "name": "Interesterified fat",
+  "aliases": [
+   "interesterified vegetable fat",
+   "interesterified vegetable oil"
+  ],
+  "source": "wiki:Fat_interesterification",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A fat whose fatty acids have been rearranged.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "கொழுப்பு அமிலங்கள் மாற்றி அமைக்கப்பட்ட கொழுப்பு.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "కొవ్వు ఆమ్లాల అమరికను మార్చిన కొవ్వు.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "ऐसी वसा जिसके फैटी एसिड की बनावट बदली गई है।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "refined-wheat-flour",
+  "name": "Refined wheat flour",
+  "aliases": [
+   "maida",
+   "refined wheat flour (maida)"
+  ],
+  "source": "wiki:Maida_(flour)",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "Maida, a finely milled refined wheat flour.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "மைதா, அதாவது சுத்திகரிக்கப்பட்ட கோதுமை மாவு.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "మైదా, అంటే శుద్ధి చేసిన గోధుమ పిండి.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "मैदा, यानी रिफ़ाइंड गेहूँ का आटा।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "semolina",
+  "name": "Semolina",
+  "aliases": [
+   "suji",
+   "rava"
+  ],
+  "source": "wiki:Semolina",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A coarse flour made from wheat, also called rava or suji.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "கோதுமையிலிருந்து செய்யப்படும் ரவை.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "గోధుమలతో చేసే రవ్వ.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "गेहूँ से बनी सूजी या रवा।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "corn-starch",
+  "name": "Corn starch",
+  "aliases": [
+   "cornflour",
+   "corn flour",
+   "maize starch"
+  ],
+  "source": "wiki:Corn_starch",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A starch powder from corn, often used for thickening.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "கெட்டியாக்கப் பயன்படும் சோள மாவு.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "చిక్కదనం కోసం వాడే మొక్కజొన్న పిండి.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "गाढ़ा करने के लिए इस्तेमाल होने वाला मक्के का स्टार्च।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "modified-starch",
+  "name": "Modified starch",
+  "aliases": [
+   "modified corn starch",
+   "modified maize starch"
+  ],
+  "source": "wiki:Modified_starch",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "Starch treated to change how it behaves, often used for thickening.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "தன்மை மாற்றப்பட்ட மாவுச்சத்து. பெரும்பாலும் கெட்டியாக்கப் பயன்படும்.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "గుణాలు మార్చిన పిండి పదార్థం. ఎక్కువగా చిక్కదనం కోసం వాడతారు.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "ऐसा स्टार्च जिसके गुण बदले गए हैं। अक्सर गाढ़ा करने के काम आता है।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "milk-solids",
+  "name": "Milk solids",
+  "aliases": [
+   "milk powder",
+   "skimmed milk powder",
+   "milk solids"
+  ],
+  "source": "wiki:Powdered_milk",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "Milk with its water removed.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "நீர் நீக்கப்பட்ட பால்.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "నీరు తీసేసిన పాలు.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "पानी निकाला हुआ दूध।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "whey",
+  "name": "Whey",
+  "aliases": [
+   "whey powder",
+   "whey protein"
+  ],
+  "source": "wiki:Whey",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "The liquid left after milk is curdled and strained, usually dried for packaged food.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "பால் திரிந்த பிறகு வடிகட்டும்போது கிடைக்கும் நீர்ப்பகுதி.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "పాలు విరిగాక వడకట్టితే వచ్చే నీటి భాగం.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "दूध फटने के बाद छानने पर बचा पानी वाला हिस्सा।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "casein",
+  "name": "Casein",
+  "aliases": [
+   "milk protein"
+  ],
+  "source": "wiki:Casein",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A family of proteins found in milk.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "பாலில் உள்ள புரதங்கள்.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "పాలలో ఉండే ప్రోటీన్లు.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "दूध में पाए जाने वाले प्रोटीन।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "soy-protein",
+  "name": "Soy protein",
+  "aliases": [
+   "soya protein",
+   "soy protein isolate"
+  ],
+  "source": "wiki:Soy_protein",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "Protein separated from soybeans.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "சோயாபீன்ஸிலிருந்து பிரித்தெடுக்கப்பட்ட புரதம்.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "సోయాబీన్స్ నుంచి వేరు చేసిన ప్రోటీన్.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "सोयाबीन से अलग किया गया प्रोटीन।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "yeast-extract",
+  "name": "Yeast extract",
+  "aliases": [
+   "yeast extract powder"
+  ],
+  "source": "wiki:Yeast_extract",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "The contents of yeast cells, used for a savoury taste.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "சுவைக்காகச் சேர்க்கப்படும் ஈஸ்ட் செல்களின் சாறு.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "రుచి కోసం వాడే ఈస్ట్ కణాల సారం.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "स्वाद के लिए डाला जाने वाला यीस्ट का अर्क।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "hvp",
+  "name": "Hydrolysed vegetable protein",
+  "aliases": [
+   "hydrolyzed vegetable protein"
+  ],
+  "source": "wiki:Hydrolyzed_vegetable_protein",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "Plant protein broken down to give a savoury taste.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "சுவைக்காக உடைக்கப்பட்ட தாவரப் புரதம்.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "రుచి కోసం విడగొట్టిన మొక్కల ప్రోటీన్.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "स्वाद के लिए तोड़ा गया वनस्पति प्रोटीन।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "cocoa-solids",
+  "name": "Cocoa solids",
+  "aliases": [
+   "cocoa powder"
+  ],
+  "source": "wiki:Cocoa_solids",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "The parts of the cocoa bean used in chocolate.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "சாக்லேட்டில் பயன்படும் கோகோ விதையின் பகுதிகள்.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "చాక్లెట్‌లో వాడే కోకో గింజ భాగాలు.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "चॉकलेट में इस्तेमाल होने वाले कोको बीज के हिस्से।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "cocoa-butter",
+  "name": "Cocoa butter",
+  "aliases": [],
+  "source": "wiki:Cocoa_butter",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A pale yellow fat from the cocoa bean.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "கோகோ விதையிலிருந்து எடுக்கப்படும் கொழுப்பு.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "కోకో గింజ నుంచి తీసే కొవ్వు.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "कोको बीज से निकली वसा।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "iodised-salt",
+  "name": "Iodised salt",
+  "aliases": [
+   "iodized salt"
+  ],
+  "source": "wiki:Iodised_salt",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "Table salt with a very small amount of iodine added.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "மிகச் சிறிய அளவு அயோடின் சேர்த்த உப்பு.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "చాలా తక్కువ మోతాదులో అయోడిన్ కలిపిన ఉప్పు.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "बहुत थोड़ी मात्रा में आयोडीन मिला नमक।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "black-salt",
+  "name": "Black salt",
+  "aliases": [
+   "kala namak"
+  ],
+  "source": "wiki:Kala_namak",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "A strong-smelling rock salt used in South Asia.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "தெற்காசியாவில் பயன்படும், தனி வாசனை கொண்ட பாறை உப்பு.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "దక్షిణ ఆసియాలో వాడే, ఘాటైన వాసన గల రాతి ఉప్పు.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "दक्षिण एशिया में इस्तेमाल होने वाला तेज़ गंध वाला सेंधा नमक।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "flavouring",
+  "name": "Flavouring",
+  "aliases": [
+   "flavour",
+   "flavours",
+   "flavourings",
+   "flavoring"
+  ],
+  "source": "wiki:Flavoring",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "Added to improve taste or smell.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "சுவை அல்லது மணத்துக்காகச் சேர்க்கப்படுகிறது.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "రుచి లేదా వాసన కోసం కలుపుతారు.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "स्वाद या खुशबू के लिए डाला जाता है।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "dietary-fibre",
+  "name": "Dietary fibre",
+  "aliases": [
+   "dietary fiber"
+  ],
+  "source": "wiki:Dietary_fiber",
+  "status": "checked",
+  "text": {
+   "en-IN": {
+    "explanation": "The part of plant food that the body can't fully digest.",
+    "review": "draft"
+   },
+   "ta-IN": {
+    "explanation": "உடலால் முழுமையாகச் செரிக்க முடியாத தாவர உணவின் பகுதி.",
+    "review": "draft"
+   },
+   "te-IN": {
+    "explanation": "శరీరం పూర్తిగా జీర్ణం చేసుకోలేని మొక్కల ఆహార భాగం.",
+    "review": "draft"
+   },
+   "hi-IN": {
+    "explanation": "पौधों के खाने का वह हिस्सा जिसे शरीर पूरा नहीं पचा पाता।",
+    "review": "draft"
+   }
+  }
+ },
+ {
+  "id": "whole-wheat-flour",
+  "name": "Whole wheat flour",
+  "aliases": [],
+  "source": "wiki:Wheat_flour",
+  "status": "unverified"
+ },
+ {
+  "id": "palmolein",
+  "name": "Palmolein",
+  "aliases": [],
+  "source": "wiki:Palm_oil",
+  "status": "unverified"
+ },
+ {
+  "id": "hydrogenated-oil",
+  "name": "Hydrogenated vegetable oil",
+  "aliases": [],
+  "source": "wiki:Hydrogenation",
+  "status": "unverified"
+ },
+ {
+  "id": "fruit-pulp",
+  "name": "Fruit pulp",
+  "aliases": [],
+  "source": "wiki:Fruit",
+  "status": "unverified"
+ },
+ {
+  "id": "fruit-concentrate",
+  "name": "Fruit concentrate",
+  "aliases": [],
+  "source": "wiki:Juice",
+  "status": "unverified"
+ }
+]

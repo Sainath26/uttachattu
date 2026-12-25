@@ -1,0 +1,172 @@
+{
+ "fsa": {
+  "title": "UK Food Standards Agency, approved additives and E numbers",
+  "url": "https://www.gov.uk/government/publications/approved-additives-and-e-numbers/approved-additives-and-e-numbers",
+  "readOn": "2026-12-26"
+ },
+ "off": {
+  "title": "Open Food Facts additive list",
+  "url": "https://static.openfoodfacts.org/data/taxonomies/additives.json",
+  "readOn": "2026-12-25"
+ },
+ "codex330": {
+  "title": "Codex GSFA, citric acid (INS 330)",
+  "url": "https://www.fao.org/gsfaonline/additives/details.html?id=173",
+  "readOn": "2026-12-25"
+ },
+ "wiki:Disodium_guanylate": {
+  "title": "Wikipedia, Disodium guanylate",
+  "url": "https://en.wikipedia.org/wiki/Disodium_guanylate",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Disodium_inosinate": {
+  "title": "Wikipedia, Disodium inosinate",
+  "url": "https://en.wikipedia.org/wiki/Disodium_inosinate",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Disodium_ribonucleotides": {
+  "title": "Wikipedia, Disodium ribonucleotides",
+  "url": "https://en.wikipedia.org/wiki/Disodium_ribonucleotides",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Maltodextrin": {
+  "title": "Wikipedia, Maltodextrin",
+  "url": "https://en.wikipedia.org/wiki/Maltodextrin",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Glucose": {
+  "title": "Wikipedia, Glucose",
+  "url": "https://en.wikipedia.org/wiki/Glucose",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Glucose_syrup": {
+  "title": "Wikipedia, Glucose syrup",
+  "url": "https://en.wikipedia.org/wiki/Glucose_syrup",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Inverted_sugar_syrup": {
+  "title": "Wikipedia, Inverted sugar syrup",
+  "url": "https://en.wikipedia.org/wiki/Inverted_sugar_syrup",
+  "readOn": "2026-12-26"
+ },
+ "wiki:High-fructose_corn_syrup": {
+  "title": "Wikipedia, High-fructose corn syrup",
+  "url": "https://en.wikipedia.org/wiki/High-fructose_corn_syrup",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Jaggery": {
+  "title": "Wikipedia, Jaggery",
+  "url": "https://en.wikipedia.org/wiki/Jaggery",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Palm_oil": {
+  "title": "Wikipedia, Palm oil",
+  "url": "https://en.wikipedia.org/wiki/Palm_oil",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Fat_interesterification": {
+  "title": "Wikipedia, Fat interesterification",
+  "url": "https://en.wikipedia.org/wiki/Fat_interesterification",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Maida_(flour)": {
+  "title": "Wikipedia, Maida (flour)",
+  "url": "https://en.wikipedia.org/wiki/Maida_(flour)",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Semolina": {
+  "title": "Wikipedia, Semolina",
+  "url": "https://en.wikipedia.org/wiki/Semolina",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Corn_starch": {
+  "title": "Wikipedia, Corn starch",
+  "url": "https://en.wikipedia.org/wiki/Corn_starch",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Modified_starch": {
+  "title": "Wikipedia, Modified starch",
+  "url": "https://en.wikipedia.org/wiki/Modified_starch",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Powdered_milk": {
+  "title": "Wikipedia, Powdered milk",
+  "url": "https://en.wikipedia.org/wiki/Powdered_milk",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Whey": {
+  "title": "Wikipedia, Whey",
+  "url": "https://en.wikipedia.org/wiki/Whey",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Casein": {
+  "title": "Wikipedia, Casein",
+  "url": "https://en.wikipedia.org/wiki/Casein",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Soy_protein": {
+  "title": "Wikipedia, Soy protein",
+  "url": "https://en.wikipedia.org/wiki/Soy_protein",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Yeast_extract": {
+  "title": "Wikipedia, Yeast extract",
+  "url": "https://en.wikipedia.org/wiki/Yeast_extract",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Hydrolyzed_vegetable_protein": {
+  "title": "Wikipedia, Hydrolyzed vegetable protein",
+  "url": "https://en.wikipedia.org/wiki/Hydrolyzed_vegetable_protein",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Cocoa_solids": {
+  "title": "Wikipedia, Cocoa solids",
+  "url": "https://en.wikipedia.org/wiki/Cocoa_solids",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Cocoa_butter": {
+  "title": "Wikipedia, Cocoa butter",
+  "url": "https://en.wikipedia.org/wiki/Cocoa_butter",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Iodised_salt": {
+  "title": "Wikipedia, Iodised salt",
+  "url": "https://en.wikipedia.org/wiki/Iodised_salt",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Kala_namak": {
+  "title": "Wikipedia, Kala namak",
+  "url": "https://en.wikipedia.org/wiki/Kala_namak",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Flavoring": {
+  "title": "Wikipedia, Flavoring",
+  "url": "https://en.wikipedia.org/wiki/Flavoring",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Dietary_fiber": {
+  "title": "Wikipedia, Dietary fiber",
+  "url": "https://en.wikipedia.org/wiki/Dietary_fiber",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Wheat_flour": {
+  "title": "Wikipedia, Wheat flour",
+  "url": "https://en.wikipedia.org/wiki/Wheat_flour",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Hydrogenation": {
+  "title": "Wikipedia, Hydrogenation",
+  "url": "https://en.wikipedia.org/wiki/Hydrogenation",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Fruit": {
+  "title": "Wikipedia, Fruit",
+  "url": "https://en.wikipedia.org/wiki/Fruit",
+  "readOn": "2026-12-26"
+ },
+ "wiki:Juice": {
+  "title": "Wikipedia, Juice",
+  "url": "https://en.wikipedia.org/wiki/Juice",
+  "readOn": "2026-12-26"
+ }
+}

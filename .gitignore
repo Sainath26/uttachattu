@@ -17,3 +17,6 @@ local.properties
 **/.gradle/
 **/.dart_tool/
 **/build/
+
+/AGENTS.md
+.claude/

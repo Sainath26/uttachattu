@@ -21,7 +21,7 @@ def test_synthetic_label_reaches_tamil_result():
         "UTTACHATHU_MODE": "sarvam",
         "UTTACHATHU_ACCESS_KEY": "integration-test",
         "UTTACHATHU_SARVAM_NOTICE": "Synthetic test label submitted to Sarvam.",
-        "UTTACHATHU_REQUEST_LIMIT": "1",
+        "UTTACHATHU_REQUEST_LIMIT": "20",
     })
     with TestClient(new_app(routes), headers={"X-Demo-Key": "integration-test"}) as client:
         started = time.monotonic()

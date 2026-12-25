@@ -1,0 +1,517 @@
+{
+ "source": "https://static.openfoodfacts.org/data/taxonomies/additives.json",
+ "licence": "ODbL 1.0",
+ "downloaded": "2026-12-25",
+ "entries": {
+  "100": {
+   "name": "Curcumin",
+   "classes": [
+    "colour"
+   ]
+  },
+  "102": {
+   "name": "Tartrazine",
+   "classes": [
+    "colour"
+   ]
+  },
+  "110": {
+   "name": "Sunset yellow FCF",
+   "classes": [
+    "colour"
+   ]
+  },
+  "122": {
+   "name": "Azorubine",
+   "classes": [
+    "colour"
+   ]
+  },
+  "124": {
+   "name": "Ponceau 4r",
+   "classes": [
+    "colour"
+   ]
+  },
+  "127": {
+   "name": "Erythrosine",
+   "classes": [
+    "colour"
+   ]
+  },
+  "129": {
+   "name": "Allura red",
+   "classes": [
+    "colour"
+   ]
+  },
+  "133": {
+   "name": "Brilliant blue FCF",
+   "classes": [
+    "colour"
+   ]
+  },
+  "150a": {
+   "name": "Plain caramel",
+   "classes": [
+    "colour"
+   ]
+  },
+  "150c": {
+   "name": "Ammonia caramel",
+   "classes": [
+    "colour"
+   ]
+  },
+  "150d": {
+   "name": "Sulphite ammonia caramel",
+   "classes": [
+    "colour"
+   ]
+  },
+  "160a": {
+   "name": "carotene",
+   "classes": [
+    "colour"
+   ]
+  },
+  "160b": {
+   "name": "Annatto",
+   "classes": [
+    "colour"
+   ]
+  },
+  "160c": {
+   "name": "Paprika extract",
+   "classes": [
+    "colour"
+   ]
+  },
+  "171": {
+   "name": "Titanium dioxide",
+   "classes": [
+    "colour"
+   ]
+  },
+  "200": {
+   "name": "Sorbic acid",
+   "classes": [
+    "preservative"
+   ]
+  },
+  "202": {
+   "name": "Potassium sorbate",
+   "classes": [
+    "preservative"
+   ]
+  },
+  "211": {
+   "name": "Sodium benzoate",
+   "classes": [
+    "preservative"
+   ]
+  },
+  "220": {
+   "name": "Sulphur dioxide",
+   "classes": [
+    "antioxidant",
+    "preservative"
+   ]
+  },
+  "223": {
+   "name": "Sodium metabisulphite",
+   "classes": [
+    "antioxidant",
+    "preservative"
+   ]
+  },
+  "224": {
+   "name": "Potassium metabisulphite",
+   "classes": [
+    "antioxidant",
+    "preservative"
+   ]
+  },
+  "234": {
+   "name": "Nisin",
+   "classes": [
+    "preservative"
+   ]
+  },
+  "250": {
+   "name": "Sodium nitrite",
+   "classes": [
+    "preservative"
+   ]
+  },
+  "251": {
+   "name": "Sodium nitrate",
+   "classes": [
+    "preservative"
+   ]
+  },
+  "260": {
+   "name": "Acetic acid",
+   "classes": [
+    "preservative"
+   ]
+  },
+  "270": {
+   "name": "Lactic acid",
+   "classes": []
+  },
+  "281": {
+   "name": "Sodium propionate",
+   "classes": [
+    "preservative"
+   ]
+  },
+  "282": {
+   "name": "calcium propionate",
+   "classes": [
+    "preservative"
+   ]
+  },
+  "296": {
+   "name": "Malic acid",
+   "classes": []
+  },
+  "300": {
+   "name": "Ascorbic acid",
+   "classes": [
+    "antioxidant",
+    "sequestrant"
+   ]
+  },
+  "304": {
+   "name": "Fatty acid esters of ascorbic acid",
+   "classes": [
+    "antioxidant"
+   ]
+  },
+  "306": {
+   "name": "Tocopherol-rich extract",
+   "classes": []
+  },
+  "307": {
+   "name": "Alpha-tocopherol",
+   "classes": []
+  },
+  "319": {
+   "name": "Tertiary-butylhydroquinone (tbhq)",
+   "classes": [
+    "antioxidant"
+   ]
+  },
+  "320": {
+   "name": "Butylated hydroxyanisole (bha)",
+   "classes": [
+    "antioxidant"
+   ]
+  },
+  "321": {
+   "name": "Butylated hydroxytoluene",
+   "classes": [
+    "antioxidant"
+   ]
+  },
+  "322": {
+   "name": "Lecithins",
+   "classes": [
+    "antioxidant",
+    "emulsifier"
+   ]
+  },
+  "330": {
+   "name": "Citric acid",
+   "classes": [
+    "antioxidant",
+    "sequestrant"
+   ]
+  },
+  "331": {
+   "name": "Sodium citrates",
+   "classes": [
+    "emulsifier",
+    "sequestrant",
+    "stabiliser"
+   ]
+  },
+  "334": {
+   "name": "L(+)-tartaric acid",
+   "classes": [
+    "antioxidant",
+    "sequestrant"
+   ]
+  },
+  "338": {
+   "name": "Phosphoric acid",
+   "classes": [
+    "antioxidant",
+    "sequestrant"
+   ]
+  },
+  "339": {
+   "name": "Sodium phosphates",
+   "classes": [
+    "emulsifier",
+    "humectant",
+    "preservative",
+    "sequestrant",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "341": {
+   "name": "Calcium phosphates",
+   "classes": [
+    "emulsifier",
+    "humectant",
+    "sequestrant",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "401": {
+   "name": "sodium alginate",
+   "classes": [
+    "carrier",
+    "emulsifier",
+    "humectant",
+    "sequestrant",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "407": {
+   "name": "Carrageenan",
+   "classes": [
+    "carrier",
+    "emulsifier",
+    "humectant",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "410": {
+   "name": "Locust bean gum",
+   "classes": [
+    "emulsifier",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "412": {
+   "name": "Guar gum",
+   "classes": [
+    "emulsifier",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "414": {
+   "name": "Acacia gum",
+   "classes": [
+    "carrier",
+    "emulsifier",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "415": {
+   "name": "Xanthan gum",
+   "classes": [
+    "emulsifier",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "420": {
+   "name": "Sorbitol",
+   "classes": [
+    "humectant",
+    "sequestrant",
+    "stabiliser",
+    "sweetener",
+    "thickener"
+   ]
+  },
+  "421": {
+   "name": "Mannitol",
+   "classes": [
+    "humectant",
+    "stabiliser",
+    "sweetener",
+    "thickener"
+   ]
+  },
+  "440": {
+   "name": "Pectins",
+   "classes": [
+    "emulsifier",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "450": {
+   "name": "Diphosphates",
+   "classes": [
+    "emulsifier",
+    "humectant",
+    "sequestrant",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "451": {
+   "name": "Triphosphates",
+   "classes": [
+    "emulsifier",
+    "humectant",
+    "sequestrant",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "452": {
+   "name": "Polyphosphates",
+   "classes": [
+    "emulsifier",
+    "humectant",
+    "sequestrant",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "466": {
+   "name": "Sodium carboxy methyl cellulose",
+   "classes": [
+    "emulsifier",
+    "humectant",
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "471": {
+   "name": "Mono- and diglycerides of fatty acids",
+   "classes": [
+    "emulsifier",
+    "stabiliser"
+   ]
+  },
+  "472e": {
+   "name": "Mono- and diacetyltartaric acid esters of mono- and diglycerides of fatty acids",
+   "classes": [
+    "emulsifier",
+    "sequestrant",
+    "stabiliser"
+   ]
+  },
+  "476": {
+   "name": "Polyglycerol polyricinoleate",
+   "classes": [
+    "emulsifier"
+   ]
+  },
+  "481": {
+   "name": "Sodium stearoyl-2-lactylate",
+   "classes": [
+    "emulsifier",
+    "stabiliser"
+   ]
+  },
+  "500": {
+   "name": "Sodium carbonates",
+   "classes": [
+    "stabiliser",
+    "thickener"
+   ]
+  },
+  "501": {
+   "name": "Potassium carbonates",
+   "classes": [
+    "stabiliser"
+   ]
+  },
+  "503": {
+   "name": "Ammonium carbonates",
+   "classes": []
+  },
+  "508": {
+   "name": "Potassium chloride",
+   "classes": [
+    "stabiliser",
+    "thickener",
+    "preservative"
+   ]
+  },
+  "551": {
+   "name": "Silicon dioxide",
+   "classes": [
+    "carrier"
+   ]
+  },
+  "621": {
+   "name": "Monosodium glutamate",
+   "classes": [
+    "flavour-enhancer"
+   ]
+  },
+  "627": {
+   "name": "Disodium guanylate",
+   "classes": []
+  },
+  "631": {
+   "name": "Disodium inosinate",
+   "classes": []
+  },
+  "635": {
+   "name": "Disodium 5'-ribonucleotide",
+   "classes": []
+  },
+  "950": {
+   "name": "Acesulfame k",
+   "classes": [
+    "sweetener"
+   ]
+  },
+  "951": {
+   "name": "Aspartame",
+   "classes": [
+    "sweetener"
+   ]
+  },
+  "955": {
+   "name": "Sucralose",
+   "classes": [
+    "sweetener"
+   ]
+  },
+  "960": {
+   "name": "Steviol glycosides",
+   "classes": [
+    "sweetener"
+   ]
+  },
+  "965": {
+   "name": "maltitol",
+   "classes": [
+    "emulsifier",
+    "humectant",
+    "stabiliser",
+    "sweetener",
+    "thickener"
+   ]
+  },
+  "967": {
+   "name": "Xylitol",
+   "classes": [
+    "emulsifier",
+    "humectant",
+    "stabiliser",
+    "sweetener",
+    "thickener"
+   ]
+  }
+ }
+}

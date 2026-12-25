@@ -1,0 +1,128 @@
+{
+ "colour": {
+  "en-IN": {
+   "explanation": "Used to add or restore colour in food.",
+   "review": "draft"
+  },
+  "ta-IN": {
+   "explanation": "உணவுக்கு நிறம் கொடுக்கச் சேர்க்கப்படுகிறது.",
+   "review": "draft"
+  },
+  "te-IN": {
+   "explanation": "ఆహారానికి రంగు ఇవ్వడానికి వాడతారు.",
+   "review": "draft"
+  },
+  "hi-IN": {
+   "explanation": "खाने को रंग देने के लिए डाला जाता है।",
+   "review": "draft"
+  }
+ },
+ "preservative": {
+  "en-IN": {
+   "explanation": "Used to slow spoilage so food keeps longer.",
+   "review": "draft"
+  },
+  "ta-IN": {
+   "explanation": "உணவு சீக்கிரம் கெடாமல் இருக்கச் சேர்க்கப்படுகிறது.",
+   "review": "draft"
+  },
+  "te-IN": {
+   "explanation": "ఆహారం త్వరగా పాడవకుండా వాడతారు.",
+   "review": "draft"
+  },
+  "hi-IN": {
+   "explanation": "खाना जल्दी खराब न हो, इसलिए डाला जाता है।",
+   "review": "draft"
+  }
+ },
+ "antioxidant": {
+  "en-IN": {
+   "explanation": "Used to slow changes caused by air, such as fats turning stale.",
+   "review": "draft"
+  },
+  "ta-IN": {
+   "explanation": "காற்றுபட்டு கொழுப்பு கெடுவது போன்ற மாற்றங்களைத் தாமதப்படுத்தச் சேர்க்கப்படுகிறது.",
+   "review": "draft"
+  },
+  "te-IN": {
+   "explanation": "గాలి వల్ల కొవ్వు పాతబడటం వంటి మార్పులను తగ్గించడానికి వాడతారు.",
+   "review": "draft"
+  },
+  "hi-IN": {
+   "explanation": "हवा से होने वाले बदलाव, जैसे वसा का बासी होना, धीमा करने के लिए डाला जाता है।",
+   "review": "draft"
+  }
+ },
+ "texture": {
+  "en-IN": {
+   "explanation": "Used to thicken food or keep its ingredients evenly mixed.",
+   "review": "draft"
+  },
+  "ta-IN": {
+   "explanation": "உணவைக் கெட்டியாக்க அல்லது பொருட்கள் சீராகக் கலந்திருக்கச் சேர்க்கப்படுகிறது.",
+   "review": "draft"
+  },
+  "te-IN": {
+   "explanation": "ఆహారాన్ని చిక్కగా చేయడానికి లేదా పదార్థాలు సమానంగా కలిసి ఉండటానికి వాడతారు.",
+   "review": "draft"
+  },
+  "hi-IN": {
+   "explanation": "खाने को गाढ़ा करने या चीज़ों को अच्छी तरह मिलाए रखने के लिए डाला जाता है।",
+   "review": "draft"
+  }
+ },
+ "sweetener": {
+  "en-IN": {
+   "explanation": "Used to make food taste sweet.",
+   "review": "draft"
+  },
+  "ta-IN": {
+   "explanation": "உணவுக்கு இனிப்புச் சுவை கொடுக்கச் சேர்க்கப்படுகிறது.",
+   "review": "draft"
+  },
+  "te-IN": {
+   "explanation": "ఆహారానికి తీపి రుచి ఇవ్వడానికి వాడతారు.",
+   "review": "draft"
+  },
+  "hi-IN": {
+   "explanation": "खाने को मीठा स्वाद देने के लिए डाला जाता है।",
+   "review": "draft"
+  }
+ },
+ "acidity": {
+  "en-IN": {
+   "explanation": "Used to control how acidic or sour food is.",
+   "review": "draft"
+  },
+  "ta-IN": {
+   "explanation": "உணவின் புளிப்பைக் கட்டுப்படுத்தச் சேர்க்கப்படுகிறது.",
+   "review": "draft"
+  },
+  "te-IN": {
+   "explanation": "ఆహారంలోని పులుపును నియంత్రించడానికి వాడతారు.",
+   "review": "draft"
+  },
+  "hi-IN": {
+   "explanation": "खाने की खटास को नियंत्रित करने के लिए डाला जाता है।",
+   "review": "draft"
+  }
+ },
+ "flavour_enhancer": {
+  "en-IN": {
+   "explanation": "Used to make savoury flavours stronger.",
+   "review": "draft"
+  },
+  "ta-IN": {
+   "explanation": "உணவின் சுவையைக் கூட்டச் சேர்க்கப்படுகிறது.",
+   "review": "draft"
+  },
+  "te-IN": {
+   "explanation": "ఆహార రుచిని పెంచడానికి వాడతారు.",
+   "review": "draft"
+  },
+  "hi-IN": {
+   "explanation": "खाने का स्वाद बढ़ाने के लिए डाला जाता है।",
+   "review": "draft"
+  }
+ }
+}

@@ -9,21 +9,34 @@ from hashlib import sha256
 from io import BytesIO
 import re
 import secrets
+from typing import Literal
+import wave
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 import httpx
 
-from .domain import REFERENCES, calculate, distinct_facts, read_facts
+from .answers import CARRIED, LOCALES, SUGGESTIONS, build, check_plan, nutrition_text, spoken_amount, suggestions
+from .domain import ALLERGENS, calculate, distinct_facts, ingredient_items, read_facts, split_items
 from .providers import ProviderError, configure, local_settings
+from .reference import References
 
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PIXELS = 12_000_000
-LOCALES = ("en-IN", "ta-IN", "te-IN")
+MAX_AUDIO_BYTES = 600 * 1024
+MAX_AUDIO_SECONDS = 15.5  # 15 seconds, plus a little for the recorder's last buffer
+MAX_QUESTIONS = 20
+BATCH_LINES, BATCH_CHARS = 20, 1800
+QUALIFIERS = {
+    "en-IN": {"contains": "Contains {x}", "mayContain": "May contain {x}"},
+    "ta-IN": {"contains": "{x} உள்ளது", "mayContain": "{x} இருக்கலாம்"},
+    "te-IN": {"contains": "{x} ఉంది", "mayContain": "{x} ఉండవచ్చు"},
+    "hi-IN": {"contains": "{x} है", "mayContain": "{x} हो सकता है"},
+}
 PROCESSING_ERRORS = (ProviderError, httpx.HTTPError, TimeoutError)
 
 
@@ -52,6 +65,39 @@ class SectionRequest(BaseModel):
     factId: str | None = None
     sectionId: str | None = None
     code: str | None = Field(default=None, max_length=12)
+    itemId: str | None = Field(default=None, max_length=12)
+    answerId: str | None = Field(default=None, max_length=12)
+    quantity: str | None = Field(default=None, max_length=24)
+    unit: Literal["g", "ml"] | None = None
+
+
+class Profile(BaseModel):
+    """Codes only. An extra key, such as a name, is refused."""
+    model_config = ConfigDict(extra="forbid")
+    conditions: list[Literal["diabetes", "high_blood_pressure"]] = Field(default=[], max_length=2)
+    allergens: list[Literal[tuple(ALLERGENS)]] = Field(default=[], max_length=len(ALLERGENS))
+
+
+class Question(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str | None = Field(default=None, max_length=300)
+    suggestion: Literal[tuple(SUGGESTIONS)] | None = None
+    locale: str
+    profile: Profile = Profile()
+    followsAnswerId: str | None = Field(default=None, max_length=12)
+    revision: int
+    noticeRevision: str
+    requestId: str = Field(min_length=8, max_length=80)
+
+
+def positive(text):
+    try:
+        amount = Decimal(text)
+    except InvalidOperation:
+        fail(422, "invalid_quantity")
+    if not amount.is_finite() or amount <= 0 or amount > 10000:
+        fail(422, "invalid_quantity")
+    return amount
 
 
 @dataclass
@@ -71,9 +117,34 @@ class Scan:
     quantity: tuple | None = None
     job: asyncio.Task | None = None
     deleted: bool = False
+    cut_off: bool = False  # the reader reported a partial result for some photo
+    translations: dict = field(default_factory=dict)
+    answers: list = field(default_factory=list)
+    calls: dict = field(default_factory=dict)  # request ID to (input, task), so a repeat costs nothing
+    asked: int = 0
+    epoch: int = 0  # changes whenever earlier answers stop applying
 
     def bump(self):
         self.revision += 1
+
+    def drop_answers(self):
+        self.epoch += 1
+        self.answers.clear()
+
+    def clear(self):
+        self.drop_answers()
+        for task in [self.job, *(task for _, task in self.calls.values())]:
+            if task:
+                task.cancel()
+        for store in (self.facts, self.sections, self.panels, self.requests, self.translations, self.calls, self.issues):
+            store.clear()
+        self.quantity = None
+
+    def view(self):
+        facts, conflicts = distinct_facts(self.facts, self.picks)
+        return {"facts": facts, "conflicts": conflicts, "items": ingredient_items(facts),
+                "partial": any(i["section"] == "label" for i in self.issues) or
+                any(f.get("incomplete") for f in facts)}
 
     def handle(self):
         return {"scanId": self.id, "accessToken": self.token, "revision": self.revision,
@@ -91,6 +162,8 @@ class Scan:
                 "declarations": [f for f in facts if f["type"] == "declaration"],
                 "nutrients": [f for f in facts if f["type"] == "nutrient"],
                 "packs": [f for f in facts if f["type"] == "pack"], "derived": derived,
+                "ingredientItems": [item | {"translation": self.translations.get(item["text"])} for item in ingredient_items(facts)],
+                "suggestions": suggestions(facts) if self.state == "ready" else [],
                 "localizedSections": self.sections, "issues": self.issues,
                 "conflicts": conflicts, "pollAfterMs": 600}
 
@@ -101,19 +174,20 @@ def new_app(routes=None):
     creations = {}
     active_reads = 0
     uploads = 0
-    speech_calls = 0
+    paid = dict.fromkeys(("translation", "planning", "transcription", "speech"), 0)
+    references = References()
+
+    def spend(kind):
+        """Count one paid call against that service's own limit."""
+        if paid[kind] >= routes.limit:
+            raise ProviderError("budget_exhausted")
+        paid[kind] += 1
 
     def cleanup():
         now = utcnow()
         for scan in list(scans.values()):
             if now >= scan.expires:
-                if scan.job:
-                    scan.job.cancel()
-                scan.facts.clear()
-                scan.sections.clear()
-                scan.panels.clear()
-                scan.requests.clear()
-                scan.quantity = None
+                scan.clear()
                 if now > scan.expires + timedelta(minutes=1):
                     scans.pop(scan.id, None)
         for key, (_, session) in list(creations.items()):
@@ -154,6 +228,12 @@ def new_app(routes=None):
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, error):
         return JSONResponse({"code": "invalid_input"}, 422)
+
+    def show(scan):
+        data = scan.snapshot()
+        for item in data["ingredientItems"]:
+            item["explained"] = bool(references.for_item(item, scan.locale))
+        return data
 
     def check_notice(revision):
         if revision != routes.revision:
@@ -209,41 +289,75 @@ def new_app(routes=None):
         finally:
             await photo.close()
 
+    async def translate_lines(lines, locale, done):
+        """Fill `done` with {line: translation}. Lines that fail are left out."""
+        if locale == "en-IN":
+            done.update({line: line for line in lines})
+            return
+        batches = []
+        for line in dict.fromkeys(lines):
+            if not batches or len(batches[-1]) >= BATCH_LINES or sum(map(len, batches[-1])) + len(batches[-1]) + len(line) > BATCH_CHARS:
+                batches.append([])
+            batches[-1].append(line)
+        slots = asyncio.Semaphore(4)
+
+        async def call(text):
+            async with slots:
+                spend("translation")
+                return await routes.translator.translate(text, locale)
+
+        async def single(line):
+            try:
+                done[line] = " ".join((await call(line)).split())
+            except PROCESSING_ERRORS:
+                pass
+
+        async def batch(group):
+            if len(group) > 1:
+                try:
+                    reply = [" ".join(line.split()) for line in (await call("\n".join(group))).strip().split("\n")]
+                    if len(reply) == len(group) and all(reply) and all(
+                            re.findall(r"\d+", old) == re.findall(r"\d+", new) for old, new in zip(group, reply)):
+                        done.update(zip(group, reply))
+                        return
+                except PROCESSING_ERRORS:
+                    pass
+            await asyncio.gather(*(single(line) for line in group))
+
+        await asyncio.gather(*(batch(group) for group in batches))
+
     async def translate_scan(scan):
         scan.state = "translating"
         scan.bump()
         scan.sections = []
         scan.issues = [i for i in scan.issues if i["section"] != "translation"]
-        ends = ("contains", "mayContain")
-        qualifier_text = {
-            "en-IN": ("Contains", "May contain"),
-            "ta-IN": ("உள்ளது", "இருக்கலாம்"),
-            "te-IN": ("ఉంది", "ఉండవచ్చు"),
-        }
+        resolved = distinct_facts(scan.facts, scan.picks)[0]
+        wanted = [f for f in resolved if f["type"] in {"ingredients", "declaration"}]
+        # The original English wording is always kept beside the translation.
+        parts = {f["id"]: split_items(re.sub(r"\s+", " ", f["value"])) for f in wanted}
+        lines = [" ".join(i["text"].split()) for i in ingredient_items(resolved)] + [p for group in parts.values() for p in group]
+        done = {}
         try:
             async with asyncio.timeout(10):
-                for fact in distinct_facts(scan.facts, scan.picks)[0]:
-                    if fact["type"] not in {"ingredients", "declaration"}:
-                        continue
-                    raw = fact["value"]
-                    try:
-                        # Split list separators outside parentheses, preserving printed order.
-                        parts = re.split(r",\s*(?![^()]*\))", raw)
-                        translated = ", ".join([await routes.translator.translate(p, scan.locale) for p in parts])
-                        qualifier = fact.get("qualifier")
-                        if qualifier in ends:
-                            wording = qualifier_text[scan.locale][ends.index(qualifier)]
-                            translated = f"{wording} {translated}" if scan.locale == "en-IN" else f"{translated} {wording}"
-                        language = scan.locale
-                    except PROCESSING_ERRORS:
-                        issue(scan, "translation", "translation_unavailable")
-                        translated, language = fact["original"], "en-IN"
-                    scan.sections.append({"id": fact["id"], "locale": language, "sourceIds": [fact["id"]],
-                                          "text": translated, "original": fact["original"], "origin": "printed",
-                                          "kind": fact["type"], "playback": routes.speaker is not None})
-                    scan.bump()
+                await translate_lines(lines, scan.locale, done)
         except TimeoutError:
             issue(scan, "translation", "timeout")
+        else:
+            if any(line not in done for line in lines):
+                issue(scan, "translation", "translation_unavailable")
+        scan.translations = {i["text"]: done.get(" ".join(i["text"].split())) for i in ingredient_items(resolved)}
+        for fact in wanted:
+            group = parts[fact["id"]]
+            missing = [part for part in group if part not in done]
+            if len(missing) == len(group):
+                text, language = fact["original"], "en-IN"
+            else:
+                text, language = ", ".join(done.get(part, part) for part in group), scan.locale
+                if wording := QUALIFIERS[language].get(fact.get("qualifier")):
+                    text = wording.format(x=text)
+            scan.sections.append({"id": fact["id"], "locale": language, "sourceIds": [fact["id"]], "text": text,
+                                  "original": fact["original"], "origin": "printed", "kind": fact["type"],
+                                  "untranslated": missing, "playback": routes.speaker is not None and language == scan.locale})
         scan.state = "ready"
         scan.bump()
 
@@ -253,12 +367,16 @@ def new_app(routes=None):
             async with asyncio.timeout(20):
                 label = await routes.reader.read(data)
             scanned = read_facts(label, panel)
-            if (label.partial or any(f["status"] == "unreadable" for f in scanned) or
-                    not any(f["type"] == "nutrient" for f in scanned)):
-                issue(scan, "label", "partial_label")
             if not scanned:
                 raise ProviderError("unreadable")
             scan.facts.extend(scanned)
+            # A later photo can supply what an earlier one missed, so judge all of them together.
+            scan.cut_off = scan.cut_off or label.partial
+            readable = {f["nutrientId"] for f in scan.facts if f["type"] == "nutrient"}
+            scan.issues = [i for i in scan.issues if i["section"] != "label"]
+            if scan.cut_off or not readable or any(
+                    f["status"] == "unreadable" and f.get("nutrientId") not in readable for f in scan.facts):
+                issue(scan, "label", "partial_label")
             scan.picks.clear()
         except PROCESSING_ERRORS as exc:
             code = "timeout" if isinstance(exc, TimeoutError) else getattr(exc, "code", "unavailable")
@@ -301,7 +419,9 @@ def new_app(routes=None):
     async def capabilities():
         return {"textLocales": LOCALES,
                 "speechLocales": LOCALES if routes.speaker else [],
-                "questionLocales": LOCALES if routes.transcriber else [],
+                "questionLocales": LOCALES if routes.planner else [],
+                "voiceLocales": LOCALES if routes.planner and routes.transcriber else [],
+                "questionNotice": routes.question_notice, "voiceNotice": routes.voice_notice,
                 "noticeRevision": routes.revision, "photoNotice": routes.notice,
                 "fixture": routes.fixture, "maxBytes": MAX_BYTES, "maxPixels": MAX_PIXELS}
 
@@ -336,7 +456,7 @@ def new_app(routes=None):
 
     @app.get("/v1/scans/{scan_id}")
     async def get(scan_id: str, authorization: str | None = Header(default=None)):
-        return find_scan(scan_id, authorization).snapshot()
+        return show(find_scan(scan_id, authorization))
 
     @app.post("/v1/scans/{scan_id}/panels", status_code=202)
     async def append(scan_id: str, photo: UploadFile = File(), revision: int = Form(),
@@ -347,17 +467,18 @@ def new_app(routes=None):
         data = await image_bytes(photo)
         identity = ("panel", sha256(data).hexdigest())
         if not check_write(scan, revision, requestId, identity):
-            return scan.snapshot()
+            return show(scan)
         if len(scan.panels) >= 3:
             fail(429, "too_many_panels")
         open_read_slot()
         panel = f"p{len(scan.panels) + 1}"
         scan.panels.append({"id": panel})
         scan.requests[requestId] = identity
+        scan.drop_answers()
         scan.state = "reading"
         scan.bump()
         enqueue(scan, data, panel)
-        return scan.snapshot()
+        return show(scan)
 
     @app.patch("/v1/scans/{scan_id}")
     async def change(scan_id: str, body: Change, authorization: str | None = Header(default=None),
@@ -365,23 +486,19 @@ def new_app(routes=None):
         scan = find_scan(scan_id, authorization)
         identity = ("change", body.locale, body.quantity, body.unit, body.evidenceId)
         if not check_write(scan, body.revision, body.requestId, identity):
-            return scan.snapshot()
+            return show(scan)
         if sum(x is not None for x in (body.locale, body.quantity, body.evidenceId)) != 1:
             fail(422, "one_change_required")
         if body.locale:
             check_notice(x_notice_revision)
             check_locale(body.locale)
             scan.locale = body.locale
+            scan.drop_answers()
             scan.state = "translating"
             scan.sections = []
             scan.job = asyncio.create_task(translate_scan(scan))
         elif body.quantity is not None:
-            try:
-                amount = Decimal(body.quantity)
-            except InvalidOperation:
-                fail(422, "invalid_quantity")
-            if not amount.is_finite() or amount <= 0 or amount > 10000:
-                fail(422, "invalid_quantity")
+            amount = positive(body.quantity)
             if not any(f.get("basisUnit") == body.unit for f in distinct_facts(scan.facts, scan.picks)[0]):
                 fail(422, "incompatible_unit")
             scan.quantity = (amount, body.unit)
@@ -389,51 +506,183 @@ def new_app(routes=None):
             for group in distinct_facts(scan.facts, scan.picks)[1]:
                 if any(f["id"] == body.evidenceId for f in group):
                     scan.picks.add(body.evidenceId)
+                    scan.drop_answers()
                     break
             else:
                 fail(422, "invalid_evidence")
         scan.requests[body.requestId] = identity
         scan.bump()
-        return scan.snapshot()
+        return show(scan)
+
+    def check_current(scan, body):
+        check_notice(body.noticeRevision)
+        if scan.revision != body.revision or scan.locale != body.locale:
+            fail(409, "stale_revision")
+
+    async def once(scan, request_id, identity, work):
+        """Run a paid request once per request ID. A repeat waits for, or reuses, the first result."""
+        if request_id in scan.requests:
+            fail(409, "request_id_reused")
+        if request_id not in scan.calls:
+            scan.calls[request_id] = (identity, asyncio.create_task(work()))
+        known, task = scan.calls[request_id]
+        if known != identity:
+            fail(409, "request_id_reused")
+        try:
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            if task.cancelled():
+                fail(410, "expired")
+            raise
 
     @app.post("/v1/scans/{scan_id}/explanations")
     async def explain(scan_id: str, body: SectionRequest, authorization: str | None = Header(default=None)):
         scan = find_scan(scan_id, authorization)
-        check_notice(body.noticeRevision)
-        if scan.revision != body.revision or scan.locale != body.locale:
-            fail(409, "stale_revision")
-        fact = next((f for f in scan.facts if f["id"] == body.factId and f["type"] == "ingredients"), None)
-        code = body.code or ""
-        reference = REFERENCES.get(code)
-        if not fact or not reference or not re.search(rf"(?<![\d.]){re.escape(code)}(?![\d.(])", fact["original"]):
+        check_current(scan, body)
+        item = next((i for i in scan.view()["items"] if i["id"] == body.itemId or
+                     body.itemId is None and i["factId"] == body.factId and body.code in i["codes"]), None)
+        entries = references.for_item(item, scan.locale) if item else []
+        if body.itemId is None:
+            entries = [entry for entry in entries if entry["code"] == body.code]
+        texts = []
+        for entry in entries:
+            async with asyncio.timeout(10):
+                if text := await routes.explainer.explain(entry, scan.locale):
+                    texts.append(text)
+        if not texts:
             return {"available": False}
-        async with asyncio.timeout(10):
-            text = await routes.explainer.explain(reference, scan.locale)
-        return {"available": bool(text), "text": text, "sourceIds": [fact["id"]],
-                "references": [{"id": reference["id"], "url": reference["url"]}]}
+        return {"available": True, "text": "\n".join(texts), "draft": any(e["draft"] for e in entries),
+                "sourceIds": [item["factId"]],
+                "references": [{"id": e["id"], "title": e["title"], "url": e["url"]} for e in entries]}
+
+    async def make_plan(question, items, previous):
+        """One retry, within 8 seconds in total."""
+        try:
+            async with asyncio.timeout(8):
+                for attempt in range(2):
+                    try:
+                        spend("planning")
+                        async with asyncio.timeout(5 if attempt == 0 else 8):
+                            return check_plan(await routes.planner.plan(question, items), items, previous, question)
+                    except (*PROCESSING_ERRORS, ValueError):
+                        continue
+        except TimeoutError:
+            pass
+        fail(503, "answer_unavailable")
+
+    @app.post("/v1/scans/{scan_id}/questions")
+    async def ask(scan_id: str, body: Question, authorization: str | None = Header(default=None)):
+        scan = find_scan(scan_id, authorization)
+        question = " ".join((body.text or "").split())
+        if bool(question) == bool(body.suggestion):
+            fail(422, "one_question_required")
+        identity = ("question", body.model_dump_json())
+
+        async def work():
+            follows = scan.answers[-1] if body.followsAnswerId else None
+            view, epoch = scan.view(), scan.epoch
+            if body.suggestion:
+                plan = {"portion": "not_stated", "target": "none"} | SUGGESTIONS[body.suggestion]
+            else:
+                plan = await make_plan(question, view["items"], follows and
+                                       {key: follows["plan"][key] for key in CARRIED})
+            if scan.epoch != epoch:
+                fail(410 if scan.deleted else 409, "expired" if scan.deleted else "stale_revision")
+            answer = build(plan, view, references, scan.locale, profile=body.profile.model_dump(),
+                           amount=spoken_amount(question), previous=follows and follows["portion"],
+                           show_all_allergens=body.suggestion == "allergens")
+            answer_id = f"q{scan.asked}"
+            scan.answers.append({"id": answer_id, "plan": plan, "portion": answer.pop("portion"),
+                                 "text": " ".join(s["text"] for s in answer["sentences"])})
+            return {"answerId": answer_id, "revision": scan.revision, "locale": scan.locale, **answer,
+                    "playback": routes.speaker is not None}
+
+        if body.requestId not in scan.calls:
+            check_current(scan, body)
+            if scan.state != "ready":
+                fail(409, "scan_busy")
+            if question and not routes.planner:
+                fail(422, "question_unavailable")
+            if body.followsAnswerId and (not scan.answers or scan.answers[-1]["id"] != body.followsAnswerId):
+                fail(409, "stale_answer")
+            if scan.asked >= MAX_QUESTIONS:
+                fail(429, "question_limit")
+            scan.asked += 1
+        return await once(scan, body.requestId, identity, work)
+
+    def check_audio(data):
+        if len(data) > MAX_AUDIO_BYTES:
+            fail(413, "audio_too_long")
+        try:
+            with wave.open(BytesIO(data)) as sound:
+                if (sound.getnchannels(), sound.getsampwidth(), sound.getframerate()) != (1, 2, 16000):
+                    fail(415, "wav_required")
+                if sound.getnframes() > MAX_AUDIO_SECONDS * 16000:
+                    fail(413, "audio_too_long")
+                if not sound.getnframes():
+                    fail(422, "speech_not_heard")
+        except (wave.Error, EOFError):
+            fail(415, "wav_required")
+
+    @app.post("/v1/scans/{scan_id}/transcriptions")
+    async def transcribe(scan_id: str, audio: UploadFile = File(), locale: str = Form(), revision: int = Form(),
+                         noticeRevision: str = Form(), requestId: str = Form(min_length=8, max_length=80),
+                         authorization: str | None = Header(default=None)):
+        scan = find_scan(scan_id, authorization)
+        if not (routes.transcriber and routes.planner):
+            fail(422, "voice_unavailable")
+        check_notice(noticeRevision)
+        data = await audio.read(MAX_AUDIO_BYTES + 1)
+        await audio.close()
+        check_audio(data)
+        if requestId not in scan.calls and (scan.revision != revision or scan.locale != locale):
+            fail(409, "stale_revision")
+        names = (re.sub(r"[(\[].*", "", item["text"]).strip()[:64] for item in scan.view()["items"])
+        terms = list(dict.fromkeys(name for name in names if name))[:50]
+
+        async def work():
+            try:
+                spend("transcription")
+                async with asyncio.timeout(8):
+                    text = await routes.transcriber.transcribe(data, locale, terms)
+            except PROCESSING_ERRORS:
+                fail(503, "voice_failed")
+            if not text.strip():
+                fail(422, "speech_not_heard")
+            return {"transcript": text.strip()[:300], "locale": locale}
+
+        return await once(scan, requestId, ("transcription", locale, sha256(data).hexdigest()), work)
+
+    def spoken_text(scan, body):
+        """Only text this scan already shows can be read aloud."""
+        if body.answerId:
+            return next((a["text"] for a in scan.answers if a["id"] == body.answerId), None)
+        if body.sectionId == "nutrition":
+            portion = None
+            if body.quantity and body.unit:
+                portion = {"kind": "amount", "quantity": positive(body.quantity), "unit": body.unit}
+            return nutrition_text(scan.view(), references, scan.locale, portion)
+        return next((p["text"] for p in scan.sections if p["id"] == body.sectionId and p["locale"] == body.locale), None)
 
     @app.post("/v1/scans/{scan_id}/speech")
     async def speak(scan_id: str, body: SectionRequest, authorization: str | None = Header(default=None)):
-        nonlocal speech_calls
         scan = find_scan(scan_id, authorization)
-        check_notice(body.noticeRevision)
-        if scan.revision != body.revision or scan.locale != body.locale:
-            fail(409, "stale_revision")
-        part = next((p for p in scan.sections if p["id"] == body.sectionId and p["locale"] == body.locale), None)
-        if not part or not routes.speaker:
+        check_current(scan, body)
+        text = spoken_text(scan, body)
+        if not text or not routes.speaker:
             fail(422, "speech_unavailable")
         prior = scan.requests.get(body.requestId)
-        identity = ("speech", body.sectionId, body.revision)
+        identity = ("speech", body.sectionId, body.answerId, body.quantity, body.unit, body.revision)
         if prior is not None:
             fail(410 if prior == identity else 409, "audio_expired" if prior == identity else "request_id_reused")
-        if speech_calls >= routes.limit:
-            fail(429, "budget_exhausted")
-        speech_calls += 1
         scan.requests[body.requestId] = identity
         try:
+            spend("speech")
             async with asyncio.timeout(10):
-                audio = await routes.speaker.speak(part["text"], body.locale)
-        except PROCESSING_ERRORS:
+                audio = await routes.speaker.speak(text, body.locale)
+        except PROCESSING_ERRORS as exc:
+            if getattr(exc, "code", "") == "budget_exhausted":
+                fail(429, "budget_exhausted")
             fail(503, "speech_unavailable")
         return Response(audio, media_type="audio/mpeg")
 
@@ -441,13 +690,7 @@ def new_app(routes=None):
     async def delete(scan_id: str, authorization: str | None = Header(default=None)):
         scan = find_scan(scan_id, authorization, allow_deleted=True)
         scan.deleted = True
-        if scan.job:
-            scan.job.cancel()
-        scan.facts.clear()
-        scan.sections.clear()
-        scan.panels.clear()
-        scan.requests.clear()
-        scan.quantity = None
+        scan.clear()
         return Response(status_code=204)
 
     return app

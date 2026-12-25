@@ -1,0 +1,29 @@
+[
+ {
+  "id": "fssai:added_sugar",
+  "nutrient": "addedSugars",
+  "amount": "50",
+  "unit": "g",
+  "wording": "calculated on the basis of 2000kcal energy, 67 g total fat, 22 g saturated fat, 2 g trans fat, 50 g added sugar and 2000 mg of sodium (5 g salt) requirement for average adult per day",
+  "title": "FSSAI Labelling and Display Regulations, 5(3)(b)",
+  "url": "https://www.fssai.gov.in/docs/food-law/regulations/Comp_Labelling_Display_Version_IX_04_12_2026.pdf"
+ },
+ {
+  "id": "fssai:sodium",
+  "nutrient": "sodium",
+  "amount": "2000",
+  "unit": "mg",
+  "wording": "calculated on the basis of 2000kcal energy, 67 g total fat, 22 g saturated fat, 2 g trans fat, 50 g added sugar and 2000 mg of sodium (5 g salt) requirement for average adult per day",
+  "title": "FSSAI Labelling and Display Regulations, 5(3)(b)",
+  "url": "https://www.fssai.gov.in/docs/food-law/regulations/Comp_Labelling_Display_Version_IX_04_12_2026.pdf"
+ },
+ {
+  "id": "who:teaspoon",
+  "nutrient": "teaspoon",
+  "amount": "12",
+  "unit": "level teaspoons in 50 g",
+  "wording": "50 g (or about 12 level teaspoons)",
+  "title": "WHO healthy diet",
+  "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet"
+ }
+]
