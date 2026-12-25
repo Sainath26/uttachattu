@@ -1,0 +1,117 @@
+from dataclasses import replace
+from decimal import Decimal
+from io import BytesIO
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from app.domain import Label, calculate, distinct_facts, read_facts
+from app.main import new_app
+from app.providers import configure, parse_vision
+
+
+def picture():
+    stream = BytesIO()
+    Image.new("RGB", (32, 32), "white").save(stream, "JPEG")
+    return stream.getvalue()
+
+
+def submit(client, *, notice="fixture-v1", request="unique-test-request", extra=None):
+    return client.post("/v1/scans", files={"photo": ("label.jpg", picture(), "image/jpeg")},
+                       data={"noticeRevision": notice, "locale": "ta-IN",
+                             "requestId": request, "clientId": "test-client", **(extra or {})})
+
+
+def snapshot(client, start):
+    handle = start.json()
+    url = f"/v1/scans/{handle['scanId']}"
+    headers = {"Authorization": "Bearer " + handle["accessToken"], "X-Notice-Revision": "fixture-v1"}
+    for _ in range(50):
+        reply = client.get(url, headers=headers)
+        assert reply.status_code == 200
+        data = reply.json()
+        if not data["pendingSections"]:
+            return url, headers, data
+        time.sleep(.01)
+    pytest.fail("Scan did not complete")
+
+
+def test_scan_and_portion_preserve_printed_values():
+    with TestClient(new_app(configure({}))) as client:
+        start = submit(client)
+        assert start.status_code == 202
+        url, headers, data = snapshot(client, start)
+        assert data["localizedSections"][0]["text"].startswith("தண்ணீர், பால், சர்க்கரை")
+        assert "வேர்க்கடலை இருக்கலாம்" in data["localizedSections"][1]["text"]
+        change = client.patch(url, headers=headers, json={
+            "revision": data["revision"], "requestId": "increase-size", "quantity": "250", "unit": "ml"})
+        assert change.status_code == 200
+        data = change.json()
+        assert data["derived"][0]["displayAmount"] == "15"
+        assert data["nutrients"][0]["amount"] == "6"
+        assert not any(f["nutrientId"] == "addedSugars" for f in data["nutrients"])
+        invalid = client.patch(url, headers=headers, json={
+            "revision": data["revision"], "requestId": "incompatible", "quantity": "250", "unit": "g"})
+        assert invalid.status_code == 422
+        assert client.get(url, headers=headers).json()["derived"][0]["displayAmount"] == "15"
+
+
+def test_notice_dedupe_and_deletion():
+    with TestClient(new_app(configure({}))) as client:
+        assert submit(client, notice="obsolete").status_code == 409
+        first = submit(client)
+        assert first.status_code == 202
+        again = submit(client)
+        assert again.json()["scanId"] == first.json()["scanId"]
+        url, headers, _ = snapshot(client, first)
+        assert client.get(url).status_code == 401
+        assert client.delete(url, headers=headers).status_code == 204
+        assert client.delete(url, headers=headers).status_code == 204
+        assert client.get(url, headers=headers).status_code == 410
+
+
+def test_partial_result_and_conflicts_cannot_create_total():
+    first = Label(("Ingredients: Water, sugar",), ((("Nutrition", "Per 100 ml"), ("Total sugars", "14.9 g")),))
+    second = Label((), ((("Nutrition", "Per 100 ml"), ("Total sugars", "19.9 g")),))
+    unreadable = Label(("Ingredients: Water",), ((("Nutrition", ""), ("Total sugars", "1.5 g")),))
+    facts = read_facts(first, "p1") + read_facts(second, "p2")
+    retained, conflicts = distinct_facts(facts, set())
+    assert calculate(retained, Decimal("250"), "ml") == []
+    assert len(conflicts) == 1
+    retained, _ = distinct_facts(facts, {conflicts[0][0]["id"]})
+    assert calculate(retained, Decimal("250"), "ml")[0]["displayAmount"] == "37.25"
+    assert read_facts(unreadable, "p3")[0]["type"] == "ingredients"
+
+
+def test_sarvam_table_excludes_percentage_and_retains_units():
+    table = "<table><tr><th>Nutrient</th><th>Per 100 ml</th><th>% RDA</th></tr>" \
+            "<tr><td>Added Sugars</td><td>13.3 g</td><td>53.2%</td></tr></table>"
+    parsed = parse_vision({"documents": [{"pages": [{"page_num": 1, "blocks": [
+        {"reading_order": 1, "layout_tag": "table", "text": table}]}]}]})
+    record = read_facts(parsed, "test")[0]
+    assert (record["amount"], record["basisQuantity"]) == ("13.3", "100")
+    assert len(record["sourceIds"]) == 3
+
+
+def test_explanation_adapter_swap_keeps_nutrients_and_other_routes():
+    class Replacement:
+        async def explain(self, reference, locale):
+            return "Test reference explanation."
+
+    baseline = configure({})
+    patched = replace(baseline, explainer=Replacement())
+    assert all(getattr(baseline, attr) is getattr(patched, attr)
+               for attr in ("reader", "translator", "speaker", "transcriber"))
+    runs = []
+    for route in (baseline, patched):
+        with TestClient(new_app(route)) as client:
+            url, headers, data = snapshot(client, submit(client))
+            result = client.post(url + "/explanations", headers=headers, json={
+                "factId": data["ingredients"][0]["id"], "code": "330", "locale": "ta-IN",
+                "noticeRevision": "fixture-v1", "revision": data["revision"], "requestId": "example-explain"})
+            assert result.status_code == 200
+            runs.append((data["nutrients"], result.json()["text"]))
+    assert runs[0][0] == runs[1][0]
+    assert runs[0][1] != runs[1][1]

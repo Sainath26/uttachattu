@@ -1,0 +1,130 @@
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
+typedef Record = Map<String, dynamic>;
+
+String newRequestId() {
+  final random = Random.secure();
+  return base64Url.encode(List.generate(18, (_) => random.nextInt(256)));
+}
+
+class ScanError implements Exception {
+  const ScanError(this.code);
+  final String code;
+}
+
+class ScanApi {
+  ScanApi({http.Client? client}) : _client = client ?? http.Client();
+
+  // Android debug verification uses adb reverse to reach the local backend.
+  static const base = String.fromEnvironment(
+    'UTTACHATHU_API',
+    defaultValue: 'http://127.0.0.1:8000',
+  );
+  final http.Client _client;
+  final clientId = newRequestId();
+  String? accessKey;
+
+  Map<String, String> headers([String? token]) => {
+    if (token != null) 'Authorization': 'Bearer $token',
+    'X-Demo-Key': ?accessKey,
+  };
+
+  Future<Record> _record(Future<http.Response> future) async {
+    final response = await future.timeout(const Duration(seconds: 15));
+    return decode(response);
+  }
+
+  Record decode(http.Response response) {
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes)) as Record;
+    if (response.statusCode >= 400) {
+      throw ScanError(decoded['code'] as String? ?? 'unavailable');
+    }
+    return decoded;
+  }
+
+  Future<Record> capabilities() => _record(
+    _client.get(Uri.parse('$base/v1/capabilities'), headers: headers()),
+  );
+
+  Future<Record> upload({
+    required Uint8List jpeg,
+    required String locale,
+    required String notice,
+    String? scanId,
+    String? token,
+    int? revision,
+  }) async {
+    final path = scanId == null ? 'scans' : 'scans/$scanId/panels';
+    final request = http.MultipartRequest('POST', Uri.parse('$base/v1/$path'))
+      ..headers.addAll(headers(token))
+      ..fields.addAll({
+        'locale': locale,
+        'noticeRevision': notice,
+        'requestId': newRequestId(),
+        'clientId': clientId,
+        if (revision != null) 'revision': '$revision',
+      })
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          'photo',
+          jpeg,
+          filename: 'label.jpg',
+          contentType: MediaType('image', 'jpeg'),
+        ),
+      );
+    final response = await _client
+        .send(request)
+        .timeout(const Duration(seconds: 15));
+    return _record(http.Response.fromStream(response));
+  }
+
+  Future<Record> snapshot(String id, String token) => _record(
+    _client.get(Uri.parse('$base/v1/scans/$id'), headers: headers(token)),
+  );
+
+  Future<Record> change(String id, String token, String notice, Record body) =>
+      _record(
+        _client.patch(
+          Uri.parse('$base/v1/scans/$id'),
+          headers: {
+            ...headers(token),
+            'Content-Type': 'application/json',
+            'X-Notice-Revision': notice,
+          },
+          body: jsonEncode({'requestId': newRequestId(), ...body}),
+        ),
+      );
+
+  Future<Record> explain(String id, String token, Record body) => _record(
+    _client.post(
+      Uri.parse('$base/v1/scans/$id/explanations'),
+      headers: {...headers(token), 'Content-Type': 'application/json'},
+      body: jsonEncode({'requestId': newRequestId(), ...body}),
+    ),
+  );
+
+  Future<Uint8List> speech(String id, String token, Record body) async {
+    final reply = await _client
+        .post(
+          Uri.parse('$base/v1/scans/$id/speech'),
+          headers: {...headers(token), 'Content-Type': 'application/json'},
+          body: jsonEncode({'requestId': newRequestId(), ...body}),
+        )
+        .timeout(const Duration(seconds: 15));
+    if (reply.statusCode >= 400) decode(reply);
+    return reply.bodyBytes;
+  }
+
+  Future<void> delete(String id, String token) async {
+    await _client
+        .delete(Uri.parse('$base/v1/scans/$id'), headers: headers(token))
+        .timeout(const Duration(seconds: 3));
+  }
+
+  void dispose() => _client.close();
+}
