@@ -8,6 +8,8 @@ The Android app uses Flutter. FastAPI sends approved label crops to Sarvam Visio
 
 Use Python 3.12, Flutter 3.50.4, JDK 21 and Android SDK 36. On Windows, clone to an ASCII-only path for the Android build.
 
+If you have the dedicated Windows toolchain installed, run `. .\scripts\Use-LocalToolchain.ps1` from the repository root to select it for your current terminal.
+
 ```powershell
 Set-Location backend
 py -3.12 -m venv .venv

@@ -6,15 +6,15 @@ Read the [architecture](design.md) and [PRD](requirements.md) first. Record chan
 
 | Task | Status and evidence |
 | --- | --- |
-| T01 | Flutter 3.50.4 with Dart 3.14.4, OpenJDK 21, Android SDK 36 and a project Python 3.12 environment installed. Dependencies locked. Windows Gradle could not open its wrapper from the Unicode workspace path. An ASCII build directory is being used for verification. |
+| T01 | Flutter 3.50.4 with Dart 3.14.4, OpenJDK 21, Android SDK 36, NDK 28.2.13676358, CMake 3.22.1 and a project Python 3.12 environment installed. Dependencies locked. The APK was built in an ASCII staging directory and copied back to the workspace. |
 | T02 | Typed capability interfaces and independently configurable OCR, translation and speech in `backend/app`. Explanation swap passes using two test implementations. The default explanation uses reviewed reference text. |
 | T03 | Sarvam Vision adapter and opt-in trial implemented. One synthetic 91 KB image returned four blocks and one table in 1.75 seconds. All expected nutrients and the allergen qualifier matched. Physical packaging trial pending. |
 | T04 | Decimal portions, label evidence, conflict handling and a sourced INS 330 explanation implemented. Backend checks pass for the 250 ml reference, unit mismatch, printed zero and missing headings. |
 | T05 | FastAPI sessions, consent, revision checks, translation adapter and fixture mode implemented. Synthetic live API scan reached a Tamil result and calculated 15 g total sugars per bottle in 4.42 seconds. This is one backend run. |
-| T06 | Flutter capture, crop review, results and Quick Settings tile implemented. Analyzer clean and two Dart tests passed. APK build and device checks remain open. |
+| T06 | Flutter capture, crop review, results and Quick Settings tile implemented. Analyzer clean, two Dart tests passed and the debug APK passed signature verification. ADB reported no attached devices. Physical checks remain open. |
 | T07 | Pending first integrated live scan on the Nord. ADB reported no attached devices. |
 | T08 | English, Tamil and Telugu UI included. Additional locales and native speaker review pending. |
-| T09 | Bulbul adapter and client playback implemented behind opt-in configuration. Listening review on the phone and spoken follow-up remain open. |
+| T09 | Bulbul adapter and client playback implemented behind opt-in configuration. A live call returned valid MP3 audio for a synthetic Tamil label statement. Listening review on the phone and spoken follow-up remain open. |
 | T10 | Local README and checks documented. Real pack, performance and physical device release checks remain open. |
 
 ## Setup snapshot

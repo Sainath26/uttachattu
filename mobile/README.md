@@ -1,17 +1,7 @@
-# uttachathu
+﻿# Uttachathu Android app
 
-A new Flutter project.
+The [project README](../README.md) has the backend setup and Android launch commands.
 
-## Getting Started
+The Flutter app opens directly to the scanner. On Android, use the Quick Settings editor to add the **Scan food label** tile. The launcher icon opens the same scanner.
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The debug build reaches the backend over `adb reverse tcp:8000 tcp:8000`. For a hosted service, pass its HTTPS URL to Flutter with `--dart-define=UTTACHATHU_API=https://your-backend.example`.
