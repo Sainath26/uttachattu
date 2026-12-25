@@ -101,6 +101,7 @@ def new_app(routes=None):
     creations = {}
     active_reads = 0
     uploads = 0
+    speech_calls = 0
 
     def cleanup():
         now = utcnow()
@@ -252,11 +253,13 @@ def new_app(routes=None):
             async with asyncio.timeout(20):
                 label = await routes.reader.read(data)
             scanned = read_facts(label, panel)
-            if label.partial or not any(f["type"] == "nutrient" for f in scanned):
+            if (label.partial or any(f["status"] == "unreadable" for f in scanned) or
+                    not any(f["type"] == "nutrient" for f in scanned)):
                 issue(scan, "label", "partial_label")
             if not scanned:
                 raise ProviderError("unreadable")
             scan.facts.extend(scanned)
+            scan.picks.clear()
         except PROCESSING_ERRORS as exc:
             code = "timeout" if isinstance(exc, TimeoutError) else getattr(exc, "code", "unavailable")
             issue(scan, "label", code)
@@ -269,14 +272,11 @@ def new_app(routes=None):
         await translate_scan(scan)
 
     def enqueue(scan, data, panel):
-        async def run():
-            await process(scan, data, panel)
-
         def release_slot(_):
             nonlocal active_reads
             active_reads -= 1
 
-        scan.job = asyncio.create_task(run())
+        scan.job = asyncio.create_task(process(scan, data, panel))
         scan.job.add_done_callback(release_slot)
 
     def check_write(scan, revision, request_id, payload):
@@ -414,6 +414,7 @@ def new_app(routes=None):
 
     @app.post("/v1/scans/{scan_id}/speech")
     async def speak(scan_id: str, body: SectionRequest, authorization: str | None = Header(default=None)):
+        nonlocal speech_calls
         scan = find_scan(scan_id, authorization)
         check_notice(body.noticeRevision)
         if scan.revision != body.revision or scan.locale != body.locale:
@@ -425,6 +426,9 @@ def new_app(routes=None):
         identity = ("speech", body.sectionId, body.revision)
         if prior is not None:
             fail(410 if prior == identity else 409, "audio_expired" if prior == identity else "request_id_reused")
+        if speech_calls >= routes.limit:
+            fail(429, "budget_exhausted")
+        speech_calls += 1
         scan.requests[body.requestId] = identity
         try:
             async with asyncio.timeout(10):

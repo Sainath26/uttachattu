@@ -64,7 +64,11 @@ def read_facts(label: Label, panel: str) -> list[dict]:
                         headings[column] = (match[1], match[2].lower(), f"{prefix}c{column}", cell)
                 continue
             for column, cell in enumerate(cells[1:], 1):
-                if column not in headings or not (match := MEASURE.fullmatch(cell.strip())):
+                match = MEASURE.fullmatch(cell.strip())
+                if match and column not in headings:
+                    add("nutrient_fragment", f"{cells[0]} · {cell}", [f"{prefix}c0", f"{prefix}c{column}"])
+                    facts[-1]["status"] = "unreadable"
+                if column not in headings or not match:
                     continue
                 quantity, unit, header_source, heading = headings[column]
                 if Decimal(quantity) <= 0:

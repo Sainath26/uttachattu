@@ -36,3 +36,5 @@ Set-Location backend
 ```
 
 The first Sarvam trial used a generated label. Real-pack accuracy, physical-device shortcut behavior and end-to-end latency need device testing. See [implementation status](docs/tasks.md) and [architecture](docs/design.md).
+
+Optional read-aloud uses Bulbul. Enable it with the speech settings in [.env.example](.env.example) after confirming the applicable processing terms.

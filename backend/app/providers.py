@@ -1,8 +1,10 @@
 """Provider settings and adapters. Application records contain no vendor types."""
 
 import asyncio
+from base64 import b64decode
 from dataclasses import dataclass
 from enum import StrEnum
+from hashlib import sha256
 from html.parser import HTMLParser
 import os
 from pathlib import Path
@@ -213,6 +215,27 @@ class Sarvam:
         return value
 
 
+class Bulbul(Sarvam):
+    async def speak(self, text, locale):
+        if len(text) > 2500:
+            raise ProviderError("invalid_input")
+        async with self.client() as client:
+            reply = self.json(await client.post("/text-to-speech", json={
+                "text": text, "language_code": locale,
+                "model": "bulbul:v3", "speaker": "shubh", "output_audio_codec": "mp3",
+            }))
+        try:
+            encoded = reply["audios"][0]
+            if len(encoded) > 4_000_000:
+                raise ValueError
+            audio = b64decode(encoded, validate=True)
+        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            raise ProviderError("invalid_output") from exc
+        if len(audio) < 4 or not (audio.startswith(b"ID3") or audio[0] == 0xff and audio[1] & 0xe0 == 0xe0):
+            raise ProviderError("invalid_output")
+        return audio
+
+
 def local_settings():
     settings = {}
     path = Path(__file__).resolve().parents[2] / ".env"
@@ -228,18 +251,36 @@ def configure(settings):
     mode = settings.get("UTTACHATHU_MODE", "fixture")
     if mode not in {"sarvam", "fixture"}:
         raise ValueError("Unknown UTTACHATHU_MODE")
-    explainer_name = settings.get("UTTACHATHU_EXPLANATION", "reference")
-    if explainer_name != "reference":
-        raise ValueError("Unknown explanation adapter")
-    if mode == "fixture":
-        return Routes(FixtureReader(), FixtureTranslator(), ReferenceExplainer(), None, None, True,
-                      "Local test server only. This mode uses a fixed synthetic label.",
-                      "fixture-v1", 100, settings.get("UTTACHATHU_ACCESS_KEY"))
+    def route(capability, default, accepted):
+        name = settings.get("UTTACHATHU_" + capability.upper(), default)
+        if name not in accepted:
+            raise ValueError(f"Unknown {capability} adapter")
+        return name
+
+    ocr = route("ocr", mode, {"fixture", "sarvam"})
+    translation = route("translation", mode, {"fixture", "sarvam"})
+    route("explanation", "reference", {"reference"})
+    speech = route("speech", "disabled", {"disabled", "sarvam"})
+    route("transcription", "disabled", {"disabled"})
+    live = "sarvam" in (ocr, translation, speech)
     key = settings.get("SARVAM_API_KEY")
     access_key = settings.get("UTTACHATHU_ACCESS_KEY")
     notice = settings.get("UTTACHATHU_SARVAM_NOTICE")
-    if not key or not access_key or not notice:
-        raise ValueError("Sarvam mode requires a local API key, private access key and confirmed processing notice")
-    sarvam = Sarvam(key)
-    return Routes(sarvam, sarvam, ReferenceExplainer(), None, None, False,
-                  notice, "sarvam-v1", int(settings.get("UTTACHATHU_REQUEST_LIMIT", "30")), access_key)
+    speech_notice = settings.get("UTTACHATHU_SPEECH_NOTICE")
+    if live and not (key and access_key and notice):
+        raise ValueError("Live adapters require a local API key, private access key and processing notice")
+    if speech == "sarvam" and not speech_notice:
+        raise ValueError("Speech requires a processing notice")
+    if not live:
+        return Routes(FixtureReader(), FixtureTranslator(), ReferenceExplainer(), None, None, True,
+                      "Local test server only. This mode uses a fixed synthetic label.",
+                      "fixture-v1", 100, access_key)
+    disclosure = " ".join(filter(None, [notice, speech_notice if speech == "sarvam" else None]))
+    revision = "route-" + sha256(f"{ocr}/{translation}/{speech}/{disclosure}".encode()).hexdigest()[:16]
+    limit = int(settings.get("UTTACHATHU_REQUEST_LIMIT", "30"))
+    if limit < 1:
+        raise ValueError("UTTACHATHU_REQUEST_LIMIT must be positive")
+    return Routes(Sarvam(key) if ocr == "sarvam" else FixtureReader(),
+                  Sarvam(key) if translation == "sarvam" else FixtureTranslator(),
+                  ReferenceExplainer(), Bulbul(key) if speech == "sarvam" else None, None,
+                  ocr == "fixture", disclosure, revision, limit, access_key)

@@ -9,7 +9,7 @@ from PIL import Image
 
 from app.domain import Label, calculate, distinct_facts, read_facts
 from app.main import new_app
-from app.providers import configure, parse_vision
+from app.providers import Bulbul, FixtureTranslator, configure, parse_vision
 
 
 def picture():
@@ -82,7 +82,10 @@ def test_partial_result_and_conflicts_cannot_create_total():
     assert len(conflicts) == 1
     retained, _ = distinct_facts(facts, {conflicts[0][0]["id"]})
     assert calculate(retained, Decimal("250"), "ml")[0]["displayAmount"] == "37.25"
-    assert read_facts(unreadable, "p3")[0]["type"] == "ingredients"
+    incomplete = read_facts(unreadable, "p3")
+    assert incomplete[0]["type"] == "ingredients"
+    assert incomplete[1]["status"] == "unreadable"
+    assert calculate(incomplete, Decimal("250"), "ml") == []
 
 
 def test_sarvam_table_excludes_percentage_and_retains_units():
@@ -115,3 +118,23 @@ def test_explanation_adapter_swap_keeps_nutrients_and_other_routes():
             runs.append((data["nutrients"], result.json()["text"]))
     assert runs[0][0] == runs[1][0]
     assert runs[0][1] != runs[1][1]
+
+
+def test_routes_are_selected_independently_and_notice_tracks_processor_changes():
+    settings = {
+        "UTTACHATHU_MODE": "sarvam",
+        "SARVAM_API_KEY": "not-a-real-key",
+        "UTTACHATHU_ACCESS_KEY": "local-test",
+        "UTTACHATHU_SARVAM_NOTICE": "Synthetic sample",
+        "UTTACHATHU_TRANSLATION": "fixture",
+    }
+    initial = configure(settings)
+    voiced = configure(settings | {"UTTACHATHU_SPEECH": "sarvam",
+                                    "UTTACHATHU_SPEECH_NOTICE": "Synthetic text"})
+    assert isinstance(voiced.speaker, Bulbul)
+    assert initial.speaker is None
+    assert type(initial.reader) is type(voiced.reader)
+    assert isinstance(voiced.translator, FixtureTranslator)
+    assert initial.revision != voiced.revision
+    with pytest.raises(ValueError, match="Unknown translation adapter"):
+        configure(settings | {"UTTACHATHU_TRANSLATION": "unregistered"})
