@@ -1,6 +1,7 @@
 .tools/
 work/
-context/designs/
+context/
+specs/
 .idea/
 *.iml
 .flutter-plugins-dependencies

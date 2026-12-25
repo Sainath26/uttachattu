@@ -1,5 +1,7 @@
 # Uttachathu
 
+[See the product page](https://sainath26.github.io/uttachattu/)
+
 Read the fine print on packaged food in your own language. Uttachathu scans an English label, shows the ingredients and nutrition in English, Tamil or Telugu, and calculates totals for the pack size. The original label stays available alongside the result.
 
 The Android app uses Flutter. FastAPI sends approved label crops to Sarvam Vision and translates readable text with Sarvam Translate. Nutrition arithmetic runs in the backend using the printed units and serving basis.
@@ -37,6 +39,6 @@ Set-Location backend
 & .venv/Scripts/python.exe -m tools.ocr_trial --live
 ```
 
-The first Sarvam trial used a generated label. Real-pack accuracy, physical-device shortcut behavior and end-to-end latency need device testing. See [implementation status](docs/tasks.md) and [architecture](docs/design.md).
+The first Sarvam trial used a generated label. Real-pack accuracy, physical-device shortcut behavior and end-to-end latency need device testing.
 
 Optional read-aloud uses Bulbul. Enable it with the speech settings in [.env.example](.env.example) after confirming the applicable processing terms.

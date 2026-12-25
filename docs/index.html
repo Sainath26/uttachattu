@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uttachathu · Read the packet in your language</title>
+<meta name="description" content="An Android app that reads an English food label and shows what is inside, in your language.">
+<meta property="og:title" content="Uttachathu">
+<meta property="og:description" content="Read the food packet in your own language. Built with Sarvam AI.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%235f7232'/%3E%3Cpath d='M9 8v10a7 7 0 0 0 14 0V8' fill='none' stroke='%23fbf7ee' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Noto+Serif+Tamil:wght@400;600&family=Noto+Serif+Telugu:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<style>
+:root{
+  --bg:#f5eddc; --bg2:#ede2cb; --card:#fbf7ee; --rule:#d8c8a8;
+  --text:#2a211b; --muted:#6e6253; --faint:#a39377;
+  --slate:#43607f; --terra:#b0502c; --olive:#5f7232; --ochre:#8f5f12;
+  --mono:"Courier Prime","Courier New","Noto Serif Tamil","Noto Serif Telugu",monospace;
+  --serif:"Source Serif 4","Noto Serif Tamil","Noto Serif Telugu",Georgia,serif;
+  color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1f1a15; --bg2:#29221b; --card:#2a231c; --rule:#463a2c;
+  --text:#ece2d0; --muted:#b0a28b; --faint:#7d705c;
+  --slate:#8fb0d4; --terra:#e08a63; --olive:#a9bf72; --ochre:#e0ac55; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1f1a15; --bg2:#29221b; --card:#2a231c; --rule:#463a2c;
+  --text:#ece2d0; --muted:#b0a28b; --faint:#7d705c;
+  --slate:#8fb0d4; --terra:#e08a63; --olive:#a9bf72; --ochre:#e0ac55; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--serif);font-size:16.5px;line-height:1.55}
+a{color:var(--slate)} p,ul,ol,dl,dd{margin:0}
+h1,h2,h3{font-family:var(--mono);font-weight:700;line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,3.4vw,32px)}
+h2{font-size:clamp(21px,2.6vw,27px);padding-bottom:6px;border-bottom:2px solid var(--text)}
+h2 .n{color:var(--terra);margin-right:10px}
+.muted{color:var(--muted)} .small{font-size:14.5px}
+main{max-width:1080px;margin:0 auto;padding:28px 16px 80px;display:flex;flex-direction:column;gap:56px}
+@media (min-width:901px){main{padding-inline:48px}}
+section{display:flex;flex-direction:column;gap:14px;min-width:0}
+header{display:flex;flex-direction:column;gap:20px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px}
+.brand{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px}
+.brand span{font-size:15px;color:var(--muted)}
+.lead{max-width:720px;font-size:20px;line-height:1.5}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:400 13px/1.55 var(--mono);background:transparent;color:var(--text);border:1px solid var(--faint);border-radius:4px;padding:6px 12px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--bg2)}
+.btn[aria-pressed="true"]{background:var(--olive);border-color:var(--olive);color:var(--card)}
+:focus-visible{outline:2px solid var(--terra);outline-offset:2px}
+.hd{font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--slate)}
+.hd.olive{color:var(--olive)} .hd.ochre{color:var(--ochre)} .hd.mute{color:var(--muted)}
+.blk{background:var(--card);border:1.5px solid var(--rule);border-radius:6px;padding:14px 16px;min-width:0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+
+#try{border:2px dotted var(--ochre);border-radius:8px;padding:18px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 24px}
+.ctl>div{display:flex;flex-wrap:wrap;gap:6px}
+.label{font-family:var(--mono);font-size:14px;display:flex;flex-direction:column;gap:12px}
+.label table{width:100%;border-collapse:collapse}
+.label :is(th,td){border:1px solid var(--faint);padding:4px 8px;text-align:left;font-weight:400}
+.label th{font-weight:700}
+.result{border-color:var(--olive);display:flex;flex-direction:column;gap:12px}
+.result .hd{letter-spacing:0;text-transform:none;font-size:14px}
+.fig{font-family:var(--mono);font-weight:700;font-size:34px;line-height:1.15;font-variant-numeric:tabular-nums}
+.rows{border-top:1px solid var(--rule)}
+.rows div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--rule)}
+.rows dd{font-family:var(--mono);font-weight:700;white-space:nowrap}
+
+.feats{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}
+.feats li{padding:10px 14px;border:1px solid var(--rule);border-radius:6px;background:var(--card);display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:2px 18px}
+.feats b{font-weight:600} .feats span{color:var(--muted)}
+.feats.idea li{background:transparent;border-style:dashed;border-color:var(--faint)}
+.feats+.hd{margin-top:14px}
+
+.say{font-size:21px;line-height:1.45}
+.src{font-family:var(--mono);font-size:13px;color:var(--muted);border-top:1px dashed var(--faint);padding-top:10px;margin-top:12px}
+.stack{display:flex;flex-direction:column;gap:8px}
+
+.road{border:1px solid var(--rule);border-radius:6px;background:var(--card)}
+.road svg{display:block;width:100%;height:auto}
+svg text{font-family:var(--mono);fill:var(--text)}
+.stops{display:none;list-style:none;padding:0;flex-direction:column;gap:8px}
+
+.steps{list-style:none;counter-reset:s;display:flex;flex-direction:column}
+.steps.blk{padding-block:2px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:26px minmax(0,12em) minmax(0,1fr);gap:2px 10px;padding:10px 0;border-top:1px solid var(--rule)}
+.steps li:first-child{border-top:0}
+.steps li::before{content:counter(s);font-family:var(--mono);font-weight:700;color:var(--terra)}
+.steps b{font-family:var(--mono)}
+.plain{padding-left:18px;display:flex;flex-direction:column;gap:6px}
+footer{font-size:14px;color:var(--muted);border-top:1px solid var(--rule);padding-top:14px;display:flex;flex-direction:column;gap:4px}
+@media (max-width:760px){
+  #try{padding:12px} .two{grid-template-columns:minmax(0,1fr)}
+  .feats li{grid-template-columns:minmax(0,1fr)}
+  .steps li{grid-template-columns:26px minmax(0,1fr)} .steps li span{grid-column:2}
+  .road{display:none} .stops{display:flex}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<main>
+<header>
+  <div class="top">
+    <div class="brand"><h1>Uttachathu</h1><span><span lang="ta">ஊட்டச்சத்து</span> · Tamil for nutrition</span></div>
+    <div class="actions">
+      <a class="btn" href="https://github.com/Sainath26/uttachattu">GitHub</a>
+      <button class="btn" id="theme" type="button">light / dark</button>
+    </div>
+  </div>
+  <p class="lead">Food packets in India are mostly printed in English. Uttachathu is an Android app that reads the label and tells you what is inside, in your language.</p>
+</header>
+
+<section id="try">
+  <h2><span class="n">1</span>Try a label</h2>
+  <div class="ctl">
+    <div role="group" aria-label="Language">
+      <button class="btn" type="button" data-lang="en" aria-pressed="false">English</button>
+      <button class="btn" type="button" data-lang="ta" aria-pressed="true" lang="ta">தமிழ்</button>
+      <button class="btn" type="button" data-lang="te" aria-pressed="false" lang="te">తెలుగు</button>
+    </div>
+    <div role="group" aria-label="Amount">
+      <button class="btn" type="button" data-ml="100" aria-pressed="false">100 ml</button>
+      <button class="btn" type="button" data-ml="250" aria-pressed="true">Whole bottle</button>
+    </div>
+  </div>
+  <div class="two">
+    <div class="blk label">
+      <div class="hd mute">On the packet</div>
+      <p>Ingredients: Water, milk, sugar, acidity regulator (INS 330)</p>
+      <p>May contain peanuts</p>
+      <table><tr><th>Nutrition</th><th>Per 100 ml</th></tr><tr><td>Total sugars</td><td>6 g</td></tr><tr><td>Energy</td><td>40 kcal</td></tr><tr><td>Protein</td><td>0 g</td></tr></table>
+      <p>Net quantity: 250 ml</p>
+    </div>
+    <div class="blk result" id="result" aria-live="polite"></div>
+  </div>
+  <p class="muted small">This is a made-up drink, and the page shows prepared text. The app reads a photo of the packet.</p>
+</section>
+
+<section id="features">
+  <h2><span class="n">2</span>What it does</h2>
+  <div class="hd olive">Built</div>
+  <ul class="feats">
+    <li><b>Reads the label for you</b><span>Ingredients, allergen statements and nutrition in English, Tamil or Telugu.</span></li>
+    <li><b>Works out the whole pack</b><span>Turns “6 g per 100 ml” into 15 g for the 250 ml bottle in your hand.</span></li>
+    <li><b>Keeps the original close</b><span>The English wording and your photo stay one tap away.</span></li>
+    <li><b>Admits what it can’t read</b><span>If a heading is hidden, it asks for another photo and leaves the number out.</span></li>
+    <li><b>Handles more than one side</b><span>Add up to three photos of a pack. If two readings disagree, you choose.</span></li>
+    <li><b>Reads aloud</b><span>Tap Listen to hear the ingredients and allergen statements.</span></li>
+    <li><b>Opens quickly</b><span>Start scanning from an Android Quick Settings tile.</span></li>
+  </ul>
+  <div class="hd ochre">Next</div>
+  <ul class="feats">
+    <li><b>Ask the packet</b><span>Hold the mic and ask a question in your language.</span></li>
+    <li><b>Explain the ingredients</b><span>Plain descriptions of common additives, each with its source.</span></li>
+    <li><b>More languages</b><span>Hindi first, then the other languages Sarvam can speak.</span></li>
+  </ul>
+  <div class="hd mute">Ideas</div>
+  <ul class="feats idea">
+    <li><b>Daily sugar budget</b><span>Add up the sugar from what you scan in a day.</span></li>
+    <li><b>Send it to family</b><span>Share the answer as a voice note in their language.</span></li>
+    <li><b>Compare two packs</b><span>See them side by side before you buy.</span></li>
+  </ul>
+</section>
+
+<section id="ask">
+  <h2><span class="n">3</span>Ask the packet</h2>
+  <p>This is what we are designing now. You ask the way you would ask a person in the shop, and the answer comes from the label.</p>
+  <div class="two">
+    <div class="blk stack">
+      <div class="hd">You ask</div>
+      <p class="say" lang="te">మా నాన్నకు షుగర్ ఉంది. ఇది తాగొచ్చా?</p>
+      <p class="muted">My father has diabetes. Can he drink this?</p>
+    </div>
+    <div class="blk" style="border-color:var(--olive)">
+      <div class="hd olive" style="margin-bottom:8px">It answers</div>
+      <p>This bottle has 15 g of sugar, between 3 and 4 teaspoons. The label doesn’t say how much of that was added. It also can’t tell you what is safe for him, so please check with his doctor.</p>
+      <p class="src">From the label: Total sugars 6 g per 100 ml · Net quantity 250 ml</p>
+    </div>
+  </div>
+</section>
+
+<section id="road">
+  <h2><span class="n">4</span>The road</h2>
+  <div class="road"><svg viewBox="0 -70 960 450" role="img" aria-label="Road map. Version 0.1, read the packet, is built. Version 0.2, ask the packet, is next. Later, make it a habit.">
+    <path d="M-10 330C240 330 330 270 480 200S760 70 980 70" fill="none" stroke="var(--rule)" stroke-width="58"/>
+    <path d="M-10 330C240 330 330 270 480 200S760 70 980 70" fill="none" stroke="var(--card)" stroke-width="53"/>
+    <path d="M-10 330C240 330 330 270 480 200S760 70 980 70" fill="none" stroke="var(--rule)" stroke-width="3" stroke-dasharray="14 12"/>
+    <g fill="var(--card)" stroke-width="2.5">
+      <g stroke="var(--olive)"><path d="M123 250V307"/><rect x="24" y="166" width="214" height="84" rx="6"/><circle cx="123" cy="323" r="17"/></g>
+      <g stroke="var(--ochre)"><path d="M375 176V234"/><rect x="276" y="92" width="214" height="84" rx="6"/><circle cx="375" cy="250" r="17"/></g>
+      <g stroke="var(--faint)"><path d="M680 42V100" stroke-dasharray="3 3"/><rect x="581" y="-42" width="214" height="84" rx="6"/><circle cx="680" cy="116" r="17"/></g>
+    </g>
+    <g font-size="13"><text x="38" y="190">v0.1 · built</text><text x="290" y="116">v0.2 · next</text><text x="595" y="-18">later · ideas</text>
+      <text x="38" y="236">3 languages</text><text x="290" y="162">voice in, voice out</text><text x="595" y="28">budget, sharing</text></g>
+    <g font-size="17" font-weight="700"><text x="38" y="213">Read the packet</text><text x="290" y="139">Ask the packet</text><text x="595" y="5">Make it a habit</text></g>
+    <g font-size="14" font-weight="700" text-anchor="middle"><text x="123" y="328">1</text><text x="375" y="255">2</text><text x="680" y="121">3</text><text x="131" y="152">you are here ▼</text></g>
+  </svg></div>
+  <ol class="stops">
+    <li class="blk" style="border-color:var(--olive)"><div class="hd olive">v0.1 · built · you are here</div>Read the packet in 3 languages</li>
+    <li class="blk" style="border-color:var(--ochre)"><div class="hd ochre">v0.2 · next</div>Ask the packet by voice</li>
+    <li class="blk"><div class="hd mute">Later · ideas</div>Make it a habit with a sugar budget and sharing</li>
+  </ol>
+  <p class="muted small">Version 0.1 has been checked with made-up labels. Trying it on a phone with real packets comes next.</p>
+</section>
+
+<section id="how">
+  <h2><span class="n">5</span>How it works</h2>
+  <ol class="steps blk">
+    <li><b>You take a photo</b><span>The app crops it, removes location data and asks before sending it.</span></li>
+    <li><b>Sarvam Vision</b><span>Reads the printed text and tables.</span></li>
+    <li><b>Our own checks</b><span>Match every number to its unit and column, then do the arithmetic in ordinary code.</span></li>
+    <li><b>Sarvam Translate</b><span>Puts the ingredients and allergen statements into your language.</span></li>
+    <li><b>Sarvam Bulbul</b><span>Reads the text aloud when you ask.</span></li>
+  </ol>
+  <div class="two">
+    <div class="blk" style="border-color:var(--terra)">
+      <div class="hd" style="color:var(--terra);margin-bottom:8px">What it won’t do</div>
+      <ul class="plain"><li>Give food a health score.</li><li>Tell you a food is safe for you.</li><li>Treat a missing allergen warning as “allergen free”.</li></ul>
+    </div>
+    <div class="blk">
+      <div class="hd" style="margin-bottom:8px">Your photo</div>
+      <p>Your cropped photo goes to Sarvam to be read. Sarvam keeps it for <a href="https://docs.sarvam.ai/doc-ai/resources/data-retention">45 days by default</a>. Our server doesn’t save it, and it clears the scan after 10 minutes.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Made for the <a href="https://www.sarvam.ai/year-end-hackathon">Sarvam Year-End Hackathon</a>, December 2026.</p>
+  <p>Always check the packet itself, especially for allergies.</p>
+</footer>
+</main>
+<script>
+const T={
+ en:{sugar:"Total sugars",energy:"Energy",protein:"Protein",ing:"Ingredients",list:"Water, milk, sugar, acidity regulator (INS 330)",all:"Allergen statement",nut:"May contain peanuts",printed:"As printed",calc:"Calculated",whole:"Whole pack"},
+ ta:{sugar:"மொத்த சர்க்கரை",energy:"ஆற்றல்",protein:"புரதம்",ing:"உட்பொருட்கள்",list:"தண்ணீர், பால், சர்க்கரை, அமிலத்தன்மை சீராக்கி (INS 330)",all:"ஒவ்வாமைத் தகவல்",nut:"வேர்க்கடலை இருக்கலாம்",printed:"லேபிளில் உள்ளபடி",calc:"கணக்கிட்டது",whole:"முழுப் பொட்டலம்"},
+ te:{sugar:"మొత్తం చక్కెర",energy:"శక్తి",protein:"ప్రోటీన్",ing:"పదార్థాలు",list:"నీరు, పాలు, చక్కెర, ఆమ్లత నియంత్రకం (INS 330)",all:"అలెర్జీ సమాచారం",nut:"వేరుశెనగలు ఉండవచ్చు",printed:"లేబుల్ ప్రకారం",calc:"లెక్కించినది",whole:"మొత్తం ప్యాక్"}};
+let lang="ta",ml=250;
+const box=document.getElementById("result");
+function draw(){
+  const t=T[lang],q=n=>n*ml/100;
+  box.lang=lang;
+  box.innerHTML=`<div><div class="hd olive">${t.sugar}</div><div class="fig">${q(6)} g</div><div class="muted small">${ml===250?`${t.calc} · ${t.whole} · 250 ml`:`${t.printed} · 100 ml`}</div></div>
+<dl class="rows"><div><dt>${t.energy}</dt><dd>${q(40)} kcal</dd></div><div><dt>${t.protein}</dt><dd>0 g</dd></div></dl>
+<div><div class="hd">${t.ing}</div><p>${t.list}</p></div><div><div class="hd" style="color:var(--terra)">${t.all}</div><p>${t.nut}</p></div>`;
+  document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===lang));
+  document.querySelectorAll("[data-ml]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.ml===ml));
+}
+document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;draw()});
+document.querySelectorAll("[data-ml]").forEach(b=>b.onclick=()=>{ml=+b.dataset.ml;draw()});
+document.getElementById("theme").onclick=()=>{
+  const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;
+  r.dataset.theme=dark?"light":"dark";try{localStorage.setItem("theme",r.dataset.theme)}catch{}
+};
+draw();
+</script>
+</body></html>
