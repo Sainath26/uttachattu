@@ -108,6 +108,44 @@ class ScanApi {
     ),
   );
 
+  Future<Record> ask(String id, String token, Record body) => _record(
+    _client.post(
+      Uri.parse('$base/v1/scans/$id/questions'),
+      headers: {...headers(token), 'Content-Type': 'application/json'},
+      body: jsonEncode({'requestId': newRequestId(), ...body}),
+    ),
+  );
+
+  Future<Record> transcribe(
+    String id,
+    String token,
+    Record fields,
+    Uint8List wav,
+  ) async {
+    final request =
+        http.MultipartRequest(
+            'POST',
+            Uri.parse('$base/v1/scans/$id/transcriptions'),
+          )
+          ..headers.addAll(headers(token))
+          ..fields.addAll({
+            for (final entry in fields.entries) entry.key: '${entry.value}',
+            'requestId': newRequestId(),
+          })
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'audio',
+              wav,
+              filename: 'question.wav',
+              contentType: MediaType('audio', 'wav'),
+            ),
+          );
+    final response = await _client
+        .send(request)
+        .timeout(const Duration(seconds: 12));
+    return _record(http.Response.fromStream(response));
+  }
+
   Future<Uint8List> speech(String id, String token, Record body) async {
     final reply = await _client
         .post(

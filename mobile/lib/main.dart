@@ -7,10 +7,13 @@ import 'package:camera/camera.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as image;
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'ask.dart';
 import 'copy.dart';
+import 'mic.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,7 +21,9 @@ void main() {
 }
 
 class Uttachathu extends StatelessWidget {
-  const Uttachathu({super.key});
+  const Uttachathu({super.key, this.api, this.mic});
+  final ScanApi? api;
+  final Mic? mic;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -28,9 +33,20 @@ class Uttachathu extends StatelessWidget {
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff315742)),
       scaffoldBackgroundColor: Colors.transparent,
     ),
-    home: const Scanner(),
+    home: Scanner(api: api, mic: mic),
   );
 }
+
+/// Longest side of an uploaded photo. Small print needs the detail.
+const longSide = 2400;
+
+/// Try the sharpest useful size first. A bigger preset than this only adds
+/// decoding time, because the photo is reduced to [longSide] anyway.
+const captureSizes = [
+  ResolutionPreset.ultraHigh,
+  ResolutionPreset.veryHigh,
+  ResolutionPreset.high,
+];
 
 Uint8List cleanCrop(Uint8List bytes) {
   final decoded = image.decodeImage(bytes);
@@ -43,11 +59,12 @@ Uint8List cleanCrop(Uint8List bytes) {
     width: (source.width * .9).ceil(),
     height: (source.height * .9).ceil(),
   );
-  final resized = crop.width > 1800 || crop.height > 1800
+  final resized = crop.width > longSide || crop.height > longSide
       ? image.copyResize(
           crop,
-          width: crop.width >= crop.height ? 1800 : null,
-          height: crop.height > crop.width ? 1800 : null,
+          width: crop.width >= crop.height ? longSide : null,
+          height: crop.height > crop.width ? longSide : null,
+          interpolation: image.Interpolation.average,
         )
       : crop;
   final clean = image.Image(
@@ -56,36 +73,48 @@ Uint8List cleanCrop(Uint8List bytes) {
     numChannels: 3,
   );
   image.compositeImage(clean, resized);
-  return image.encodeJpg(clean, quality: 91);
+  for (final quality in [91, 80, 65]) {
+    final jpeg = image.encodeJpg(clean, quality: quality);
+    if (jpeg.length <= 5 * 1024 * 1024) return jpeg;
+  }
+  throw const ScanError('image_too_large');
 }
 
 class Scanner extends StatefulWidget {
-  const Scanner({super.key});
+  const Scanner({super.key, this.api, this.mic});
+  final ScanApi? api;
+  final Mic? mic;
   @override
   State<Scanner> createState() => _ScannerState();
 }
 
 class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
-  final api = ScanApi();
-  final audio = AudioPlayer();
+  late final api = widget.api ?? ScanApi();
+  late final mic = widget.mic ?? PhoneMic();
+  late final asking = Asking(api, mic, scanAccess);
+  AudioPlayer? player;
+  final askBar = GlobalKey<AskBarState>();
+  final newest = GlobalKey();
+  int shown = 0;
   final access = TextEditingController();
   CameraController? camera;
   Record? config;
   Record? result;
   Uint8List? crop;
-  Uint8List? sourcePhoto;
+  final Map<String, Uint8List> photos = {};
   String locale = 'en-IN';
   String? id;
   String? token;
   String? problem;
-  String? explanation;
+  Record? explanation;
   bool busy = false;
   bool slow = false;
   bool opening = false;
   bool taking = false;
   bool cameraDenied = false;
   bool adding = false;
-  bool playing = false;
+  String? playing;
+  bool torch = false;
   bool printed = true;
   int generation = 0;
   int cameraGeneration = 0;
@@ -100,11 +129,37 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    audio.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => playing = false);
-    });
+    asking.addListener(followAnswers);
     unawaited(settings());
     unawaited(openCamera());
+  }
+
+  /// Null while the scan cannot be asked about.
+  ScanAccess? scanAccess() {
+    final ready = ['ready', 'partial'].contains(result?['state']);
+    if (id == null || token == null || config == null || !ready || busy) {
+      return null;
+    }
+    return (id: id!, token: token!, base: modelRequest({}));
+  }
+
+  void followAnswers() {
+    if (!mounted) return;
+    final more = asking.exchanges.length > shown;
+    setState(() => shown = asking.exchanges.length);
+    if (!more) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (newest.currentContext case final spot?) {
+        unawaited(
+          Scrollable.ensureVisible(
+            spot,
+            duration: MediaQuery.disableAnimationsOf(spot)
+                ? Duration.zero
+                : const Duration(milliseconds: 300),
+          ),
+        );
+      }
+    });
   }
 
   Future<void> settings() async {
@@ -144,18 +199,27 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     try {
       final found = await availableCameras();
       if (!mounted || attempt != cameraGeneration) return;
-      pending = CameraController(
-        found.firstWhere(
-          (entry) => entry.lensDirection == CameraLensDirection.back,
-          orElse: () => found.first,
-        ),
-        ResolutionPreset.high,
-        enableAudio: false,
+      final lens = found.firstWhere(
+        (entry) => entry.lensDirection == CameraLensDirection.back,
+        orElse: () => found.first,
       );
-      await pending.initialize();
+      for (final size in captureSizes) {
+        pending = CameraController(lens, size, enableAudio: false);
+        try {
+          await pending.initialize();
+          break;
+        } on CameraException catch (error) {
+          final denied = error.code.startsWith('CameraAccess');
+          if (denied || size == captureSizes.last) rethrow;
+          await pending.dispose();
+          pending = null;
+        }
+        if (!mounted || attempt != cameraGeneration) return;
+      }
       if (!mounted || attempt != cameraGeneration) return;
       setState(() {
         camera = pending;
+        torch = false;
         cameraDenied = false;
       });
       pending = null;
@@ -190,6 +254,49 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     } else {
       unawaited(releaseCamera());
       unawaited(stop());
+      if (asking.phase == AskPhase.listening) asking.stopWaiting();
+    }
+  }
+
+  Future<void> toggleTorch() async {
+    final active = camera;
+    if (active == null) return;
+    try {
+      await active.setFlashMode(torch ? FlashMode.off : FlashMode.torch);
+      if (mounted) setState(() => torch = !torch);
+    } catch (_) {
+      // Some phones have no light.
+    }
+  }
+
+  Future<void> pickPhoto() async {
+    if (taking) return;
+    final attempt = generation;
+    setState(() {
+      taking = true;
+      problem = null;
+    });
+    try {
+      final photo = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        requestFullMetadata: false,
+      );
+      if (photo == null) return;
+      try {
+        final original = await photo.readAsBytes();
+        final clipped = await Isolate.run(() => cleanCrop(original));
+        if (mounted && generation == attempt) setState(() => crop = clipped);
+      } finally {
+        // This is the picker's own cached copy, not the photo in the gallery.
+        await File(photo.path).delete();
+      }
+      await releaseCamera();
+    } catch (_) {
+      if (mounted && generation == attempt) {
+        setState(() => problem = 'photo_error');
+      }
+    } finally {
+      if (mounted) setState(() => taking = false);
     }
   }
 
@@ -247,6 +354,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         token: adding ? token : null,
         revision: adding ? (result?['revision'] as int?) : null,
       );
+      asking.clear();
       if (!mounted || generation != attempt) {
         if (reply['accessToken'] case final String lateToken) {
           await api.delete(reply['scanId'] as String, lateToken);
@@ -256,7 +364,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       setState(() {
         id = reply['scanId'] as String;
         token = reply['accessToken'] as String? ?? token;
-        sourcePhoto = photo;
+        photos['p${photos.length + 1}'] = photo;
         crop = null;
         adding = false;
       });
@@ -297,6 +405,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     if (existing == null || busy) return;
     await stop();
     if (!mounted) return;
+    // A new amount keeps earlier answers, as they name their own amount.
+    if (!update.containsKey('quantity')) asking.clear();
     final attempt = ++generation;
     setState(() {
       busy = true;
@@ -340,16 +450,16 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     ...parts,
   };
 
-  Future<void> explain(String fact) async {
+  Future<void> explain(Record item) async {
     final attempt = generation;
     try {
       final reply = await api.explain(
         id!,
         token!,
-        modelRequest({'factId': fact, 'code': '330'}),
+        modelRequest({'itemId': item['id']}),
       );
-      if (mounted && generation == attempt) {
-        setState(() => explanation = reply['text'] as String?);
+      if (mounted && generation == attempt && reply['available'] == true) {
+        setState(() => explanation = {...reply, 'name': itemName(item)});
       }
     } catch (_) {
       if (mounted && generation == attempt) {
@@ -358,30 +468,63 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     }
   }
 
+  String itemName(Record item) =>
+      (item['translation'] ?? item['text']) as String;
+
   Future<void> stop() async {
     audioGeneration++;
-    await audio.stop();
-    if (mounted && playing) setState(() => playing = false);
+    if (player == null) return;
+    await player!.stop();
+    if (mounted && playing != null) setState(() => playing = null);
   }
 
-  Future<void> listen(String section) async {
+  /// Read something aloud, or stop if it is already playing.
+  Future<void> listen(String key, Record part) async {
+    final same = playing == key;
     await stop();
+    if (same) return;
     final attempt = audioGeneration;
     try {
-      final voice = await api.speech(
-        id!,
-        token!,
-        modelRequest({'sectionId': section}),
-      );
+      final voice = await api.speech(id!, token!, modelRequest(part));
       if (!mounted || audioGeneration != attempt) return;
-      await audio.play(BytesSource(voice, mimeType: 'audio/mpeg'));
-      if (mounted && audioGeneration == attempt) setState(() => playing = true);
+      if (player == null) {
+        player = AudioPlayer();
+        player!.onPlayerComplete.listen((_) {
+          if (mounted) setState(() => playing = null);
+        });
+      }
+      await player!.play(BytesSource(voice, mimeType: 'audio/mpeg'));
+      if (mounted && audioGeneration == attempt) setState(() => playing = key);
     } catch (_) {
       if (mounted && audioGeneration == attempt) {
         setState(() => problem = 'unavailable');
       }
     }
   }
+
+  Widget listenButton(String key, Record part) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton.icon(
+      onPressed: () => listen(key, part),
+      icon: Icon(playing == key ? Icons.stop : Icons.volume_up_outlined),
+      label: Text(tr(playing == key ? 'stop' : 'listen')),
+    ),
+  );
+
+  void showProof(List<String> factIds) => unawaited(
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ProofSheet(
+        locale: locale,
+        photos: photos,
+        facts: [
+          for (final fact in rows('facts'))
+            if (factIds.contains(fact['id'])) fact,
+        ],
+      ),
+    ),
+  );
 
   Future<void> reset({bool reopen = true}) async {
     final ref = id, secret = token;
@@ -391,13 +534,14 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       token = null;
       result = null;
       crop = null;
-      sourcePhoto = null;
+      photos.clear();
       busy = false;
       adding = false;
       printed = true;
       explanation = null;
       problem = null;
     });
+    asking.clear(everyone: true);
     await stop();
     if (ref != null && secret != null) {
       try {
@@ -420,7 +564,11 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     generation++;
     unawaited(releaseCamera());
-    unawaited(audio.dispose());
+    asking
+      ..removeListener(followAnswers)
+      ..dispose();
+    mic.dispose();
+    unawaited(player?.dispose());
     api.dispose();
     access.dispose();
     super.dispose();
@@ -465,28 +613,51 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                       const Icon(Icons.document_scanner_outlined),
                       const SizedBox(width: 8),
                       const Expanded(
-                        child: Text(
-                          'Uttachathu',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 20,
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Uttachathu',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 20,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                      DropdownButton<String>(
-                        value: locale,
-                        items: [
+                      PopupMenuButton<String>(
+                        enabled: !busy,
+                        initialValue: locale,
+                        tooltip: languages[locale],
+                        onSelected: (value) => unawaited(choose(value)),
+                        itemBuilder: (_) => [
                           for (final entry in languages.entries)
-                            DropdownMenuItem(
+                            PopupMenuItem(
                               value: entry.key,
                               child: Text(entry.value),
                             ),
                         ],
-                        onChanged: busy
-                            ? null
-                            : (value) {
-                                if (value != null) unawaited(choose(value));
-                              },
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: 48,
+                            minWidth: 48,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.translate, size: 20),
+                              // The name does not fit beside the title in very large text.
+                              if (MediaQuery.textScalerOf(context).scale(10) <
+                                  14) ...[
+                                const SizedBox(width: 6),
+                                Text(languages[locale]!),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
                       IconButton(
                         onPressed: close,
@@ -539,6 +710,19 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
+                  if (canAsk)
+                    AskBar(
+                      key: askBar,
+                      asking: asking,
+                      locale: locale,
+                      suggestions: ((result?['suggestions'] as List?) ?? [])
+                          .cast<String>(),
+                      canType: offers('questionLocales'),
+                      canSpeak: offers('voiceLocales'),
+                      questionNotice: config?['questionNotice'] as String?,
+                      voiceNotice: config?['voiceNotice'] as String?,
+                      onStart: () => unawaited(stop()),
+                    ),
                 ],
               ),
             ),
@@ -547,6 +731,14 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       ),
     ),
   );
+
+  bool offers(String list) => ((config?[list] as List?) ?? []).contains(locale);
+
+  bool get canAsk =>
+      crop == null &&
+      !adding &&
+      !busy &&
+      ['ready', 'partial'].contains(result?['state']);
 
   Widget viewfinder() {
     final active = camera;
@@ -595,15 +787,35 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           ),
         const SizedBox(height: 8),
         if (active != null)
-          Align(
-            child: FilledButton.icon(
-              onPressed: taking ? null : capture,
-              icon: const Icon(Icons.camera_alt_outlined),
-              label: Text(tr('captureAction')),
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              IconButton(
+                tooltip: tr(torch ? 'torchOff' : 'torchOn'),
+                onPressed: taking ? null : toggleTorch,
+                icon: Icon(torch ? Icons.flash_on : Icons.flash_off),
+              ),
+              Flexible(
+                child: FilledButton.icon(
+                  onPressed: taking ? null : capture,
+                  icon: const Icon(Icons.camera_alt_outlined),
+                  label: Text(tr('captureAction')),
+                ),
+              ),
+              IconButton(
+                tooltip: tr('gallery'),
+                onPressed: taking ? null : pickPhoto,
+                icon: const Icon(Icons.photo_library_outlined),
+              ),
+            ],
           )
-        else if (cameraDenied)
-          OutlinedButton(onPressed: openCamera, child: Text(tr('retake'))),
+        else if (cameraDenied) ...[
+          OutlinedButton(onPressed: openCamera, child: Text(tr('tryAgain'))),
+          OutlinedButton(
+            onPressed: taking ? null : pickPhoto,
+            child: Text(tr('gallery')),
+          ),
+        ],
         if (fixture && !adding)
           OutlinedButton(onPressed: synthetic, child: Text(tr('fixture'))),
         if (adding)
@@ -654,7 +866,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
 
   Widget results() {
     final sections = rows('localizedSections');
-    final nutrients = rows('nutrients');
+    final nutrients = mainRows(rows('nutrients'));
     final totals = rows('derived');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -672,26 +884,26 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           Text(section['text'] as String),
-          if (section['kind'] == 'ingredients' &&
-              (section['original'] as String).contains(RegExp(r'\b330\b')))
-            Align(
-              alignment: Alignment.centerLeft,
-              child: ActionChip(
-                label: const Text('INS 330'),
-                onPressed: busy ? null : () => explain(section['id'] as String),
-              ),
+          if ((section['untranslated'] as List? ?? []).isNotEmpty)
+            Text(
+              tr('englishKept'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          if (section['kind'] == 'ingredients')
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final item in rows('ingredientItems'))
+                  if (item['explained'] == true &&
+                      item['factId'] == section['id'])
+                    ActionChip(
+                      label: Text(itemName(item)),
+                      onPressed: busy ? null : () => explain(item),
+                    ),
+              ],
             ),
           if (section['playback'] == true)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: playing
-                    ? stop
-                    : () => listen(section['id'] as String),
-                icon: Icon(playing ? Icons.stop : Icons.volume_up_outlined),
-                label: Text(tr(playing ? 'stop' : 'listen')),
-              ),
-            ),
+            listenButton(section['id'] as String, {'sectionId': section['id']}),
         ],
         if (sections.every((row) => row['kind'] != 'declaration'))
           Padding(
@@ -701,8 +913,14 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         if (explanation case final value?)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(tr('description')),
-            subtitle: Text('$value\nFAO / WHO Codex'),
+            title: Text(value['name'] as String),
+            subtitle: Text(
+              [
+                value['text'],
+                if (value['draft'] == true) tr('draft'),
+                '${tr('sources')}: ${(value['references'] as List).map((r) => (r as Record)['title']).toSet().join(', ')}',
+              ].join('\n'),
+            ),
           ),
         const SizedBox(height: 12),
         Text(tr('nutrition'), style: Theme.of(context).textTheme.titleLarge),
@@ -758,6 +976,14 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 ? null
                 : totals.where((line) => line['id'] == fact['id']).firstOrNull,
           ),
+        if (nutrients.isNotEmpty && offers('speechLocales'))
+          listenButton('nutrition', {
+            'sectionId': 'nutrition',
+            if (!printed && totals.isNotEmpty) ...{
+              'quantity': totals.first['quantity'],
+              'unit': totals.first['quantityUnit'],
+            },
+          }),
         if (rows('issues').isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -775,7 +1001,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           title: Text(tr('original')),
           tilePadding: EdgeInsets.zero,
           children: [
-            if (sourcePhoto case final bytes?) Image.memory(bytes, height: 180),
+            for (final photo in photos.values) Image.memory(photo, height: 180),
             for (final record in rows('facts'))
               Align(
                 alignment: Alignment.centerLeft,
@@ -799,25 +1025,85 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             OutlinedButton(onPressed: reset, child: Text(tr('new'))),
           ],
         ),
+        for (final (index, exchange) in asking.exchanges.indexed)
+          KeyedSubtree(
+            key: index == asking.exchanges.length - 1 ? newest : null,
+            child: AnswerCard(
+              exchange: exchange,
+              locale: locale,
+              newest: index == asking.exchanges.length - 1,
+              playing: playing == exchange.answer['answerId'],
+              onEdit: () => askBar.currentState?.edit(exchange.question),
+              onProof: showProof,
+              onListen: () => listen(exchange.answer['answerId'] as String, {
+                'answerId': exchange.answer['answerId'],
+              }),
+            ),
+          ),
+        if (asking.pending case final question?)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    question,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                IconButton(
+                  tooltip: tr('editQuestion'),
+                  onPressed: () => askBar.currentState?.edit(question),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
 
-  Widget nutrient(Record fact, Record? total) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    dense: true,
-    title: Text(tr(fact['nutrientId'] as String)),
-    subtitle: Text(
-      [
-        tr(total == null ? 'printed' : 'calculated'),
-        '·',
-        total?['quantity'] ?? fact['basisQuantity'],
-        total?['quantityUnit'] ?? fact['basisUnit'],
-      ].join(' '),
-    ),
-    trailing: Text(
-      [total?['displayAmount'] ?? fact['amount'], fact['unit']].join(' '),
-      style: Theme.of(context).textTheme.titleMedium,
-    ),
-  );
+  Widget nutrient(Record fact, Record? total) {
+    final serving = total == null && fact['basisKind'] == 'serve';
+    final mark = switch (fact['comparison']) {
+      'lessThan' => '<',
+      'atMost' => '≤',
+      _ => '',
+    };
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: Text(tr(fact['nutrientId'] as String)),
+      subtitle: Text(
+        [
+          tr(total == null ? 'printed' : 'calculated'),
+          '·',
+          if (serving) tr('serving'),
+          ?(total?['quantity'] ?? fact['basisQuantity']),
+          ?(total?['quantityUnit'] ?? fact['basisUnit']),
+        ].join(' '),
+      ),
+      trailing: Text(
+        [
+          total?['displayAmount'] ?? '$mark${fact['amount']}',
+          fact['unit'],
+        ].join(' '),
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+    );
+  }
+}
+
+/// One row per nutrient. Per 100 g or ml is shown when printed, and the
+/// serving column stays under the original label.
+List<Record> mainRows(List<Record> facts) {
+  final chosen = <String, Record>{};
+  int rank(Record fact) =>
+      (fact['basisKind'] == 'serve' ? 2 : 0) + (fact['unit'] == 'kJ' ? 1 : 0);
+  for (final fact in facts) {
+    final key = fact['nutrientId'] as String;
+    final current = chosen[key];
+    if (current == null || rank(fact) < rank(current)) chosen[key] = fact;
+  }
+  return chosen.values.toList();
 }
