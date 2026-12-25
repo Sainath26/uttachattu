@@ -2,9 +2,27 @@
 
 [See the product page](https://sainath26.github.io/uttachattu/)
 
-Read the fine print on packaged food in your own language. Uttachathu scans an English label, shows the ingredients and nutrition in English, Tamil or Telugu, and calculates totals for the pack size. The original label stays available alongside the result.
+Ask a food packet a question in your own language, and see the proof on the label.
 
-The Android app uses Flutter. FastAPI sends approved label crops to Sarvam Vision and translates readable text with Sarvam Translate. Nutrition arithmetic runs in the backend using the printed units and serving basis.
+Uttachathu scans an English label and shows the ingredients and nutrition in English, Tamil, Telugu or Hindi. You can then ask about it by voice or text, such as "My father has diabetes. Can he drink this?". The answer gives the relevant label facts for the whole pack, points to the printed words behind each one, and can be read aloud.
+
+It never says a food is safe or unsafe. If the label doesn't answer the question, it says so.
+
+## How it works
+
+The Android app uses Flutter and talks only to a FastAPI backend.
+
+| Step | Done by |
+| --- | --- |
+| Read the photo | Sarvam Document AI |
+| Translate ingredients and allergen statements | Sarvam Translate |
+| Turn a spoken question into text | Sarvam Saaras |
+| Work out what is being asked | Sarvam 105B, choosing only from fixed options |
+| Find the facts, do the sums and write the answer | Our code, with fixed sentence templates |
+| Explain an additive or ingredient | A small reference file with [cited sources](backend/reference/SOURCES.md) |
+| Read the answer aloud | Sarvam Bulbul |
+
+The language model never writes a number or a sentence that you see. Names in family profiles stay on the phone.
 
 ## Run locally
 
@@ -32,13 +50,16 @@ Tap **Open synthetic example** to try the flow without a Sarvam account. For a l
 
 ## Checks
 
-Run `python -m pytest -q` from the backend environment and `flutter analyze` and `flutter test` from `mobile/`. The live OCR trial is opt-in.
+Run `python -m pytest -q -m "not live"` from the backend environment and `flutter analyze` and `flutter test` from `mobile/`. After changing a file in `backend/reference/`, run `python -m tools.build_reference`.
+
+Live checks are opt-in because they use paid Sarvam calls. They use generated labels and generated speech.
 
 ```powershell
 Set-Location backend
-& .venv/Scripts/python.exe -m tools.ocr_trial --live
+$env:UTTACHATHU_LIVE_TEST = '1'
+& .venv/Scripts/python.exe -m pytest -q -s -m live
 ```
 
-The first Sarvam trial used a generated label. Real-pack accuracy, physical-device shortcut behavior and end-to-end latency need device testing.
+The app has not been tested on a phone, with real packets or with real voices yet. The Tamil, Telugu and Hindi wording is a draft that fluent speakers still need to check.
 
-Optional read-aloud uses Bulbul. Enable it with the speech settings in [.env.example](.env.example) after confirming the applicable processing terms.
+Questions, voice and read-aloud are off by default in live mode. Turn them on with the settings in [.env.example](.env.example) after confirming the processing terms and your Sarvam data retention period.
