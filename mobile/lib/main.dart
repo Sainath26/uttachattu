@@ -1172,11 +1172,14 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       'nutrients',
     ).where((row) => row['id'] == main['id']).firstOrNull;
     final size = '${main['quantity']} ${main['quantityUnit']}';
+    final guessed = rows('packs').any((pack) => pack['inferred'] == true);
     String amount(Record line) => '${line['displayAmount']} ${line['unit']}';
     return Panel(
       icon: Icons.shopping_bag_outlined,
       title: '${tr('thisPack')} · $size',
       children: [
+        if (guessed)
+          NoticeBox(kind: NoticeKind.unclear, text: tr('packGuessed')),
         MergeSemantics(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

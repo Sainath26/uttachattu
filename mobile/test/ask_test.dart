@@ -56,6 +56,7 @@ class Server {
   bool voice = true;
   bool speech = false;
   bool packed = true;
+  bool guessed = false;
   Completer<void>? speechHold;
 
   Record scan(String locale) => {
@@ -95,7 +96,8 @@ class Server {
       },
     ],
     'packs': [
-      if (packed) {'id': 'p1:2', 'quantity': '250', 'unit': 'ml'},
+      if (packed)
+        {'id': 'p1:2', 'quantity': '250', 'unit': 'ml', 'inferred': guessed},
     ],
     'packTotals': [
       if (packed)

@@ -75,6 +75,12 @@ void main() {
     expect(find.text('How much sugar is in it? (250 ml)'), findsOneWidget);
   });
 
+  testWidgets('a pack size without a label asks to be checked', (tester) async {
+    await openScan(tester, Server()..guessed = true, FakeMic());
+    expect(find.text('This pack · 250 ml'), findsOneWidget);
+    expect(find.textContaining('Check that it matches'), findsOneWidget);
+  });
+
   testWidgets('without a pack size, the app asks for that side', (
     tester,
   ) async {

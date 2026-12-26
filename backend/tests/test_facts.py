@@ -97,6 +97,44 @@ def test_pack_sizes(line, expected):
         assert (Decimal(fact["quantity"]), fact["unit"]) == (Decimal(expected[0]), expected[1])
 
 
+def packs(*blocks, tables=((("Nutrition", "Per 100 g"), ("Total Sugars", "14.9 g")),)):
+    facts = read_facts(Label(blocks, tables), "p1")
+    return [(Decimal(f["quantity"]), f["unit"], f.get("inferred", False)) for f in facts if f["type"] == "pack"]
+
+
+@pytest.mark.parametrize("blocks", [
+    ("NET WEIGHT\n200 g",), ("NET WEIGHT", "200 g"), ("Net Wt.:", "200 gm"), ("NETT WT. 200g",), ("N.W. 200 g",), ("Net.Wt. 200 g",),
+    ("NETWT 200 g",), ("Net-Weight: 200 g",), ("200 g Net Wt.",), ("Net Quantity: 1 N (200 g)",), ("Weight: 200 g",),
+    ("Quantity: 200 g",), ("Qty. 200 grams",), ("Contents 200 g",), ("Total weight - 0.2 kg",), ("Packet weight 4 x 50 g",),
+    ("Ingredients: Oats, Sugar, Salt", "Weight: 200 g")])
+def test_labelled_pack_sizes_in_other_wording(blocks):
+    assert packs(*blocks) == [(200, "g", False)]
+
+
+def test_labelled_pack_size_in_a_table():
+    assert packs(tables=((("Nutrition", "Per 100 g"), ("Total Sugars", "14.9 g")), (("Product", "Details"), ("Net Weight", "200 g")))) == [(200, "g", False)]
+
+
+@pytest.mark.parametrize("blocks", [("200 g",), ("Masala Oats", "200g ℮"), ("200 GRAMS",), ("Net Weight\nMRP\n200 g\nRs 50",),
+                                    ("Ingredients: Oats, Sugar, Salt", "200 g"), ("Serving size: 30 g", "30 g", "200 g"), ("100 g", "200 g")])
+def test_a_lone_amount_is_the_pack_size_but_marked(blocks):
+    assert packs(*blocks) == [(200, "g", True)]
+
+
+@pytest.mark.parametrize("blocks", [
+    ("100 g",), ("Serving size: 30 g", "30 g"), ("200 g", "400 g"), ("Protein\n20 g",), ("Total Sugars 12 g\n20 g",), ("14.9 g",), ("5 g",),
+    ("Net Weight: see base of tin",), ("Drained weight: 120 g",), ("Gross weight 220 g",), ("Contents may settle. Mix 200 g with milk",),
+    ("Add 200 g water",)])
+def test_other_amounts_are_not_the_pack_size(blocks):
+    assert packs(*blocks) == []
+
+
+def test_a_labelled_size_beats_a_lone_amount_from_another_photo():
+    facts = read_facts(Label(("200 g",)), "p1") + read_facts(Label(("Net Wt. 180 g",)), "p2")
+    resolved, conflicts = distinct_facts(facts, set())
+    assert [f["quantity"] for f in resolved if f["type"] == "pack"] == ["180"] and not conflicts
+
+
 def test_ingredients_as_a_heading_and_where_they_stop():
     facts = read_facts(Label(("INGREDIENTS", "Potato, Oil, Salt", "Store in a cool, dry place")), "p1")
     assert [f["type"] for f in facts] == ["ingredients", "text"]

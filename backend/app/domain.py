@@ -45,10 +45,14 @@ PREPARED = re.compile(r"\+|\bwith\b|\bprepared\b|\breconstituted\b|\bas\s+consum
 AMOUNT = re.compile(rf"({NUMBER})\s*(ml|gms?|g)\b", re.I)
 INLINE = re.compile(rf"(?:^|\n)[ \t]*(per\s+(?:{NUMBER})\s*(?:ml|gms?|g)\b[^:\n]{{0,20}}):(.+?)(?=\n\s*\n|\Z)", re.I | re.S)
 INLINE_ITEM = re.compile(rf"(.+?)\s*[:–-]?\s*((?:<|less than|not more than|nmt|upto|up to|≤)?\s*(?:{NUMBER})\s*(?:{UNIT})?)\.?", re.I | re.S)
-PACK_WORDS = r"net\s*(?:wt|weight|qty|quantity|vol|volume|contents?)|pack\s+size"
+PACK_WORDS = r"nett?[\s.-]*(?:wt|weight|qty|quantity|vol|volume|contents?|mass)|n\.\s?w|pack\s+size"
 PACK_START = re.compile(rf"\b(?:{PACK_WORDS})\b", re.I)
 PACK_UNIT = r"kgs?|gms?|grams?|g|ml|millilitres?|litres?|liters?|ltrs?|l"
 PACK_AMOUNT = re.compile(rf"(?:(\d+)\s*[x×]\s*)?({NUMBER})\s*({PACK_UNIT})\b", re.I)
+# "Weight: 200 g" without the word "net". The amount must follow at once, so other uses of these words don't count.
+PLAIN_PACK = re.compile(rf"(?:(?:total|pack(?:et|age)?|product)\s+)?(?:weight|wt|quantity|qty|volume|vol|contents?)\b[\s.:–-]*(?={PACK_AMOUNT.pattern})", re.I)
+# A line holding only an amount, such as "200 g" or "200g ℮".
+BARE_PACK = re.compile(rf"(?:{PACK_AMOUNT.pattern})[\s.]*(?:℮|e\b|only|pack|packet|pouch|tin|can|jar|bottle)?[\s.]*", re.I)
 CODE = re.compile(r"(?<![\d.])(\d{3,4}[a-f]?(?:\s?\((?:i|ii|iii|iv|v|vi|vii|viii|ix|x)\))?)(?!\s*(?:%|g\b|mg\b|ml\b|\d|\.\d))", re.I)
 STOP = re.compile(
     rf"^(?:{PACK_WORDS}|allerg|contains\b|may\s+contain|nutrition|storage|store\b|keep\b|best\s+before|use\s+by|expiry|"
@@ -201,11 +205,15 @@ def _declarations(line):
 
 def _pack(line):
     """Return (quantity, unit), None for an unclear pack size, or False if the line has none."""
-    start = PACK_START.search(line)
-    if not start:
-        return False
-    rest = line[start.end():]
-    match = PACK_AMOUNT.search(rest)
+    if start := PACK_START.search(line):
+        after = line[start.end():]
+        return _size(after, PACK_AMOUNT.search(after)) if PACK_AMOUNT.search(after) else _size(line, PACK_AMOUNT.match(line))
+    if start := PLAIN_PACK.match(line):
+        return _size(line, PACK_AMOUNT.match(line, start.end()))
+    return False
+
+
+def _size(rest, match):
     if not match:
         return False
     if re.search(rf"(?:\+|extra|free)", rest[match.end():], re.I):
@@ -216,6 +224,29 @@ def _pack(line):
     if unit.startswith("l"):
         return amount * 1000, "ml"
     return amount, "ml" if unit.startswith("m") else "g"
+
+
+def _bare_pack(lines, index):
+    """The size on a line that holds only an amount, unless it could be a nutrient's amount."""
+    match = BARE_PACK.fullmatch(lines[index])
+    if not match or any(_name(re.sub(rf"[\s:–-]*(?:{MEASURE.pattern})$", "", line, flags=re.I))[0] for line in lines[max(0, index - 1):index + 2]):
+        return None
+    size = _size(lines[index], match)
+    whole = size and size[0] >= 10 and size[0] == size[0].to_integral_value()
+    return size if whole else None
+
+
+def _infer_pack(facts, bare, serve_size):
+    """With no labelled size, accept a lone amount if it is the only one and is not a serving or a table's basis."""
+    if any(f["type"] in {"pack", "pack_unclear"} for f in facts):
+        return
+    known = {(Decimal(f["basisQuantity"]), f["basisUnit"]) for f in facts if f["type"] == "nutrient" and f["basisQuantity"]}
+    if serve_size:
+        known.add((Decimal(serve_size[0]), serve_size[1]))
+    found = {size: fact_id for fact_id, size in reversed(bare) if size not in known}
+    if len(found) == 1:
+        (quantity, unit), fact_id = next(iter(found.items()))
+        next(f for f in facts if f["id"] == fact_id).update(type="pack", quantity=plain_number(quantity), unit=unit, inferred=True)
 
 
 def _prepared(cell):
@@ -267,6 +298,8 @@ def read_facts(label: Label, panel: str) -> list[dict]:
             break
 
     ingredients = None  # the open ingredients list, while it may still continue
+    pack_label = None  # a "Net Weight" line whose amount may be on the next line
+    bare = []  # (fact ID, size) for lines that hold only an amount
 
     def close():
         nonlocal ingredients
@@ -282,15 +315,24 @@ def read_facts(label: Label, panel: str) -> list[dict]:
         if ingredients and not _continues(ingredients["text"], ingredients["last"], block):
             if ingredients["text"].strip():
                 close()
-        for line in (piece.strip() for piece in block.text.splitlines()):
-            if not line:
+        lines = [piece.strip() for piece in block.text.splitlines() if piece.strip()]
+        for line_index, line in enumerate(lines):
+            waiting, pack_label = pack_label, None
+            if waiting and (size := _size(line, PACK_AMOUNT.match(line))) is not False:
+                original, sources, region = f"{waiting[0]} {line}", list(dict.fromkeys([waiting[1], source])), _union(waiting[2], block.region)
+                if size:
+                    add("pack", original, sources, region, quantity=plain_number(size[0]), unit=size[1])
+                else:
+                    add("pack_unclear", original, sources, region, "unreadable")
                 continue
+            lone = _bare_pack(lines, line_index)
             start = re.match(r"^(?:list\s+of\s+)?ingredients?(?:\s+list)?\s*(?:[:–-]\s*(.*)|$)", line, re.I)
             if start:
                 close()
                 ingredients = {"text": start[1] or "", "original": line, "source": [source], "region": block.region, "last": block}
                 continue
-            if ingredients is not None and not STOP.match(line):
+            ends = STOP.match(line) or PLAIN_PACK.match(line) or (lone and not _open(ingredients["text"] if ingredients else ""))
+            if ingredients is not None and not ends:
                 ingredients["text"] += (" " if ingredients["text"] else "") + line
                 ingredients["original"] += "\n" + line
                 ingredients["last"] = block
@@ -310,10 +352,18 @@ def read_facts(label: Label, panel: str) -> list[dict]:
                     add("pack_unclear", line, [source], block.region, "unreadable")
             else:
                 add("text", line, [source], block.region)
+                if lone:
+                    bare.append((facts[-1]["id"], lone))
+                if PACK_START.search(line):
+                    pack_label = (line, source, block.region)
     close()
 
     for table_index, table in enumerate(label.tables):
         _read_table(table, f"{panel}:t{table_index}", serve_size, add)
+    for fact in facts:
+        if fact["type"] == "other" and (size := _pack(fact["original"].replace(" · ", " "))):
+            fact.update(type="pack", quantity=plain_number(size[0]), unit=size[1])
+    _infer_pack(facts, bare, serve_size)
     _reject_disagreements(facts)
     return facts
 
@@ -457,7 +507,10 @@ def calculate(facts, quantity, unit):
 
 def distinct_facts(facts, selections):
     groups = {}
+    labelled = any(f["type"] == "pack" and not f.get("inferred") for f in facts)
     for fact in facts:
+        if labelled and fact.get("inferred"):
+            continue  # another photo gave the labelled size
         if fact["type"] == "nutrient":
             basis = Decimal(fact["basisQuantity"]) if fact["basisQuantity"] else None
             key = ("nutrient", fact["nutrientId"], fact["unit"], fact["basisKind"], basis, fact["basisUnit"])

@@ -9,6 +9,8 @@ const languages = {
 /// The Tamil, Telugu and Hindi are drafts until a fluent speaker checks them.
 const words = {
   'en-IN': {
+    'packGuessed':
+        'The label does not say that this is the net weight. Check that it matches your pack.',
     'thisPack': 'This pack',
     'ofWhichAdded': 'Of which added sugars',
     'packMissing':
@@ -139,6 +141,8 @@ const words = {
     'a_sulphite': 'Sulphites',
   },
   'ta-IN': {
+    'packGuessed':
+        'இது நிகர எடை என்று லேபிளில் குறிப்பிடப்படவில்லை. உங்கள் பொட்டலத்துடன் ஒப்பிட்டுப் பார்க்கவும்.',
     'thisPack': 'இந்தப் பொட்டலம்',
     'ofWhichAdded': 'இதில் சேர்க்கப்பட்ட சர்க்கரை',
     'packMissing':
@@ -275,6 +279,8 @@ const words = {
     'a_sulphite': 'சல்பைட்',
   },
   'te-IN': {
+    'packGuessed':
+        'ఇది నికర బరువు అని లేబుల్‌పై లేదు. మీ ప్యాక్‌తో సరిపోల్చండి.',
     'thisPack': 'ఈ ప్యాక్',
     'ofWhichAdded': 'ఇందులో జోడించిన చక్కెర',
     'packMissing':
@@ -405,6 +411,8 @@ const words = {
     'a_sulphite': 'సల్ఫైట్',
   },
   'hi-IN': {
+    'packGuessed':
+        'लेबल पर यह नहीं लिखा कि यही शुद्ध वज़न है। अपने पैकेट से मिला लें।',
     'thisPack': 'यह पैक',
     'ofWhichAdded': 'इसमें अलग से मिलाई गई चीनी',
     'packMissing':
