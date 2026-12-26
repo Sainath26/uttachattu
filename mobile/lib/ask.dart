@@ -572,12 +572,43 @@ class AskBarState extends State<AskBar> {
 }
 
 /// One question and its answer.
+/// Starts or stops reading aloud, with a spinner while the audio loads.
+class ListenButton extends StatelessWidget {
+  const ListenButton({
+    super.key,
+    required this.locale,
+    required this.loading,
+    required this.playing,
+    required this.onPressed,
+  });
+  final String locale;
+  final bool loading;
+  final bool playing;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: TextButton.icon(
+      onPressed: loading ? null : onPressed,
+      icon: loading
+          ? const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(playing ? Icons.stop : Icons.volume_up_outlined),
+      label: Text(wording(locale, playing ? 'stop' : 'listen')),
+    ),
+  );
+}
+
 class AnswerCard extends StatelessWidget {
   const AnswerCard({
     super.key,
     required this.exchange,
     required this.locale,
     required this.newest,
+    required this.loading,
     required this.playing,
     required this.onEdit,
     required this.onProof,
@@ -586,6 +617,7 @@ class AnswerCard extends StatelessWidget {
   final Exchange exchange;
   final String locale;
   final bool newest;
+  final bool loading;
   final bool playing;
   final VoidCallback onEdit;
   final void Function(List<String> factIds) onProof;
@@ -674,13 +706,11 @@ class AnswerCard extends StatelessWidget {
                 ),
             ],
             if (exchange.answer['playback'] == true)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: onListen,
-                  icon: Icon(playing ? Icons.stop : Icons.volume_up_outlined),
-                  label: Text(tr(playing ? 'stop' : 'listen')),
-                ),
+              ListenButton(
+                locale: locale,
+                loading: loading,
+                playing: playing,
+                onPressed: onListen,
               ),
           ],
         ),

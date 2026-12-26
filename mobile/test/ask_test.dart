@@ -54,6 +54,8 @@ class Server {
   Map<String, Object> failure = {'code': 'answer_unavailable'};
   Completer<void>? hold;
   bool voice = true;
+  bool speech = false;
+  Completer<void>? speechHold;
 
   Record scan(String locale) => {
     'scanId': 's',
@@ -131,7 +133,7 @@ class Server {
       final all = languages.keys.toList();
       return json({
         'textLocales': all,
-        'speechLocales': <String>[],
+        'speechLocales': speech ? all : <String>[],
         'questionLocales': all,
         'voiceLocales': voice ? all : <String>[],
         'noticeRevision': 'n',
@@ -140,6 +142,10 @@ class Server {
         'voiceNotice': 'Audio goes to the test server.',
         'fixture': true,
       });
+    }
+    if (path.endsWith('/speech')) {
+      await speechHold?.future;
+      return json({'code': 'speech_unavailable'}, 503);
     }
     if (path.endsWith('/transcriptions')) {
       return status == 200
@@ -154,7 +160,7 @@ class Server {
       return json({
         'answerId': 'q$answers',
         'status': 'answered',
-        'playback': false,
+        'playback': speech,
         'understood': {
           'topic': 'nutrient_amount',
           'conditions': <String>[],
@@ -253,6 +259,50 @@ void main() {
     expect(server.questions.last['followsAnswerId'], 'q1');
     expect(find.text('Answer number 1.'), findsOneWidget);
     expect(find.text('Answer number 2.'), findsOneWidget);
+  });
+
+  testWidgets('read-aloud loads once however often it is tapped', (
+    tester,
+  ) async {
+    final server = Server()
+      ..speech = true
+      ..speechHold = Completer<void>();
+    await openScan(tester, server, FakeMic());
+    await tester.enterText(find.byType(TextField), 'How much sugar?');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    final button = find.descendant(
+      of: find.byType(AnswerCard),
+      matching: find.byType(ListenButton),
+    );
+    final spinner = find.descendant(
+      of: button,
+      matching: find.byType(CircularProgressIndicator),
+    );
+    int requests() =>
+        server.paths.where((path) => path.endsWith('/speech')).length;
+
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    final label = find.descendant(of: button, matching: find.text('Listen'));
+    // Two taps before the screen can redraw, then one on the spinner.
+    await tester.tap(label);
+    await tester.tap(label);
+    await tester.pump();
+    expect(spinner, findsOneWidget);
+    await tester.tap(label);
+    await tester.pump();
+    expect(requests(), 1);
+
+    // A failure ends the loading state, so it can be tried again.
+    server.speechHold!.complete();
+    await tester.pumpAndSettle();
+    expect(spinner, findsNothing);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(label);
+    await tester.pumpAndSettle();
+    expect(requests(), 2);
   });
 
   testWidgets('a suggestion works, and a failure can be retried', (

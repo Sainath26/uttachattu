@@ -119,6 +119,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   bool cameraDenied = false;
   bool adding = false;
   String? playing;
+  String? loading;
   bool torch = false;
   bool printed = true;
   int generation = 0;
@@ -480,18 +481,25 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
 
   Future<void> stop() async {
     audioGeneration++;
+    if (mounted && loading != null) setState(() => loading = null);
     if (player == null) return;
     await player!.stop();
     if (mounted && playing != null) setState(() => playing = null);
   }
 
   /// Read something aloud, or stop if it is already playing.
+  ///
+  /// The audio takes a few seconds to arrive. Another tap while it loads is
+  /// ignored, because starting again would delay it and pay for it twice.
   Future<void> listen(String key, Record part) async {
+    if (loading == key) return;
     final same = playing == key;
-    await stop();
-    if (same) return;
+    final stopped = stop();
+    if (same) return stopped;
     final attempt = audioGeneration;
+    setState(() => loading = key);
     try {
+      await stopped;
       final voice = await api.speech(id!, token!, modelRequest(part));
       if (!mounted || audioGeneration != attempt) return;
       if (player == null) {
@@ -501,21 +509,27 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         });
       }
       await player!.play(BytesSource(voice, mimeType: 'audio/mpeg'));
-      if (mounted && audioGeneration == attempt) setState(() => playing = key);
+      if (mounted && audioGeneration == attempt) {
+        setState(() {
+          loading = null;
+          playing = key;
+        });
+      }
     } catch (_) {
       if (mounted && audioGeneration == attempt) {
-        setState(() => problem = 'unavailable');
+        setState(() {
+          loading = null;
+          problem = 'unavailable';
+        });
       }
     }
   }
 
-  Widget listenButton(String key, Record part) => Align(
-    alignment: AlignmentDirectional.centerStart,
-    child: TextButton.icon(
-      onPressed: () => listen(key, part),
-      icon: Icon(playing == key ? Icons.stop : Icons.volume_up_outlined),
-      label: Text(tr(playing == key ? 'stop' : 'listen')),
-    ),
+  Widget listenButton(String key, Record part) => ListenButton(
+    locale: locale,
+    loading: loading == key,
+    playing: playing == key,
+    onPressed: () => listen(key, part),
   );
 
   void showProof(List<String> factIds) => unawaited(
@@ -1039,6 +1053,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
               exchange: exchange,
               locale: locale,
               newest: index == asking.exchanges.length - 1,
+              loading: loading == exchange.answer['answerId'],
               playing: playing == exchange.answer['answerId'],
               onEdit: () => askBar.currentState?.edit(exchange.question),
               onProof: showProof,
