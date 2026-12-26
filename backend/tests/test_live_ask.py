@@ -110,7 +110,8 @@ def test_s3_images_give_the_same_facts(name):
 SPOKEN = {"en-IN": [("My father has diabetes. Can he eat this?", "health_condition", "none"), ("Does this have peanuts?", "allergen", "a_peanut")],
           "ta-IN": [("அப்பாவுக்கு சர்க்கரை நோய் இருக்கு, இதை சாப்பிடலாமா?", "health_condition", "none"), ("இதில் பால் இருக்கிறதா?", "allergen", "a_milk")],
           "te-IN": [("మా నాన్నకు షుగర్ ఉంది. ఇది తినొచ్చా?", "health_condition", "none"), ("సగం ప్యాకెట్ తింటే ఉప్పు ఎంత?", "nutrient_amount", "none")],
-          "hi-IN": [("मम्मी को हाई बीपी है, क्या वो ये खा सकती हैं?", "health_condition", "none"), ("आधे पैकेट में कितनी चीनी है?", "nutrient_amount", "none")]}
+          "hi-IN": [("मम्मी को हाई बीपी है, क्या वो ये खा सकती हैं?", "health_condition", "none"), ("आधे पैकेट में कितनी चीनी है?", "nutrient_amount", "none")],
+          "kn-IN": [("ನನ್ನ ತಂದೆಗೆ ಮಧುಮೇಹ ಇದೆ. ಇದನ್ನು ತಿನ್ನಬಹುದೇ?", "health_condition", "none"), ("ಅರ್ಧ ಪ್ಯಾಕೆಟ್ ತಿಂದರೆ ಎಷ್ಟು ಉಪ್ಪು?", "nutrient_amount", "none")]}
 
 
 async def record(text, locale):

@@ -6,7 +6,7 @@ import sqlite3
 import sys
 
 ROOT = Path(__file__).resolve().parents[1] / "reference"
-LOCALES = ("en-IN", "ta-IN", "te-IN", "hi-IN")
+LOCALES = ("en-IN", "ta-IN", "te-IN", "hi-IN", "kn-IN")
 
 
 def load(folder=ROOT):

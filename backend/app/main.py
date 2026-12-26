@@ -36,6 +36,7 @@ QUALIFIERS = {
     "ta-IN": {"contains": "{x} உள்ளது", "mayContain": "{x} இருக்கலாம்"},
     "te-IN": {"contains": "{x} ఉంది", "mayContain": "{x} ఉండవచ్చు"},
     "hi-IN": {"contains": "{x} है", "mayContain": "{x} हो सकता है"},
+    "kn-IN": {"contains": "{x} ಇದೆ", "mayContain": "{x} ಇರಬಹುದು"},
 }
 PROCESSING_ERRORS = (ProviderError, httpx.HTTPError, TimeoutError)
 

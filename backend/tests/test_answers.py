@@ -143,7 +143,7 @@ def test_d17_only_checked_entries_are_explained():
     assert answer["sentences"][0]["draft"] is True
 
 
-ABSOLUTE = re.compile(r"\b(?:un)?(?:safe|healthy)\b|\b(?:good|bad|harmful|high|low|avoid)\b|सुरक्षित|हानिकारक|பாதுகாப்பான|ஆரோக்கிய|సురక్షిత|ఆరోగ్యకర", re.I)
+ABSOLUTE = re.compile(r"\b(?:un)?(?:safe|healthy)\b|\b(?:good|bad|harmful|high|low|avoid)\b|सुरक्षित|हानिकारक|பாதுகாப்பான|ஆரோக்கிய|సురక్షిత|ఆరోగ్యకర|ಸುರಕ್ಷಿತ|ಆರೋಗ್ಯಕರ|ಹಾನಿಕಾರಕ", re.I)
 
 
 def test_d11_every_plan_language_and_label():
@@ -190,6 +190,8 @@ def test_short_numbers(value, expected):
 @pytest.mark.parametrize("text,expected", [
     ("How much sugar in 30 ml?", (30, "ml")), ("३० ग्राम में कितनी चीनी?", (30, "g")), ("50 மில்லி குடித்தால்?", (50, "ml")),
     ("25 గ్రాములు తింటే?", (25, "g")), ("100 மில்லிலிட்டர்", (100, "ml")), ("20 मिलीलीटर", (20, "ml")),
+    ("೩೦ ಗ್ರಾಂ ತಿಂದರೆ ಎಷ್ಟು ಸಕ್ಕರೆ?", (30, "g")), ("50 ಮಿಲಿ ಕುಡಿದರೆ?", (50, "ml")), ("100 ಮಿಲಿಲೀಟರ್", (100, "ml")), ("20 ಮಿ.ಲೀ", (20, "ml")),
+    ("100 ಮಿಲಿಗ್ರಾಂ", None),
     ("100 மில்லிகிராம்", None), ("100 మిల్లీగ్రాములు", None), ("100 मिलीग्राम", None), ("100 mg", None), ("half", None), ("0 g", None)])
 def test_spoken_amounts(text, expected):
     assert spoken_amount(text) == (expected and (Decimal(expected[0]), expected[1]))

@@ -4,7 +4,7 @@
 
 Ask a food packet a question in your own language, and see the proof on the label.
 
-Uttachathu scans an English label and shows the ingredients and nutrition in English, Tamil, Telugu or Hindi. You can then ask about it by voice or text, such as "My father has diabetes. Can he drink this?". The answer gives the relevant label facts for the whole pack, points to the printed words behind each one, and can be read aloud.
+Uttachathu scans an English label and shows the ingredients and nutrition in English, Tamil, Telugu, Hindi or Kannada. You can then ask about it by voice or text, such as "My father has diabetes. Can he drink this?". The answer gives the relevant label facts for the whole pack, points to the printed words behind each one, and can be read aloud.
 
 It never says a food is safe or unsafe. If the label doesn't answer the question, it says so.
 
@@ -60,6 +60,6 @@ $env:UTTACHATHU_LIVE_TEST = '1'
 & .venv/Scripts/python.exe -m pytest -q -s -m live
 ```
 
-The app has not been tested on a phone, with real packets or with real voices yet. The Tamil, Telugu and Hindi wording is a draft that fluent speakers still need to check.
+The app has not been tested on a phone, with real packets or with real voices yet. The Tamil, Telugu, Hindi and Kannada wording is a draft that fluent speakers still need to check.
 
 Questions, voice and read-aloud are off by default in live mode. Turn them on with the settings in [.env.example](.env.example) after confirming the processing terms and your Sarvam data retention period.

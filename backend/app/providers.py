@@ -89,6 +89,7 @@ class FixtureTranslator:
         "ta-IN": {"Water": "தண்ணீர்", "milk": "பால்", "sugar": "சர்க்கரை", "peanuts": "வேர்க்கடலை"},
         "te-IN": {"Water": "నీరు", "milk": "పాలు", "sugar": "చక్కెర", "peanuts": "వేరుశెనగలు"},
         "hi-IN": {"Water": "पानी", "milk": "दूध", "sugar": "चीनी", "peanuts": "मूंगफली"},
+        "kn-IN": {"Water": "ನೀರು", "milk": "ಹಾಲು", "sugar": "ಸಕ್ಕರೆ", "peanuts": "ಕಡಲೆಕಾಯಿ"},
     }
 
     async def translate(self, text, locale):
@@ -105,12 +106,12 @@ class FixturePlanner:
     """Keyword matching for the synthetic example, so the app can be tried without a Sarvam account."""
 
     TOPICS = {
-        "diabetes": ("diabet", "sugar patient", "షుగర్ ఉంది", "சுகர்", "நீரிழிவு", "मधुमेह", "डायबिटीज"),
-        "high_blood_pressure": ("blood pressure", "bp", "బీపీ", "பிபி", "बीपी"),
+        "diabetes": ("diabet", "sugar patient", "షుగర్ ఉంది", "சுகர்", "நீரிழிவு", "मधुमेह", "डायबिटीज", "ಮಧುಮೇಹ", "ಡಯಾಬಿಟಿಸ್", "ಶುಗರ್ ಇದೆ"),
+        "high_blood_pressure": ("blood pressure", "bp", "బీపీ", "பிபி", "बीपी", "ಬಿಪಿ"),
     }
-    NUTRIENTS = {"total_sugars": ("sugar", "చక్కెర", "சர்க்கரை", "चीनी"), "energy": ("calorie", "energy", "కేలరీ", "கலோரி", "कैलोरी"),
-                 "sodium": ("sodium", "salt", "ఉప్పు", "உப்பு", "नमक"), "protein": ("protein", "ప్రోటీన్", "புரத", "प्रोटीन")}
-    HALF = ("half", "సగం", "பாதி", "आधा", "आधी")
+    NUTRIENTS = {"total_sugars": ("sugar", "చక్కెర", "சர்க்கரை", "चीनी", "ಸಕ್ಕರೆ"), "energy": ("calorie", "energy", "కేలరీ", "கலோரி", "कैलोरी", "ಕ್ಯಾಲೊರಿ"),
+                 "sodium": ("sodium", "salt", "ఉప్పు", "உப்பு", "नमक", "ಉಪ್ಪು"), "protein": ("protein", "ప్రోటీన్", "புரத", "प्रोटीन", "ಪ್ರೋಟೀನ್")}
+    HALF = ("half", "సగం", "பாதி", "आधा", "आधी", "ಅರ್ಧ")
 
     async def plan(self, question, items):
         text = question.lower()
@@ -132,7 +133,7 @@ class FixturePlanner:
 class FixtureTranscriber:
     async def transcribe(self, wav, locale, terms):
         return {"ta-IN": "பாதி குடித்தால் எவ்வளவு சர்க்கரை?", "te-IN": "సగం తాగితే చక్కెర ఎంత?",
-                "hi-IN": "आधा पीने पर कितनी चीनी?"}.get(locale, "How much sugar in half?")
+                "hi-IN": "आधा पीने पर कितनी चीनी?", "kn-IN": "ಅರ್ಧ ಕುಡಿದರೆ ಎಷ್ಟು ಸಕ್ಕರೆ?"}.get(locale, "How much sugar in half?")
 
 
 class TableParser(HTMLParser):

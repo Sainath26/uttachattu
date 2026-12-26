@@ -7,7 +7,7 @@ import re
 
 from .domain import ALLERGENS, allergens_in, preferred
 
-LOCALES = ("en-IN", "ta-IN", "te-IN", "hi-IN")
+LOCALES = ("en-IN", "ta-IN", "te-IN", "hi-IN", "kn-IN")
 TEXT = {locale: json.loads((Path(__file__).parent / "text" / f"{locale}.json").read_text(encoding="utf-8")) for locale in LOCALES}
 
 INTENTS = ("health_condition", "nutrient_amount", "ingredient_purpose", "ingredient_present", "allergen", "label_info", "off_topic")
@@ -26,10 +26,10 @@ SUGGESTIONS = {
     "allergens": {"intent": "allergen", "condition": "none", "nutrients": []},
 }
 
-DIGITS = {ord(char): str(index % 10) for block in ("०१२३४५६७८९", "௦௧௨௩௪௫௬௭௮௯", "౦౧౨౩౪౫౬౭౮౯") for index, char in enumerate(block)}
+DIGITS = {ord(char): str(index % 10) for block in ("०१२३४५६७८९", "௦௧௨௩௪௫௬௭௮௯", "౦౧౨౩౪౫౬౭౮౯", "೦೧೨೩೪೫೬೭೮೯") for index, char in enumerate(block)}
 AMOUNT = re.compile(
-    r"(\d+(?:\.\d+)?)\s*(ml|millilit(?:er|re)s?|மில்லி|மி\.?லி|மிலி|మిల్లీ|మి\.?లీ|मिली|मि\.?ली|एमएल|எம்எல்|ఎంఎల్"
-    r"|grams?|gms?|g|கிராம்|గ్రాము|గ్రా|ग्राम|ग्रा)", re.I)
+    r"(\d+(?:\.\d+)?)\s*(ml|millilit(?:er|re)s?|மில்லி|மி\.?லி|மிலி|మిల్లీ|మి\.?లీ|मिली|मि\.?ली|एमएल|எம்எல்|ఎంఎల్|ಮಿಲಿ|ಮಿಲೀ|ಮಿ\.?\s?ಲೀ|ಎಂಎಲ್"
+    r"|grams?|gms?|g|கிராம்|గ్రాము|గ్రా|ग्राम|ग्रा|ಗ್ರಾ)", re.I)
 
 
 def spoken_amount(text):
@@ -40,14 +40,14 @@ def spoken_amount(text):
     if re.match(r"ம்?கி|mg", match[2], re.I):
         return None
     unit = match[2].lower()
-    volume = unit.startswith(("ml", "milli", "மி", "మి", "मि", "एम", "எம்", "ఎం"))
-    if re.match(r"\s*(?:கி|గ్రా|ग्रा)", text.translate(DIGITS)[match.end():]):
+    volume = unit.startswith(("ml", "milli", "மி", "మి", "मि", "एम", "எம்", "ఎం", "ಮಿ", "ಎಂ"))
+    if re.match(r"\s*(?:கி|గ్రా|ग्रा|ಗ್ರಾ)", text.translate(DIGITS)[match.end():]):
         return None  # a local word for milligram
     amount = Decimal(match[1])
     return (amount, "ml" if volume else "g") if 0 < amount <= 10000 else None
 
 
-ENERGY_WORDS = re.compile(r"calor|energy|कैलोरी|ऊर्जा|கலோரி|ஆற்றல்|కేలరీ|క్యాలరీ|శక్తి", re.I)
+ENERGY_WORDS = re.compile(r"calor|energy|कैलोरी|ऊर्जा|கலோரி|ஆற்றல்|కేలరీ|క్యాలరీ|శక్తి|ಕ್ಯಾಲ|ಶಕ್ತಿ", re.I)
 CARRIED = ("intent", "condition", "nutrients", "target")
 
 
