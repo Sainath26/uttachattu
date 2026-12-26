@@ -153,6 +153,8 @@ class Scan:
     def snapshot(self):
         facts, conflicts = distinct_facts(self.facts, self.picks)
         derived = calculate(facts, *self.quantity) if self.quantity else []
+        packs = [f for f in facts if f["type"] == "pack"]
+        pack_totals = [line for pack in packs for line in calculate(facts, Decimal(pack["quantity"]), pack["unit"])]
         return {"scanId": self.id, "revision": self.revision, "expiresAt": self.expires.isoformat(),
                 "state": "partial" if self.state == "ready" and (self.issues or conflicts) else self.state,
                 "pendingSections": ["label"] if self.state == "reading" else
@@ -161,7 +163,7 @@ class Scan:
                 "ingredients": [f for f in facts if f["type"] == "ingredients"],
                 "declarations": [f for f in facts if f["type"] == "declaration"],
                 "nutrients": [f for f in facts if f["type"] == "nutrient"],
-                "packs": [f for f in facts if f["type"] == "pack"], "derived": derived,
+                "packs": packs, "packTotals": pack_totals, "derived": derived,
                 "ingredientItems": [item | {"translation": self.translations.get(item["text"])} for item in ingredient_items(facts)],
                 "suggestions": suggestions(facts) if self.state == "ready" else [],
                 "localizedSections": self.sections, "issues": self.issues,

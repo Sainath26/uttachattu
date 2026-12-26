@@ -16,8 +16,6 @@ NUTRIENTS = {"total_sugars": "totalSugars", "added_sugars": "addedSugars", "sodi
              "protein": "protein", "carbohydrate": "carbohydrate", "fat": "fat"}
 PORTIONS = ("not_stated", "whole_pack", "half_pack", "quarter_pack", "amount")
 
-# Packs up to these sizes are answered whole. This is our choice, so a 1 kg bag is not treated as one helping.
-WHOLE_PACK_LIMIT = {"ml": Decimal(330), "g": Decimal(100)}
 SHARE = {"whole_pack": Decimal(1), "half_pack": Decimal("0.5"), "quarter_pack": Decimal("0.25")}
 MIN_TEASPOON_GRAMS = Decimal(2)
 
@@ -154,7 +152,7 @@ class Answer:
             return self.printed_portion(), True
         if previous:
             return previous, False
-        if pack and pack[0] <= WHOLE_PACK_LIMIT[pack[1]]:
+        if pack:  # whatever its size, because the answer always names the amount
             return {"kind": "whole_pack", "quantity": pack[0], "unit": pack[1]}, False
         return self.printed_portion(serve_first=True), False
 

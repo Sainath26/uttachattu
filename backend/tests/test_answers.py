@@ -90,9 +90,14 @@ def test_d8_unreadable_heading_asks_for_a_photo():
     assert not any(s["template"] == "amount" for s in answer["sentences"])
 
 
-def test_d9_large_pack_uses_the_printed_basis():
-    assert texts(ask(labels.l5(), nutrients=["total_sugars"]))[0] == "Total sugars in 100 grams: 22 grams."
-    assert ask(labels.l5(), nutrients=["total_sugars"], portion="whole_pack")["sentences"][0]["text"].endswith("220 grams.")
+def test_d9_answers_are_for_the_scanned_pack_whatever_its_size():
+    for size, total in (("200 g", "44 grams."), ("1 kg", "220 grams.")):
+        label = Label((f"Net Weight: {size}",), labels.l5().tables)
+        for portion in ("not_stated", "whole_pack"):
+            first = texts(ask(label, nutrients=["total_sugars"], portion=portion))[0]
+            assert first.startswith("Total sugars in the whole pack") and first.endswith(f": {total}")
+    unknown = Label((), labels.l5().tables)
+    assert texts(ask(unknown, nutrients=["total_sugars"]))[0] == "Total sugars in 100 grams: 22 grams."
 
 
 def test_amounts_units_and_missing_pack():

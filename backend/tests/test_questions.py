@@ -8,7 +8,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.domain import Label
+from app.domain import Block, Label
 from app.main import MAX_QUESTIONS, new_app
 from app.providers import FixturePlanner, Planning, ProviderError, Saaras, configure
 from tests import labels
@@ -267,6 +267,19 @@ def test_nutrition_is_read_for_the_amount_on_screen(start):
     assert speaker.said[0].startswith("Energy in 125 millilitres: about 79 calories. Total sugars in 125 millilitres: about 19 grams.")
     assert "Total sugars in 100 millilitres: about 15 grams." in speaker.said[1]
     assert scan.post("speech", sectionId="nutrition", quantity="-1", unit="ml").status_code == 422
+
+
+def test_pack_totals_come_without_asking(start):
+    label = Label((Block("Net Weight: 200 g"),),
+                  ((("Nutrition", "Per 100 g"), ("Total Sugars", "14.9 g"), ("Added Sugars", "13.3 g")),))
+    scan = start(reader=Reader(label))
+    assert {line["nutrientId"]: (line["displayAmount"], line["quantity"], line["quantityUnit"]) for line in scan.data["packTotals"]} == {
+        "totalSugars": ("29.8", "200", "g"), "addedSugars": ("26.6", "200", "g")}
+    assert scan.data["derived"] == []
+    reply = scan.ask(suggestion="sugar_pack").json()
+    assert reply["sentences"][0]["text"] == "Total sugars in the whole pack (200 grams): about 30 grams."
+    no_size = start(reader=Reader(Label((), label.tables)))
+    assert no_size.data["packTotals"] == []
 
 
 def test_explanations_by_item_and_suggestions(start):
