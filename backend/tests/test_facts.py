@@ -72,7 +72,7 @@ def test_unclear_rows_are_kept_as_unreadable(name, value):
 
 def test_unknown_rows_and_merged_cells_are_not_dropped():
     assert one("Vitamin C", "12 mg")["type"] == "other"
-    table = Table((("Nutrition", "Per 100 g"), ("Protein", "6 g"), ("Sodium", "50 mg")), merged=frozenset({2}))
+    table = Table((("Nutrition", "Per 100 g"), ("Protein", "6 g"), ("Sodium", "50 mg")), merged=frozenset({(2, 1)}))
     facts = read_facts(Label((), (table,)), "p1")
     assert [(f["nutrientId"], f["status"]) for f in facts] == [("protein", "readable"), ("sodium", "unreadable")]
 
@@ -133,3 +133,49 @@ def test_serving_column_never_conflicts_with_per_100():
     kept, conflicts = distinct_facts(read_facts(labels.l2(), "p1"), set())
     assert conflicts == []
     assert sum(f["type"] == "nutrient" for f in kept) == 12
+
+
+def muesli():
+    """A made-up cereal label shaped like real ones: a column with milk, merged % cells and a per 100 g sentence."""
+    html = ("<table><tr><th>NUTRIENTS</th><th>Per Serve (40 g)</th><th>Per 40g +200ml Cow's Milk</th><th>% RDA* Per serve</th></tr>"
+            '<tr><td>Energy (kcal)</td><td>160</td><td>300</td><td rowspan="2">8</td></tr>'
+            "<tr><td>Protein (g)</td><td>3.2</td><td>9.6</td></tr>"
+            "<tr><td>~Total Sugars (g)</td><td>8.0</td><td>18.0</td><td>10</td></tr>"
+            "<tr><td>Saturated Fat (g)</td><td>0.6</td><td>0</td><td>0</td></tr>"
+            "<tr><td>Sodium (mg)</td><td>60</td><td></td><td>3</td></tr></table>")
+    text = ("Biotin (mcg) 4.3\n\nPer 100 g: Energy (kcal) 400, Protein (g) 8, Total Sugars (g)\n20.1, Trans Fat (g) "
+            "Polyunsaturated Fatty Acid (g) 3.6, Sodium (mg) 150\n\n*Recommended Dietary Allowance")
+    return parse_vision({"documents": [{"pages": [{"page_num": 1, "blocks": [
+        {"reading_order": 1, "layout_tag": "table", "text": html},
+        {"reading_order": 2, "layout_tag": "paragraph", "text": text}]}]}]})
+
+
+def test_amounts_with_milk_are_never_shown_as_the_food():
+    assert nutrients(muesli(), "serve") == {
+        "energy": ("160", "kcal", None), "protein": ("3.2", "g", None), "totalSugars": ("8.0", "g", None),
+        "saturatedFat": ("0.6", "g", None), "sodium": ("60", "mg", None)}
+
+
+def test_a_per_100_sentence_is_read():
+    assert nutrients(muesli()) == {"energy": ("400", "kcal", None), "protein": ("8", "g", None),
+                                   "totalSugars": ("20.1", "g", None), "sodium": ("150", "mg", None)}
+    assert not any(f["status"] == "unreadable" for f in read_facts(muesli(), "p1"))
+
+
+@pytest.mark.parametrize("heading", ["Per 30 g with 125 ml skimmed milk", "Per 200 ml as prepared", "30 g 150 ml milk"])
+def test_other_prepared_headings(heading):
+    assert one("Protein", "6 g", heading)["type"] != "nutrient"
+
+
+def test_amounts_that_disagree_are_unclear():
+    rows = (("Nutrition", "Per serve (30 g)", "Per 100 g"), ("Protein (g)", "3", "10"), ("Sodium (mg)", "168", "56"))
+    facts = [f for f in read_facts(Label((), (rows,)), "p1")]
+    assert [(f["nutrientId"], f["status"]) for f in facts] == [("protein", "readable")] * 2 + [("sodium", "unreadable")] * 2
+
+
+def test_a_spanning_cell_keeps_later_headings_in_their_columns():
+    html = ('<table><tr><th rowspan="2">Nutrients</th><th colspan="2">Amount</th></tr><tr><th>Per 100 g</th><th>Per serve (50 g)</th></tr>'
+            "<tr><td>Protein (g)</td><td>8</td><td>4</td></tr></table>")
+    label = parse_vision({"documents": [{"pages": [{"page_num": 1, "blocks": [
+        {"reading_order": 1, "layout_tag": "table", "text": html}]}]}]})
+    assert nutrients(label) == {"protein": ("8", "g", None)}

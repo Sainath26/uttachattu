@@ -15,7 +15,7 @@ class Block:
 class Table:
     rows: tuple[tuple[str, ...], ...]
     region: tuple[float, float, float, float] | None = None
-    merged: frozenset[int] = frozenset()  # rows with a merged cell that is not a full-width title
+    merged: frozenset[tuple[int, int]] = frozenset()  # (row, first column a merged cell makes uncertain)
     title: str = ""
 
 
@@ -40,6 +40,11 @@ BASIS = re.compile(rf"(?:\bper\b|\b/|^)\s*({NUMBER})\s*(ml|gms?|g)\b", re.I)
 SERVE = re.compile(r"\bper\s+(?:serve|serving|portion|sachet|piece|biscuit)\b|\bserving\b", re.I)
 SERVE_SIZE = re.compile(rf"\b(?:serving|serve|portion)\s+size\s*(?:is|of)?\s*[:–-]?\s*(?:approx\.?\s*)?(?:[^\d\n]{{0,24}}\()?({NUMBER})\s*(ml|gms?|g)\b", re.I)
 BRACKET_SIZE = re.compile(rf"\(\s*(?:approx\.?\s*)?({NUMBER})\s*(ml|gms?|g)\s*\)", re.I)
+# Amounts for the food made up with something else, such as "Per 40 g + 200 ml cow's milk".
+PREPARED = re.compile(r"\+|\bwith\b|\bprepared\b|\breconstituted\b|\bas\s+consumed\b|\bmade\s+up\b", re.I)
+AMOUNT = re.compile(rf"({NUMBER})\s*(ml|gms?|g)\b", re.I)
+INLINE = re.compile(rf"(?:^|\n)[ \t]*(per\s+(?:{NUMBER})\s*(?:ml|gms?|g)\b[^:\n]{{0,20}}):(.+?)(?=\n\s*\n|\Z)", re.I | re.S)
+INLINE_ITEM = re.compile(rf"(.+?)\s*[:–-]?\s*((?:<|less than|not more than|nmt|upto|up to|≤)?\s*(?:{NUMBER})\s*(?:{UNIT})?)\.?", re.I | re.S)
 PACK_WORDS = r"net\s*(?:wt|weight|qty|quantity|vol|volume|contents?)|pack\s+size"
 PACK_START = re.compile(rf"\b(?:{PACK_WORDS})\b", re.I)
 PACK_UNIT = r"kgs?|gms?|grams?|g|ml|millilitres?|litres?|liters?|ltrs?|l"
@@ -213,9 +218,15 @@ def _pack(line):
     return amount, "ml" if unit.startswith("m") else "g"
 
 
+def _prepared(cell):
+    """Whether a column covers more than the food in the pack, such as cereal plus milk."""
+    kinds = {_basis_unit(match[2]) for match in AMOUNT.finditer(cell)}
+    return bool(PREPARED.search(cell)) or len(kinds) > 1
+
+
 def _heading(cell, serve_size):
     """Describe a column heading: its basis, or None if it is not an amount column."""
-    if "%" in cell or re.search(r"\brda\b|\bdv\b", cell, re.I):
+    if "%" in cell or re.search(r"\brda\b|\bdv\b", cell, re.I) or _prepared(cell):
         return None
     if SERVE.search(cell):
         size = BRACKET_SIZE.search(cell) or BASIS.search(cell)
@@ -237,7 +248,7 @@ def _basis_unit(unit):
 def _name(cell):
     unit = NAME_UNIT.search(cell)
     name = cell[:unit.start()] if unit else cell
-    name = re.sub(r"[*†#:]|\(.*?\)", " ", name).strip(" -–•.").lower()
+    name = re.sub(r"[*†#:~^]|\(.*?\)", " ", name).strip(" -–•.").lower()
     name = " ".join(re.sub(r"^(?:of\s+which|out\s+of\s+which|which)\s*[-–:]?\s*", "", name).split()).strip(" -–")
     return NAMES.get(name), UNITS[unit[1].lower()] if unit else None
 
@@ -267,6 +278,7 @@ def read_facts(label: Label, panel: str) -> list[dict]:
 
     for index, block in enumerate(label.blocks):
         source = f"{panel}:b{index}"
+        _read_inline(block, source, add)
         if ingredients and not _continues(ingredients["text"], ingredients["last"], block):
             if ingredients["text"].strip():
                 close()
@@ -302,7 +314,49 @@ def read_facts(label: Label, panel: str) -> list[dict]:
 
     for table_index, table in enumerate(label.tables):
         _read_table(table, f"{panel}:t{table_index}", serve_size, add)
+    _reject_disagreements(facts)
     return facts
+
+
+def _read_inline(block, source, add):
+    """Read a sentence such as 'Per 100 g: Energy (kcal) 406, Protein (g) 8.3'."""
+    for match in INLINE.finditer(block.text):
+        heading = _heading(match[1], None)
+        if not heading or heading["basisKind"] != "quantity":
+            continue
+        for item in split_items(" ".join(match[2].split())):
+            part = INLINE_ITEM.fullmatch(item)
+            nutrient, name_unit = _name(part[1]) if part else (None, None)
+            measure = MEASURE.fullmatch(part[2].strip()) if nutrient else None
+            unit = UNITS[measure[3].lower()] if measure and measure[3] else name_unit
+            if not measure or not unit or (name_unit and unit != name_unit):
+                continue
+            limit = (measure[1] or "").lower()
+            add("nutrient", f"{item} · {match[1].strip()}", [source], block.region, nutrientId=nutrient,
+                amount=plain_number(measure[2]), unit=unit,
+                comparison="lessThan" if limit in ("<", "less than") else "atMost" if limit else None, **heading)
+
+
+def _reject_disagreements(facts):
+    """Per-serving and per-100 amounts describe the same food. If they disagree, one was misread and we can't tell which."""
+    exact = [f for f in facts if f["type"] == "nutrient" and f["basisQuantity"] and not f["comparison"]]
+    wrong = []
+    for serve in (f for f in exact if f["basisKind"] == "serve"):
+        for other in (f for f in exact if f["basisKind"] == "quantity"):
+            if (serve["nutrientId"], serve["unit"], serve["basisUnit"]) != (other["nutrientId"], other["unit"], other["basisUnit"]):
+                continue
+            scale = decimal(other["basisQuantity"]) / decimal(serve["basisQuantity"])
+            expected, printed = decimal(serve["amount"]) * scale, decimal(other["amount"])
+            # Allow for rounding of both printed numbers, plus a little for "approximate" labels.
+            slack = _step(serve["amount"]) * scale + _step(other["amount"]) + max(expected, printed) / 10
+            if abs(expected - printed) > slack:
+                wrong += [serve, other]
+    for fact in wrong:
+        fact.update(type="nutrient_fragment", status="unreadable")
+
+
+def _step(amount):
+    return Decimal(1).scaleb(decimal(amount).as_tuple().exponent)
 
 
 def _union(a, b):
@@ -310,7 +364,8 @@ def _union(a, b):
 
 
 def _read_table(table, prefix, serve_size, add):
-    headings, percent = {}, set()
+    headings, percent = {}, set()  # percent also holds columns for the food made up with milk or water
+    unsure = dict(table.merged)
     title_basis = _heading(table.title, serve_size) if table.title else None
     for row_index, cells in enumerate(table.rows):
         row = f"{prefix}r{row_index}"
@@ -321,7 +376,7 @@ def _read_table(table, prefix, serve_size, add):
         basis_cells = {column: _heading(cell, serve_size) for column, cell in enumerate(cells)}
         has_amounts = any(MEASURE.fullmatch(cell.strip()) for cell in cells[1:])
         if not nutrient and not has_amounts:
-            percent |= {column for column, cell in enumerate(cells) if column and ("%" in cell or re.search(r"\brda\b", cell, re.I))}
+            percent |= {column for column, cell in enumerate(cells) if column and ("%" in cell or re.search(r"\brda\b", cell, re.I) or _prepared(cell))}
             found = {column: heading | {"cell": f"{row}c{column}", "text": cells[column]}
                      for column, heading in basis_cells.items() if heading}
             if 0 in found and len(found) == 1 and len(cells) == 2:
@@ -350,7 +405,7 @@ def _read_table(table, prefix, serve_size, add):
             heading = headings.get(column)
             unit = UNITS[match[3].lower()] if match and match[3] else name_unit
             clash = match and match[3] and name_unit and UNITS[match[3].lower()] != name_unit
-            if not match or not unit or clash or not heading or row_index in table.merged:
+            if not match or not unit or clash or not heading or column >= unsure.get(row_index, len(cells)):
                 add("nutrient_fragment", f"{cells[0]} · {cell}", source, table.region, "unreadable", nutrientId=nutrient)
                 kept = True
                 continue

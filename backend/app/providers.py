@@ -174,7 +174,7 @@ class TableParser(HTMLParser):
     def table(self, region=None):
         width = max((sum(cell[1] for cell in row) for row in self.rows), default=0)
         rows, merged, title = [], set(), []
-        blocked = 0  # following rows whose columns a rowspan may have shifted
+        held = {}  # column: how many more rows a cell from above still covers
         for cells in self.rows:
             if not cells:
                 continue
@@ -185,12 +185,20 @@ class TableParser(HTMLParser):
                 rows.append((cells[0][0],))
                 continue
             index = len(rows)
-            if blocked or any(cell[1] > 1 or cell[2] > 1 for cell in cells):
-                merged.add(index)
-            blocked = max(blocked - 1, max(cell[2] for cell in cells) - 1, 0)
-            flat = []
-            for text, columns, _ in cells:
+            flat, unsure, below = [], set(held), {column: left - 1 for column, left in held.items() if left > 1}
+            for text, columns, depth in cells:
+                while len(flat) in held:
+                    flat.append("")
+                spot = range(len(flat), len(flat) + columns)
+                if columns > 1 or depth > 1:
+                    unsure.add(spot[0])
+                if depth > 1:
+                    below |= dict.fromkeys(spot, depth - 1)
                 flat += [text] + [""] * (columns - 1)
+            held = below
+            # Cells to the left of a merged one keep their column, so only the rest are uncertain.
+            if unsure:
+                merged.add((index, min(unsure)))
             rows.append(tuple(flat))
         return Table(tuple(rows), region, frozenset(merged), " ".join(title)) if rows else None
 
