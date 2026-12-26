@@ -80,6 +80,11 @@ Uint8List cleanCrop(Uint8List bytes) {
   throw const ScanError('image_too_large');
 }
 
+/// Keep this outside the screen's class. A closure made inside it can carry the
+/// whole screen along, and an isolate refuses to accept that.
+Future<Uint8List> cropInBackground(Uint8List photo) =>
+    Isolate.run(() => cleanCrop(photo));
+
 class Scanner extends StatefulWidget {
   const Scanner({super.key, this.api, this.mic});
   final ScanApi? api;
@@ -284,14 +289,15 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       if (photo == null) return;
       try {
         final original = await photo.readAsBytes();
-        final clipped = await Isolate.run(() => cleanCrop(original));
+        final clipped = await cropInBackground(original);
         if (mounted && generation == attempt) setState(() => crop = clipped);
       } finally {
         // This is the picker's own cached copy, not the photo in the gallery.
         await File(photo.path).delete();
       }
       await releaseCamera();
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Photo failed: $error');
       if (mounted && generation == attempt) {
         setState(() => problem = 'photo_error');
       }
@@ -309,13 +315,14 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       final photo = await active.takePicture();
       try {
         final original = await photo.readAsBytes();
-        final clipped = await Isolate.run(() => cleanCrop(original));
+        final clipped = await cropInBackground(original);
         if (mounted && generation == attempt) setState(() => crop = clipped);
       } finally {
         await File(photo.path).delete();
       }
       await releaseCamera();
-    } catch (_) {
+    } catch (error) {
+      debugPrint('Photo failed: $error');
       if (mounted && generation == attempt) {
         setState(() => problem = 'camera_error');
       }
