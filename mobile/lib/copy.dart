@@ -9,6 +9,17 @@ const languages = {
 /// The Tamil, Telugu and Hindi are drafts until a fluent speaker checks them.
 const words = {
   'en-IN': {
+    'thisPack': 'This pack',
+    'ofWhichAdded': 'Of which added sugars',
+    'packMissing':
+        'Pack size not found. Add a photo of the side showing the net quantity to see totals for the whole pack.',
+    'accessHelp': 'Enter your code to start.',
+    'accessWrong': 'That code did not work. Check it and try again.',
+    'offline': 'Cannot reach the server. Check the connection and try again.',
+    'expired': 'This scan has expired. Scan the label again.',
+    'tapIngredient': 'Tap an ingredient to see what it does.',
+    'showCode': 'Show code',
+    'hideCode': 'Hide code',
     'capture': 'Scan the food label',
     'guide': 'Include the ingredients and nutrition table headings.',
     'captureAction': 'Take photo',
@@ -16,7 +27,7 @@ const words = {
     'fixtureBadge': 'Synthetic example',
     'connect': 'Connect',
     'access': 'Private demo access code',
-    'send': 'Send crop',
+    'send': 'Send photo',
     'retake': 'Retake',
     'close': 'Close',
     'reading': 'Reading the label…',
@@ -31,7 +42,7 @@ const words = {
     'calculated': 'Calculated',
     'whole': 'Whole pack',
     'original': 'Original label',
-    'add': 'Add another panel',
+    'add': 'Add another side',
     'new': 'Scan another pack',
     'listen': 'Listen',
     'stop': 'Stop',
@@ -128,6 +139,19 @@ const words = {
     'a_sulphite': 'Sulphites',
   },
   'ta-IN': {
+    'thisPack': 'இந்தப் பொட்டலம்',
+    'ofWhichAdded': 'இதில் சேர்க்கப்பட்ட சர்க்கரை',
+    'packMissing':
+        'பொட்டலத்தின் அளவு தெரியவில்லை. முழுப் பொட்டலத்தின் மொத்தத்தைக் காண, நிகர அளவு உள்ள பக்கத்தையும் படம் எடுக்கவும்.',
+    'accessHelp': 'தொடங்க உங்கள் குறியீட்டை உள்ளிடவும்.',
+    'accessWrong': 'இந்தக் குறியீடு சரியில்லை. சரிபார்த்து மீண்டும் முயலவும்.',
+    'offline':
+        'சேவையகத்துடன் இணைக்க முடியவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.',
+    'expired':
+        'இந்த ஸ்கேனின் நேரம் முடிந்துவிட்டது. லேபிளை மீண்டும் ஸ்கேன் செய்யவும்.',
+    'tapIngredient': 'ஓர் உட்பொருளைப் பற்றி அறிய அதைத் தட்டவும்.',
+    'showCode': 'குறியீட்டைக் காட்டு',
+    'hideCode': 'குறியீட்டை மறை',
     'capture': 'உணவுப் பொட்டலத்தை ஸ்கேன் செய்யவும்',
     'guide':
         'உட்பொருட்களும் ஊட்டச்சத்து அட்டவணைத் தலைப்புகளும் தெரிய வேண்டும்.',
@@ -251,6 +275,17 @@ const words = {
     'a_sulphite': 'சல்பைட்',
   },
   'te-IN': {
+    'thisPack': 'ఈ ప్యాక్',
+    'ofWhichAdded': 'ఇందులో జోడించిన చక్కెర',
+    'packMissing':
+        'ప్యాక్ పరిమాణం కనిపించలేదు. మొత్తం ప్యాక్ లెక్క చూడటానికి నికర పరిమాణం ఉన్న వైపు కూడా ఫోటో తీయండి.',
+    'accessHelp': 'ప్రారంభించడానికి మీ కోడ్ నమోదు చేయండి.',
+    'accessWrong': 'ఈ కోడ్ పనిచేయలేదు. సరిచూసి మళ్లీ ప్రయత్నించండి.',
+    'offline': 'సర్వర్‌కు కనెక్ట్ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.',
+    'expired': 'ఈ స్కాన్ గడువు ముగిసింది. లేబుల్‌ను మళ్లీ స్కాన్ చేయండి.',
+    'tapIngredient': 'ఒక పదార్థం గురించి తెలుసుకోవడానికి దాన్ని నొక్కండి.',
+    'showCode': 'కోడ్ చూపించు',
+    'hideCode': 'కోడ్ దాచు',
     'capture': 'ఆహార లేబుల్‌ను స్కాన్ చేయండి',
     'guide': 'పదార్థాలు, పోషక పట్టిక శీర్షికలు కనిపించేలా తీయండి.',
     'captureAction': 'ఫోటో తీయండి',
@@ -370,6 +405,17 @@ const words = {
     'a_sulphite': 'సల్ఫైట్',
   },
   'hi-IN': {
+    'thisPack': 'यह पैक',
+    'ofWhichAdded': 'इसमें अलग से मिलाई गई चीनी',
+    'packMissing':
+        'पैक की मात्रा नहीं मिली। पूरे पैक का हिसाब देखने के लिए शुद्ध मात्रा वाले हिस्से की भी फ़ोटो लें।',
+    'accessHelp': 'शुरू करने के लिए अपना कोड डालें।',
+    'accessWrong': 'यह कोड काम नहीं किया। जाँचकर दोबारा कोशिश करें।',
+    'offline': 'सर्वर से कनेक्ट नहीं हो सका। कनेक्शन देखकर दोबारा कोशिश करें।',
+    'expired': 'इस स्कैन का समय खत्म हो गया है। लेबल दोबारा स्कैन करें।',
+    'tapIngredient': 'किसी सामग्री के बारे में जानने के लिए उस पर टैप करें।',
+    'showCode': 'कोड दिखाएँ',
+    'hideCode': 'कोड छिपाएँ',
     'capture': 'फ़ूड लेबल स्कैन करें',
     'guide': 'सामग्री और पोषण तालिका के शीर्षक भी फ़ोटो में आने चाहिए।',
     'captureAction': 'फ़ोटो लें',

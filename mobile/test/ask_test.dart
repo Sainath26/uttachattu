@@ -55,6 +55,7 @@ class Server {
   Completer<void>? hold;
   bool voice = true;
   bool speech = false;
+  bool packed = true;
   Completer<void>? speechHold;
 
   Record scan(String locale) => {
@@ -94,7 +95,22 @@ class Server {
       },
     ],
     'packs': [
-      {'id': 'p1:2', 'quantity': '250', 'unit': 'ml'},
+      if (packed) {'id': 'p1:2', 'quantity': '250', 'unit': 'ml'},
+    ],
+    'packTotals': [
+      if (packed)
+        for (final (id, nutrient, amount) in [
+          ('p1:4', 'totalSugars', '37.25'),
+          ('p1:6', 'addedSugars', '33.25'),
+        ])
+          {
+            'id': id,
+            'nutrientId': nutrient,
+            'displayAmount': amount,
+            'unit': 'g',
+            'quantity': '250',
+            'quantityUnit': 'ml',
+          },
     ],
     'derived': <Object>[],
     'issues': <Object>[],
@@ -219,7 +235,7 @@ Future<void> openScan(WidgetTester tester, Server server, Mic mic) async {
 }
 
 Future<void> tapSuggestion(WidgetTester tester, String locale) async {
-  final chip = find.text(wording(locale, 's_sugar_pack'));
+  final chip = find.textContaining(wording(locale, 's_sugar_pack'));
   await tester.ensureVisible(chip);
   await tester.pumpAndSettle();
   // At 200% the chip can be wider than the screen, so tap its visible start.

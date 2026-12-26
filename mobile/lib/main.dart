@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'ask.dart';
 import 'copy.dart';
+import 'look.dart';
 import 'mic.dart';
 
 void main() {
@@ -29,10 +30,7 @@ class Uttachathu extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Uttachathu',
     debugShowCheckedModeBanner: false,
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff315742)),
-      scaffoldBackgroundColor: Colors.transparent,
-    ),
+    theme: appTheme,
     home: Scanner(api: api, mic: mic),
   );
 }
@@ -111,7 +109,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   String? id;
   String? token;
   String? problem;
-  Record? explanation;
+  bool triedCode = false;
+  bool codeShown = false;
   bool busy = false;
   bool slow = false;
   bool opening = false;
@@ -152,7 +151,10 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   void followAnswers() {
     if (!mounted) return;
     final more = asking.exchanges.length > shown;
-    setState(() => shown = asking.exchanges.length);
+    setState(() {
+      shown = asking.exchanges.length;
+      if (asking.problem == 'expired') problem = 'expired';
+    });
     if (!more) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (newest.currentContext case final spot?) {
@@ -381,7 +383,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       if (mounted && generation == attempt) {
         if (e is ScanError && e.code == 'policy_changed') await connect();
         if (mounted && generation == attempt) {
-          setState(() => problem = 'unavailable');
+          setState(() => problem = failure(e));
         }
       }
     } finally {
@@ -418,7 +420,6 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     final attempt = ++generation;
     setState(() {
       busy = true;
-      explanation = null;
       problem = null;
     });
     try {
@@ -431,9 +432,9 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       if (!mounted || generation != attempt) return;
       setState(() => result = reply);
       if ((reply['pendingSections'] as List).isNotEmpty) await poll(attempt);
-    } catch (_) {
+    } catch (error) {
       if (mounted && generation == attempt) {
-        setState(() => problem = 'unavailable');
+        setState(() => problem = failure(error));
       }
     } finally {
       if (mounted && generation == attempt) setState(() => busy = false);
@@ -467,11 +468,19 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         modelRequest({'itemId': item['id']}),
       );
       if (mounted && generation == attempt && reply['available'] == true) {
-        setState(() => explanation = {...reply, 'name': itemName(item)});
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => ExplanationSheet(
+            locale: locale,
+            name: itemName(item),
+            explanation: reply,
+          ),
+        );
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted && generation == attempt) {
-        setState(() => problem = 'unavailable');
+        setState(() => problem = failure(error));
       }
     }
   }
@@ -515,11 +524,11 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           playing = key;
         });
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted && audioGeneration == attempt) {
         setState(() {
           loading = null;
-          problem = 'unavailable';
+          problem = failure(error);
         });
       }
     }
@@ -559,7 +568,6 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       busy = false;
       adding = false;
       printed = true;
-      explanation = null;
       problem = null;
     });
     asking.clear(everyone: true);
@@ -595,133 +603,73 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// Android's back gesture goes one step back, and leaves only from the start.
+  void back() {
+    if (crop != null && !busy) {
+      retake();
+    } else if (adding && !busy) {
+      stopAdding();
+    } else if (busy || result != null) {
+      unawaited(reset());
+    } else {
+      unawaited(close());
+    }
+  }
+
+  void retake() {
+    setState(() {
+      crop = null;
+      problem = null;
+    });
+    unawaited(openCamera());
+  }
+
+  void stopAdding() {
+    setState(() {
+      adding = false;
+      problem = null;
+    });
+    unawaited(releaseCamera());
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: false,
     onPopInvokedWithResult: (popped, _) {
-      if (!popped) unawaited(close());
+      if (!popped) back();
     },
-    child: Scaffold(
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 500),
-            child: Container(
-              margin: const EdgeInsets.all(14),
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(color: Colors.white),
-                gradient: const LinearGradient(
-                  colors: [Color(0xffe9f4db), Color(0xfff8fbf3)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x240d382e),
-                    blurRadius: 24,
-                    offset: Offset(0, 8),
-                  ),
-                ],
-              ),
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
               child: Column(
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.document_scanner_outlined),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              'Uttachathu',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 20,
-                              ),
-                            ),
-                          ),
+                  header(),
+                  if (config != null && problem != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: NoticeBox(
+                          kind: NoticeKind.problem,
+                          text: tr(problem == 'expired' ? 'expired' : 'error'),
+                          action: problem == 'expired' ? tr('new') : null,
+                          onAction: reset,
                         ),
                       ),
-                      PopupMenuButton<String>(
-                        enabled: !busy,
-                        initialValue: locale,
-                        tooltip: languages[locale],
-                        onSelected: (value) => unawaited(choose(value)),
-                        itemBuilder: (_) => [
-                          for (final entry in languages.entries)
-                            PopupMenuItem(
-                              value: entry.key,
-                              child: Text(entry.value),
-                            ),
-                        ],
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minHeight: 48,
-                            minWidth: 48,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.translate, size: 20),
-                              // The name does not fit beside the title in very large text.
-                              if (MediaQuery.textScalerOf(context).scale(10) <
-                                  14) ...[
-                                const SizedBox(width: 6),
-                                Text(languages[locale]!),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: close,
-                        tooltip: tr('close'),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ],
-                  ),
-                  if (fixture)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(tr('fixtureBadge')),
                     ),
-                  Flexible(
+                  Expanded(
                     child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (problem != null)
-                            Text(
-                              tr('error'),
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
-                              ),
-                            ),
-                          if (config == null) ...[
-                            if (problem == 'access_required')
-                              TextField(
-                                controller: access,
-                                obscureText: true,
-                                decoration: InputDecoration(
-                                  labelText: tr('access'),
-                                ),
-                              ),
-                            OutlinedButton(
-                              onPressed: () {
-                                api.accessKey = access.text.trim();
-                                unawaited(connect());
-                              },
-                              child: Text(tr('connect')),
-                            ),
-                          ],
-                          if (crop != null || busy && result == null)
+                          if (config == null && problem != null)
+                            connection()
+                          else if (crop != null || busy && result == null)
                             review()
                           else if (result != null && !adding)
                             results()
@@ -732,17 +680,32 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                     ),
                   ),
                   if (canAsk)
-                    AskBar(
-                      key: askBar,
-                      asking: asking,
-                      locale: locale,
-                      suggestions: ((result?['suggestions'] as List?) ?? [])
-                          .cast<String>(),
-                      canType: offers('questionLocales'),
-                      canSpeak: offers('voiceLocales'),
-                      questionNotice: config?['questionNotice'] as String?,
-                      voiceNotice: config?['voiceNotice'] as String?,
-                      onStart: () => unawaited(stop()),
+                    DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(24),
+                        ),
+                        boxShadow: [
+                          BoxShadow(color: Color(0x1f0d382e), blurRadius: 16),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                        child: AskBar(
+                          key: askBar,
+                          asking: asking,
+                          locale: locale,
+                          suggestions: ((result?['suggestions'] as List?) ?? [])
+                              .cast<String>(),
+                          packSize: packSize,
+                          canType: offers('questionLocales'),
+                          canSpeak: offers('voiceLocales'),
+                          questionNotice: config?['questionNotice'] as String?,
+                          voiceNotice: config?['voiceNotice'] as String?,
+                          onStart: () => unawaited(stop()),
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -753,100 +716,256 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     ),
   );
 
+  Widget header() {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: colors.primary,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.document_scanner_outlined,
+              color: Colors.white,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Uttachathu',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 20),
+                  ),
+                ),
+                if (fixture)
+                  Text(
+                    tr('fixtureBadge'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+              ],
+            ),
+          ),
+          PopupMenuButton<String>(
+            enabled: !busy,
+            initialValue: locale,
+            tooltip: languages[locale],
+            onSelected: (value) => unawaited(choose(value)),
+            itemBuilder: (_) => [
+              for (final entry in languages.entries)
+                PopupMenuItem(value: entry.key, child: Text(entry.value)),
+            ],
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.translate, size: 20, color: colors.primary),
+                  // The name does not fit beside the title in very large text.
+                  if (MediaQuery.textScalerOf(context).scale(10) < 14) ...[
+                    const SizedBox(width: 6),
+                    Text(languages[locale]!),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          IconButton(
+            onPressed: close,
+            tooltip: tr('close'),
+            icon: const Icon(Icons.close),
+          ),
+        ],
+      ),
+    );
+  }
+
   bool offers(String list) => ((config?[list] as List?) ?? []).contains(locale);
 
   bool get canAsk =>
       crop == null &&
       !adding &&
       !busy &&
+      problem != 'expired' &&
       ['ready', 'partial'].contains(result?['state']);
+
+  void submitCode() {
+    final code = access.text.trim();
+    if (problem == 'access_required' && code.isEmpty) return;
+    api.accessKey = code;
+    triedCode = code.isNotEmpty;
+    unawaited(connect());
+  }
+
+  /// Shown until the server accepts the app.
+  Widget connection() {
+    final needsCode = problem == 'access_required';
+    return Panel(
+      icon: needsCode ? Icons.lock_outline : Icons.wifi_off,
+      title: tr(needsCode ? 'access' : 'connect'),
+      children: [
+        if (!needsCode || triedCode)
+          NoticeBox(
+            kind: NoticeKind.problem,
+            text: tr(needsCode ? 'accessWrong' : 'offline'),
+          )
+        else
+          Text(tr('accessHelp')),
+        if (needsCode) ...[
+          const SizedBox(height: 12),
+          TextField(
+            controller: access,
+            obscureText: !codeShown,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.go,
+            onSubmitted: (_) => submitCode(),
+            decoration: InputDecoration(
+              labelText: tr('access'),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              suffixIcon: IconButton(
+                tooltip: tr(codeShown ? 'hideCode' : 'showCode'),
+                onPressed: () => setState(() => codeShown = !codeShown),
+                icon: Icon(
+                  codeShown
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        FilledButton(
+          onPressed: submitCode,
+          child: Text(tr(needsCode ? 'connect' : 'tryAgain')),
+        ),
+      ],
+    );
+  }
 
   Widget viewfinder() {
     final active = camera;
+    final theme = Theme.of(context);
+    final ready = active != null && active.value.isInitialized;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tr('capture'), style: Theme.of(context).textTheme.titleLarge),
-        Text(tr('guide')),
-        const SizedBox(height: 12),
-        if (active != null && active.value.isInitialized)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: AspectRatio(
-              aspectRatio: .9,
-              child: FittedBox(
-                fit: BoxFit.contain,
-                child: SizedBox(
-                  width: active.value.previewSize!.height,
-                  height: active.value.previewSize!.width,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      CameraPreview(active),
-                      const FractionallySizedBox(
-                        widthFactor: .9,
-                        heightFactor: .9,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border.fromBorderSide(
-                              BorderSide(color: Colors.white, width: 3),
-                            ),
-                            borderRadius: BorderRadius.all(Radius.circular(18)),
+        Text(
+          tr('capture'),
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(tr('guide'), style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 14),
+        if (cameraDenied && !ready)
+          Panel(
+            children: [
+              NoticeBox(
+                kind: NoticeKind.unclear,
+                icon: Icons.no_photography_outlined,
+                text: tr('cameraError'),
+              ),
+              FilledButton(onPressed: openCamera, child: Text(tr('tryAgain'))),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: taking ? null : pickPhoto,
+                icon: const Icon(Icons.photo_library_outlined),
+                label: Text(tr('gallery')),
+              ),
+            ],
+          )
+        else ...[
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * .52,
+            ),
+            child: Align(
+              heightFactor: 1,
+              child: AspectRatio(
+                aspectRatio: ready
+                    ? active.value.previewSize!.height /
+                          active.value.previewSize!.width
+                    : 3 / 4,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: ColoredBox(
+                    color: const Color(0xff1c2a21),
+                    child: ready
+                        ? Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              CameraPreview(active),
+                              const FractionallySizedBox(
+                                widthFactor: .9,
+                                heightFactor: .9,
+                                child: CropCorners(),
+                              ),
+                            ],
+                          )
+                        : const Icon(
+                            Icons.photo_camera_outlined,
+                            color: Colors.white54,
+                            size: 48,
                           ),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
             ),
-          )
-        else if (cameraDenied)
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(tr('cameraError')),
           ),
-        const SizedBox(height: 8),
-        if (active != null)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                tooltip: tr(torch ? 'torchOff' : 'torchOn'),
-                onPressed: taking ? null : toggleTorch,
-                icon: Icon(torch ? Icons.flash_on : Icons.flash_off),
-              ),
-              Flexible(
-                child: FilledButton.icon(
-                  onPressed: taking ? null : capture,
-                  icon: const Icon(Icons.camera_alt_outlined),
-                  label: Text(tr('captureAction')),
+          const SizedBox(height: 14),
+          if (ready)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                IconButton.filledTonal(
+                  tooltip: tr(torch ? 'torchOff' : 'torchOn'),
+                  iconSize: 26,
+                  padding: const EdgeInsets.all(14),
+                  isSelected: torch,
+                  onPressed: taking ? null : toggleTorch,
+                  icon: Icon(torch ? Icons.flash_on : Icons.flash_off),
                 ),
-              ),
-              IconButton(
-                tooltip: tr('gallery'),
-                onPressed: taking ? null : pickPhoto,
-                icon: const Icon(Icons.photo_library_outlined),
-              ),
-            ],
-          )
-        else if (cameraDenied) ...[
-          OutlinedButton(onPressed: openCamera, child: Text(tr('tryAgain'))),
-          OutlinedButton(
-            onPressed: taking ? null : pickPhoto,
-            child: Text(tr('gallery')),
-          ),
+                Flexible(
+                  child: ShutterButton(
+                    label: tr('captureAction'),
+                    onPressed: taking ? null : capture,
+                  ),
+                ),
+                IconButton.filledTonal(
+                  tooltip: tr('gallery'),
+                  iconSize: 26,
+                  padding: const EdgeInsets.all(14),
+                  onPressed: taking ? null : pickPhoto,
+                  icon: const Icon(Icons.photo_library_outlined),
+                ),
+              ],
+            ),
         ],
-        if (fixture && !adding)
+        if (fixture && !adding) ...[
+          const SizedBox(height: 12),
           OutlinedButton(onPressed: synthetic, child: Text(tr('fixture'))),
+        ],
         if (adding)
-          TextButton(
-            onPressed: () {
-              setState(() => adding = false);
-              unawaited(releaseCamera());
-            },
-            child: Text(tr('close')),
-          ),
+          TextButton(onPressed: stopAdding, child: Text(tr('cancel'))),
       ],
     );
   }
@@ -854,197 +973,152 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   Widget review() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (crop case final bytes?)
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: Image.memory(bytes, height: 235, fit: BoxFit.contain),
+      if (crop ?? photos.values.lastOrNull case final bytes?)
+        Container(
+          height: 260,
+          margin: const EdgeInsets.only(bottom: 14),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: const Color(0xffe6efe0),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Image.memory(bytes, fit: BoxFit.contain),
         ),
-      const SizedBox(height: 8),
-      if (busy) ...[
-        const LinearProgressIndicator(),
-        Text(tr(slow ? 'waiting' : 'reading')),
-      ] else ...[
-        if (config case final current?) Text(current['photoNotice'] as String),
-        Wrap(
-          spacing: 8,
+      if (busy)
+        Panel(
           children: [
-            FilledButton(
-              onPressed: config == null ? null : send,
-              child: Text(tr('send')),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                tr(slow ? 'waiting' : 'reading'),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
-            OutlinedButton(
-              onPressed: () {
-                setState(() => crop = null);
-                unawaited(openCamera());
-              },
-              child: Text(tr('retake')),
+            const SizedBox(height: 14),
+            LinearProgressIndicator(
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(3),
             ),
           ],
+        )
+      else ...[
+        if (config case final current?)
+          NoticeBox(
+            icon: Icons.privacy_tip_outlined,
+            text: current['photoNotice'] as String,
+          ),
+        FilledButton.icon(
+          onPressed: config == null ? null : send,
+          icon: const Icon(Icons.arrow_forward),
+          label: Text(tr('send')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: retake,
+          icon: const Icon(Icons.replay),
+          label: Text(tr('retake')),
         ),
       ],
     ],
   );
 
   Widget results() {
-    final sections = rows('localizedSections');
-    final nutrients = mainRows(rows('nutrients'));
-    final totals = rows('derived');
+    final all = rows('localizedSections');
+    // Allergens come first, because missing them matters most.
+    final sections = [
+      ...all.where((row) => row['kind'] == 'declaration'),
+      ...all.where((row) => row['kind'] != 'declaration'),
+    ];
+    final settled = rows('pendingSections').isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (busy) ...[
-          const LinearProgressIndicator(),
-          Text(
-            tr(result?['state'] == 'translating' ? 'translating' : 'reading'),
-          ),
-        ],
-        for (final section in sections) ...[
-          const SizedBox(height: 10),
-          Text(
-            tr(section['kind'] as String),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          Text(section['text'] as String),
-          if ((section['untranslated'] as List? ?? []).isNotEmpty)
-            Text(
-              tr('englishKept'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          if (section['kind'] == 'ingredients')
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final item in rows('ingredientItems'))
-                  if (item['explained'] == true &&
-                      item['factId'] == section['id'])
-                    ActionChip(
-                      label: Text(itemName(item)),
-                      onPressed: busy ? null : () => explain(item),
-                    ),
-              ],
-            ),
-          if (section['playback'] == true)
-            listenButton(section['id'] as String, {'sectionId': section['id']}),
-        ],
-        if (sections.every((row) => row['kind'] != 'declaration'))
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(tr('unknown')),
-          ),
-        if (explanation case final value?)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(value['name'] as String),
-            subtitle: Text(
-              [
-                value['text'],
-                if (value['draft'] == true) tr('draft'),
-                '${tr('sources')}: ${(value['references'] as List).map((r) => (r as Record)['title']).toSet().join(', ')}',
-              ].join('\n'),
-            ),
-          ),
-        const SizedBox(height: 12),
-        Text(tr('nutrition'), style: Theme.of(context).textTheme.titleLarge),
-        if (nutrients.isNotEmpty)
-          Wrap(
-            spacing: 8,
+        if (busy)
+          Panel(
             children: [
-              ChoiceChip(
-                label: Text(tr('printed')),
-                selected: printed,
-                onSelected: busy
-                    ? null
-                    : (_) {
-                        unawaited(stop());
-                        setState(() => printed = true);
-                      },
+              Text(
+                tr(
+                  result?['state'] == 'translating' ? 'translating' : 'reading',
+                ),
               ),
-              for (final pack in rows('packs'))
-                ChoiceChip(
-                  label: Text(
-                    [
-                      tr('whole'),
-                      '·',
-                      pack['quantity'],
-                      pack['unit'],
-                    ].join(' '),
+              const SizedBox(height: 10),
+              LinearProgressIndicator(
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ],
+          ),
+        packSummary(),
+        if (settled &&
+            rows('packs').isEmpty &&
+            (result?['conflicts'] as List? ?? []).isEmpty &&
+            rows('nutrients').any(isSugar))
+          NoticeBox(
+            icon: Icons.shopping_bag_outlined,
+            text: tr('packMissing'),
+            action: tr('add'),
+            onAction: busy ? null : addSide,
+          ),
+        if (settled && all.every((row) => row['kind'] != 'declaration'))
+          NoticeBox(kind: NoticeKind.unclear, text: tr('unknown')),
+        if (rows('issues').isNotEmpty)
+          NoticeBox(kind: NoticeKind.unclear, text: tr('partial')),
+        for (final section in sections) sectionPanel(section),
+        nutrition(),
+        for (final group in (result?['conflicts'] as List? ?? []))
+          Panel(
+            icon: Icons.compare_arrows,
+            title: tr('conflict'),
+            children: [
+              for (final fact in (group as List).cast<Record>())
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: OutlinedButton(
+                    onPressed: busy
+                        ? null
+                        : () => change({'evidenceId': fact['id']}),
+                    child: Text(fact['original'] as String),
                   ),
-                  selected:
-                      !printed &&
-                      totals.any(
-                        (line) =>
-                            line['quantity'] == pack['quantity'] &&
-                            line['quantityUnit'] == pack['unit'],
-                      ),
-                  onSelected: busy
-                      ? null
-                      : (_) async {
-                          await change({
-                            'quantity': pack['quantity'],
-                            'unit': pack['unit'],
-                          });
-                          if (mounted && problem == null) {
-                            setState(() => printed = false);
-                          }
-                        },
                 ),
             ],
           ),
-        for (final fact in nutrients)
-          nutrient(
-            fact,
-            printed
-                ? null
-                : totals.where((line) => line['id'] == fact['id']).firstOrNull,
-          ),
-        if (nutrients.isNotEmpty && offers('speechLocales'))
-          listenButton('nutrition', {
-            'sectionId': 'nutrition',
-            if (!printed && totals.isNotEmpty) ...{
-              'quantity': totals.first['quantity'],
-              'unit': totals.first['quantityUnit'],
-            },
-          }),
-        if (rows('issues').isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(tr('partial')),
-          ),
-        for (final group in (result?['conflicts'] as List? ?? [])) ...[
-          Text(tr('conflict')),
-          for (final fact in (group as List).cast<Record>())
-            OutlinedButton(
-              onPressed: busy ? null : () => change({'evidenceId': fact['id']}),
-              child: Text(fact['original'] as String),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Material(
+            color: Colors.white,
+            clipBehavior: Clip.antiAlias,
+            borderRadius: BorderRadius.circular(20),
+            child: ExpansionTile(
+              leading: const Icon(Icons.image_search),
+              title: Text(tr('original')),
+              shape: const Border(),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                for (final photo in photos.values)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Image.memory(photo, height: 180),
+                  ),
+                for (final record in rows('facts'))
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: SelectableText(record['original'] as String),
+                  ),
+              ],
             ),
-        ],
-        ExpansionTile(
-          title: Text(tr('original')),
-          tilePadding: EdgeInsets.zero,
-          children: [
-            for (final photo in photos.values) Image.memory(photo, height: 180),
-            for (final record in rows('facts'))
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SelectableText(record['original'] as String),
-              ),
-          ],
+          ),
         ),
-        Wrap(
-          spacing: 8,
-          children: [
-            FilledButton.tonal(
-              onPressed: busy
-                  ? null
-                  : () {
-                      unawaited(stop());
-                      setState(() => adding = true);
-                      unawaited(openCamera());
-                    },
-              child: Text(tr('add')),
-            ),
-            OutlinedButton(onPressed: reset, child: Text(tr('new'))),
-          ],
+        FilledButton.tonalIcon(
+          onPressed: busy ? null : addSide,
+          icon: const Icon(Icons.add_a_photo_outlined),
+          label: Text(tr('add')),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: reset,
+          icon: const Icon(Icons.document_scanner_outlined),
+          label: Text(tr('new')),
         ),
         for (final (index, exchange) in asking.exchanges.indexed)
           KeyedSubtree(
@@ -1063,54 +1137,266 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             ),
           ),
         if (asking.pending case final question?)
+          QuestionBubble(
+            question: question,
+            editLabel: tr('editQuestion'),
+            onEdit: () => askBar.currentState?.edit(question),
+          ),
+      ],
+    );
+  }
+
+  void addSide() {
+    unawaited(stop());
+    setState(() => adding = true);
+    unawaited(openCamera());
+  }
+
+  static bool isSugar(Record row) =>
+      const {'totalSugars', 'addedSugars'}.contains(row['nutrientId']);
+
+  /// Sugar in the whole pack. Added sugars are part of the total, so the two
+  /// are never summed.
+  Widget packSummary() {
+    final theme = Theme.of(context);
+    final sugars = rows('packTotals').where(isSugar).toList();
+    final total = sugars
+        .where((line) => line['nutrientId'] == 'totalSugars')
+        .firstOrNull;
+    final added = sugars
+        .where((line) => line['nutrientId'] == 'addedSugars')
+        .firstOrNull;
+    final main = total ?? added;
+    if (main == null) return const SizedBox.shrink();
+    final fact = rows(
+      'nutrients',
+    ).where((row) => row['id'] == main['id']).firstOrNull;
+    final size = '${main['quantity']} ${main['quantityUnit']}';
+    String amount(Record line) => '${line['displayAmount']} ${line['unit']}';
+    return Panel(
+      icon: Icons.shopping_bag_outlined,
+      title: '${tr('thisPack')} · $size',
+      children: [
+        MergeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tr(main['nutrientId'] as String),
+                style: theme.textTheme.bodyLarge,
+              ),
+              Text(
+                amount(main),
+                style: theme.textTheme.displaySmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (total != null && added != null)
           Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    question,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                IconButton(
-                  tooltip: tr('editQuestion'),
-                  onPressed: () => askBar.currentState?.edit(question),
-                  icon: const Icon(Icons.edit_outlined),
-                ),
-              ],
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${tr('ofWhichAdded')}: ${amount(added)}',
+              style: theme.textTheme.bodyLarge,
+            ),
+          ),
+        if (fact != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '${tr('calculated')}: ${fact['amount']} ${fact['unit']} × $size ÷ '
+              '${fact['basisQuantity']} ${fact['basisUnit']}',
+              style: theme.textTheme.bodySmall,
             ),
           ),
       ],
     );
   }
 
-  Widget nutrient(Record fact, Record? total) {
-    final serving = total == null && fact['basisKind'] == 'serve';
+  /// The pack size to show beside the sugar question, when there is only one.
+  String? get packSize {
+    final packs = rows('packs');
+    if (packs.length != 1) return null;
+    return '${packs.single['quantity']} ${packs.single['unit']}';
+  }
+
+  Widget sectionPanel(Record section) {
+    final theme = Theme.of(context);
+    final explained = [
+      if (section['kind'] == 'ingredients')
+        for (final item in rows('ingredientItems'))
+          if (item['explained'] == true && item['factId'] == section['id'])
+            item,
+    ];
+    return Panel(
+      icon: section['kind'] == 'declaration'
+          ? Icons.campaign_outlined
+          : Icons.format_list_bulleted,
+      title: tr(section['kind'] as String),
+      children: [
+        Text(
+          section['text'] as String,
+          style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+        ),
+        if ((section['untranslated'] as List? ?? []).isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(tr('englishKept'), style: theme.textTheme.bodySmall),
+          ),
+        if (explained.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(tr('tapIngredient'), style: theme.textTheme.bodySmall),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final item in explained)
+                ActionChip(
+                  avatar: const Icon(Icons.info_outline, size: 18),
+                  label: Text(itemName(item)),
+                  onPressed: busy ? null : () => explain(item),
+                ),
+            ],
+          ),
+        ],
+        if (section['playback'] == true) ...[
+          const SizedBox(height: 10),
+          listenButton(section['id'] as String, {'sectionId': section['id']}),
+        ],
+      ],
+    );
+  }
+
+  Widget nutrition() {
+    final nutrients = mainRows(rows('nutrients'));
+    if (nutrients.isEmpty) return const SizedBox.shrink();
+    final totals = rows('derived');
+    final lines = [
+      for (final fact in nutrients)
+        (
+          fact: fact,
+          total: printed
+              ? null
+              : totals.where((line) => line['id'] == fact['id']).firstOrNull,
+        ),
+    ];
+    final amounts = {for (final line in lines) basis(line.fact, line.total)};
+    // The amount is printed once when every row shares it.
+    final shared = amounts.length == 1 ? amounts.single : null;
+    return Panel(
+      icon: Icons.table_chart_outlined,
+      title: tr('nutrition'),
+      children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            ChoiceChip(
+              label: Text(tr('printed')),
+              selected: printed,
+              onSelected: busy
+                  ? null
+                  : (_) {
+                      unawaited(stop());
+                      setState(() => printed = true);
+                    },
+            ),
+            for (final pack in rows('packs'))
+              ChoiceChip(
+                label: Text(
+                  [tr('whole'), '·', pack['quantity'], pack['unit']].join(' '),
+                ),
+                selected:
+                    !printed &&
+                    totals.any(
+                      (line) =>
+                          line['quantity'] == pack['quantity'] &&
+                          line['quantityUnit'] == pack['unit'],
+                    ),
+                onSelected: busy
+                    ? null
+                    : (_) async {
+                        await change({
+                          'quantity': pack['quantity'],
+                          'unit': pack['unit'],
+                        });
+                        if (mounted && problem == null) {
+                          setState(() => printed = false);
+                        }
+                      },
+              ),
+          ],
+        ),
+        if (shared != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Text(shared, style: Theme.of(context).textTheme.bodySmall),
+          ),
+        for (final (index, line) in lines.indexed) ...[
+          if (index > 0) const Divider(height: 1),
+          nutrient(line.fact, line.total, showBasis: shared == null),
+        ],
+        if (offers('speechLocales')) ...[
+          const SizedBox(height: 10),
+          listenButton('nutrition', {
+            'sectionId': 'nutrition',
+            if (!printed && totals.isNotEmpty) ...{
+              'quantity': totals.first['quantity'],
+              'unit': totals.first['quantityUnit'],
+            },
+          }),
+        ],
+      ],
+    );
+  }
+
+  /// What an amount refers to, such as "As printed · 100 ml".
+  String basis(Record fact, Record? total) => [
+    tr(total == null ? 'printed' : 'calculated'),
+    '·',
+    if (total == null && fact['basisKind'] == 'serve') tr('serving'),
+    ?(total?['quantity'] ?? fact['basisQuantity']),
+    ?(total?['quantityUnit'] ?? fact['basisUnit']),
+  ].join(' ');
+
+  Widget nutrient(Record fact, Record? total, {required bool showBasis}) {
+    final theme = Theme.of(context);
     final mark = switch (fact['comparison']) {
       'lessThan' => '<',
       'atMost' => '≤',
       _ => '',
     };
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      title: Text(tr(fact['nutrientId'] as String)),
-      subtitle: Text(
-        [
-          tr(total == null ? 'printed' : 'calculated'),
-          '·',
-          if (serving) tr('serving'),
-          ?(total?['quantity'] ?? fact['basisQuantity']),
-          ?(total?['quantityUnit'] ?? fact['basisUnit']),
-        ].join(' '),
-      ),
-      trailing: Text(
-        [
-          total?['displayAmount'] ?? '$mark${fact['amount']}',
-          fact['unit'],
-        ].join(' '),
-        style: Theme.of(context).textTheme.titleMedium,
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 11),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr(fact['nutrientId'] as String),
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  if (showBasis)
+                    Text(basis(fact, total), style: theme.textTheme.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              [
+                total?['displayAmount'] ?? '$mark${fact['amount']}',
+                fact['unit'],
+              ].join(' '),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

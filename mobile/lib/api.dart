@@ -17,6 +17,14 @@ class ScanError implements Exception {
   final String code;
 }
 
+/// The server forgets a scan after a few minutes. The first code is sent just
+/// after that, and the second once the scan is completely gone.
+String failure(Object error) =>
+    error is ScanError &&
+        const {'expired', 'scan_access_required'}.contains(error.code)
+    ? 'expired'
+    : 'unavailable';
+
 class ScanApi {
   ScanApi({http.Client? client}) : _client = client ?? http.Client();
 

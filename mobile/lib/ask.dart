@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'copy.dart';
+import 'look.dart';
 import 'mic.dart';
 import 'profiles.dart';
 
@@ -122,10 +123,12 @@ class Asking extends ChangeNotifier {
       if (attempt != _attempt) return;
       _show(() {
         phase = AskPhase.idle;
-        problem = error is ScanError && error.code == 'question_limit'
+        problem = failure(error) == 'expired'
+            ? 'expired'
+            : error is ScanError && error.code == 'question_limit'
             ? 'askLimit'
             : 'askFailed';
-        _again = problem == 'askLimit' ? null : () => _send(shown, input);
+        _again = problem == 'askFailed' ? () => _send(shown, input) : null;
       });
     }
   }
@@ -234,6 +237,7 @@ class AskBar extends StatefulWidget {
     required this.asking,
     required this.locale,
     required this.suggestions,
+    this.packSize,
     required this.canType,
     required this.canSpeak,
     required this.questionNotice,
@@ -243,6 +247,9 @@ class AskBar extends StatefulWidget {
   final Asking asking;
   final String locale;
   final List<String> suggestions;
+
+  /// Shown beside the sugar question, such as "200 g".
+  final String? packSize;
   final bool canType;
   final bool canSpeak;
   final String? questionNotice;
@@ -259,6 +266,11 @@ class AskBarState extends State<AskBar> {
   final text = TextEditingController();
   final focus = FocusNode();
   Offset? pressed;
+
+  String suggestion(String key) => [
+    tr('s_$key'),
+    if (key == 'sugar_pack' && widget.packSize != null) '(${widget.packSize})',
+  ].join(' ');
 
   Asking get asking => widget.asking;
   String tr(String key) => wording(widget.locale, key);
@@ -351,7 +363,6 @@ class AskBarState extends State<AskBar> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Divider(height: 17),
           status(theme),
           if (!asking.busy)
             SingleChildScrollView(
@@ -370,10 +381,10 @@ class AskBarState extends State<AskBar> {
                   for (final key in widget.suggestions.take(3)) ...[
                     const SizedBox(width: 8),
                     ActionChip(
-                      label: Text(tr('s_$key')),
+                      label: Text(suggestion(key)),
                       onPressed: () {
                         widget.onStart();
-                        unawaited(asking.suggest(key, tr('s_$key')));
+                        unawaited(asking.suggest(key, suggestion(key)));
                       },
                     ),
                   ],
@@ -407,9 +418,10 @@ class AskBarState extends State<AskBar> {
                             hintText: tr('askHint'),
                             counterText: '',
                             filled: true,
-                            fillColor: Colors.white,
+                            fillColor: paper,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(26),
+                              borderSide: BorderSide.none,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 18,
@@ -497,7 +509,7 @@ class AskBarState extends State<AskBar> {
     constraints: const BoxConstraints(minHeight: 48),
     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: paper,
       borderRadius: BorderRadius.circular(26),
     ),
     child: Column(
@@ -571,7 +583,6 @@ class AskBarState extends State<AskBar> {
   }
 }
 
-/// One question and its answer.
 /// Starts or stops reading aloud, with a spinner while the audio loads.
 class ListenButton extends StatelessWidget {
   const ListenButton({
@@ -589,7 +600,7 @@ class ListenButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
-    child: TextButton.icon(
+    child: FilledButton.tonalIcon(
       onPressed: loading ? null : onPressed,
       icon: loading
           ? const SizedBox.square(
@@ -602,6 +613,103 @@ class ListenButton extends StatelessWidget {
   );
 }
 
+/// The shopper's own words, on the right as in a chat.
+class QuestionBubble extends StatelessWidget {
+  const QuestionBubble({
+    super.key,
+    required this.question,
+    required this.editLabel,
+    this.onEdit,
+  });
+  final String question;
+  final String editLabel;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 20, start: 32),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (onEdit != null)
+            IconButton(
+              tooltip: editLabel,
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: colors.primary,
+                borderRadius: const BorderRadiusDirectional.only(
+                  topStart: Radius.circular(20),
+                  topEnd: Radius.circular(20),
+                  bottomStart: Radius.circular(20),
+                  bottomEnd: Radius.circular(4),
+                ),
+              ),
+              child: Text(
+                question,
+                style: TextStyle(color: colors.onPrimary, fontSize: 16),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What an ingredient is, opened from its chip.
+class ExplanationSheet extends StatelessWidget {
+  const ExplanationSheet({
+    super.key,
+    required this.locale,
+    required this.name,
+    required this.explanation,
+  });
+  final String locale;
+  final String name;
+  final Record explanation;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final sources = (explanation['references'] as List)
+        .map((source) => (source as Record)['title'])
+        .toSet()
+        .join(', ');
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(name, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 10),
+            Text(
+              explanation['text'] as String,
+              style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+            ),
+            const SizedBox(height: 12),
+            if (explanation['draft'] == true)
+              Text(wording(locale, 'draft'), style: theme.textTheme.bodySmall),
+            Text(
+              '${wording(locale, 'sources')}: $sources',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One question and its answer.
 class AnswerCard extends StatelessWidget {
   const AnswerCard({
     super.key,
@@ -664,56 +772,44 @@ class AnswerCard extends StatelessWidget {
     return Semantics(
       container: true,
       liveRegion: newest,
-      child: Container(
-        margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    exchange.question,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                if (newest)
-                  IconButton(
-                    tooltip: tr('editQuestion'),
-                    onPressed: onEdit,
-                    icon: const Icon(Icons.edit_outlined),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          QuestionBubble(
+            question: exchange.question,
+            editLabel: tr('editQuestion'),
+            onEdit: newest ? onEdit : null,
+          ),
+          const SizedBox(height: 10),
+          Panel(
+            children: [
+              Text(
+                '${tr('understood')}: ${understood()}',
+                style: theme.textTheme.bodySmall,
+              ),
+              for (final (index, sentence) in sentences.indexed)
+                line(theme, sentence, index == 0),
+              if (references.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(tr('sources'), style: theme.textTheme.labelLarge),
+                for (final source in references)
+                  Text(
+                    source['title'] as String,
+                    style: theme.textTheme.bodySmall,
                   ),
               ],
-            ),
-            Text(
-              '${tr('understood')}: ${understood()}',
-              style: theme.textTheme.bodySmall,
-            ),
-            for (final (index, sentence) in sentences.indexed)
-              line(theme, sentence, index == 0),
-            if (references.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(tr('sources'), style: theme.textTheme.labelLarge),
-              for (final source in references)
-                Text(
-                  source['title'] as String,
-                  style: theme.textTheme.bodySmall,
+              if (exchange.answer['playback'] == true) ...[
+                const SizedBox(height: 12),
+                ListenButton(
+                  locale: locale,
+                  loading: loading,
+                  playing: playing,
+                  onPressed: onListen,
                 ),
+              ],
             ],
-            if (exchange.answer['playback'] == true)
-              ListenButton(
-                locale: locale,
-                loading: loading,
-                playing: playing,
-                onPressed: onListen,
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -741,10 +837,18 @@ class AnswerCard extends StatelessWidget {
                       : theme.textTheme.bodyLarge,
                 ),
                 if (origin != null)
-                  Text(
-                    origin,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.primary,
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(origin, style: theme.textTheme.bodySmall),
+                  ),
+                if (facts.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      tr('showProof'),
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                   ),
                 if (sentence['draft'] == true)
@@ -753,11 +857,7 @@ class AnswerCard extends StatelessWidget {
             ),
           ),
           if (facts.isNotEmpty)
-            Icon(
-              Icons.chevron_right,
-              semanticLabel: tr('showProof'),
-              color: theme.colorScheme.primary,
-            ),
+            Icon(Icons.chevron_right, color: theme.colorScheme.primary),
         ],
       ),
     );
@@ -787,7 +887,7 @@ class ProofSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
     child: SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

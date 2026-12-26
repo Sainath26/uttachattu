@@ -173,7 +173,7 @@ class _PeopleSheetState extends State<PeopleSheet> {
     child: Padding(
       padding: EdgeInsets.fromLTRB(
         20,
-        20,
+        0,
         20,
         12 + MediaQuery.viewInsetsOf(context).bottom,
       ),
@@ -195,6 +195,7 @@ class _PeopleSheetState extends State<PeopleSheet> {
       const SizedBox(height: 8),
       ListTile(
         contentPadding: EdgeInsets.zero,
+        leading: const CircleAvatar(child: Icon(Icons.groups_outlined)),
         title: Text(tr('nobody')),
         selected: widget.selected == null,
         trailing: widget.selected == null ? const Icon(Icons.check) : null,
@@ -203,6 +204,13 @@ class _PeopleSheetState extends State<PeopleSheet> {
       for (final person in people!)
         ListTile(
           contentPadding: EdgeInsets.zero,
+          leading: CircleAvatar(
+            child: Icon(
+              widget.selected?.id == person.id
+                  ? Icons.check
+                  : Icons.person_outline,
+            ),
+          ),
           title: Text(person.name),
           subtitle: Text(
             [...person.conditions, ...person.allergens].map(tr).join(' · '),
