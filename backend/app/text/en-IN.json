@@ -1,5 +1,10 @@
 {
  "review": "approved",
+ "headings": {
+  "ingredients": "Ingredients",
+  "declaration": "Allergen statement",
+  "nutrition": "Nutrition"
+ },
  "templates": {
   "amount": "{nutrient} in {portion}: {value}.",
   "teaspoons": "That is about {n} level teaspoons.",

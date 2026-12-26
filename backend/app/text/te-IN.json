@@ -1,5 +1,10 @@
 {
  "review": "draft",
+ "headings": {
+  "ingredients": "పదార్థాలు",
+  "declaration": "అలెర్జీ సమాచారం",
+  "nutrition": "పోషక విలువలు"
+ },
  "templates": {
   "amount": "{portion}: {nutrient} {value}.",
   "teaspoons": "అంటే సుమారు {n} టీస్పూన్లు.",

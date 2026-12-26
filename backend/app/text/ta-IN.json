@@ -1,5 +1,10 @@
 {
  "review": "draft",
+ "headings": {
+  "ingredients": "உட்பொருட்கள்",
+  "declaration": "ஒவ்வாமைத் தகவல்",
+  "nutrition": "ஊட்டச்சத்து"
+ },
  "templates": {
   "amount": "{portion}: {nutrient} {value}.",
   "teaspoons": "அதாவது சுமார் {n} தேக்கரண்டி.",

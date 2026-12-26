@@ -8,6 +8,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
+from app import answers
 from app.domain import Block, Label
 from app.main import MAX_QUESTIONS, new_app
 from app.providers import FixturePlanner, Planning, ProviderError, Saaras, configure
@@ -264,9 +265,21 @@ def test_nutrition_is_read_for_the_amount_on_screen(start):
     scan = start(speaker=speaker)
     assert scan.post("speech", sectionId="nutrition", quantity="125", unit="ml").status_code == 200
     assert scan.post("speech", sectionId="nutrition").status_code == 200
-    assert speaker.said[0].startswith("Energy in 125 millilitres: about 79 calories. Total sugars in 125 millilitres: about 19 grams.")
+    assert speaker.said[0].startswith("Nutrition. Energy in 125 millilitres: about 79 calories. Total sugars in 125 millilitres: about 19 grams.")
     assert "Total sugars in 100 millilitres: about 15 grams." in speaker.said[1]
     assert scan.post("speech", sectionId="nutrition", quantity="-1", unit="ml").status_code == 422
+
+
+@pytest.mark.parametrize("locale", answers.LOCALES)
+def test_sections_are_read_aloud_with_their_heading(start, locale):
+    speaker = Speaker()
+    label = Label(("Ingredients: Water, Sugar", "MAY CONTAIN NUTS"))
+    scan = start(locale, reader=Reader(label), speaker=speaker)
+    assert {s["kind"] for s in scan.data["localizedSections"]} == {"ingredients", "declaration"}
+    for section in scan.data["localizedSections"]:
+        assert scan.post("speech", sectionId=section["id"]).status_code == 200
+        assert speaker.said[-1] == f"{answers.TEXT[locale]['headings'][section['kind']]}. {section['text']}"
+    assert scan.post("speech", sectionId="nutrition").status_code == 422
 
 
 def test_pack_totals_come_without_asking(start):

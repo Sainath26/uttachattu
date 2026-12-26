@@ -19,7 +19,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field
 import httpx
 
-from .answers import CARRIED, LOCALES, SUGGESTIONS, build, check_plan, nutrition_text, spoken_amount, suggestions
+from .answers import CARRIED, LOCALES, SUGGESTIONS, TEXT, build, check_plan, nutrition_text, spoken_amount, suggestions
 from .domain import ALLERGENS, calculate, distinct_facts, ingredient_items, read_facts, split_items
 from .providers import ProviderError, configure, local_settings
 from .reference import References
@@ -656,15 +656,18 @@ def new_app(routes=None):
         return await once(scan, requestId, ("transcription", locale, sha256(data).hexdigest()), work)
 
     def spoken_text(scan, body):
-        """Only text this scan already shows can be read aloud."""
+        """Only text this scan already shows can be read aloud. A section starts with its heading, so a listener knows the topic."""
         if body.answerId:
             return next((a["text"] for a in scan.answers if a["id"] == body.answerId), None)
         if body.sectionId == "nutrition":
             portion = None
             if body.quantity and body.unit:
                 portion = {"kind": "amount", "quantity": positive(body.quantity), "unit": body.unit}
-            return nutrition_text(scan.view(), references, scan.locale, portion)
-        return next((p["text"] for p in scan.sections if p["id"] == body.sectionId and p["locale"] == body.locale), None)
+            kind, text = "nutrition", nutrition_text(scan.view(), references, scan.locale, portion)
+        else:
+            kind, text = next(((p["kind"], p["text"]) for p in scan.sections
+                               if p["id"] == body.sectionId and p["locale"] == body.locale), (None, None))
+        return f"{TEXT[scan.locale]['headings'][kind]}. {text}" if text else None
 
     @app.post("/v1/scans/{scan_id}/speech")
     async def speak(scan_id: str, body: SectionRequest, authorization: str | None = Header(default=None)):

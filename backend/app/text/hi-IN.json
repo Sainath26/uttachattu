@@ -1,5 +1,10 @@
 {
  "review": "draft",
+ "headings": {
+  "ingredients": "सामग्री",
+  "declaration": "एलर्जी की जानकारी",
+  "nutrition": "पोषण"
+ },
  "templates": {
   "amount": "{portion} में {nutrient}: {value}।",
   "teaspoons": "यानी लगभग {n} छोटे चम्मच।",
