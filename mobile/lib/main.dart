@@ -657,78 +657,95 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Column(
-                children: [
-                  header(),
-                  if (config != null && problem != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Semantics(
-                        liveRegion: true,
-                        child: NoticeBox(
-                          kind: NoticeKind.problem,
-                          text: tr(problem == 'expired' ? 'expired' : 'error'),
-                          action: problem == 'expired' ? tr('new') : null,
-                          onAction: reset,
+        body: Column(
+          children: [
+            ColoredBox(
+              color: mango,
+              child: SafeArea(bottom: false, child: centred(header())),
+            ),
+            const PacketEdge(),
+            Expanded(
+              child: SafeArea(
+                top: false,
+                child: centred(
+                  Column(
+                    children: [
+                      const SizedBox(height: 12),
+                      if (config != null && problem != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: NoticeBox(
+                              kind: NoticeKind.problem,
+                              text: tr(
+                                problem == 'expired' ? 'expired' : 'error',
+                              ),
+                              action: problem == 'expired' ? tr('new') : null,
+                              onAction: reset,
+                            ),
+                          ),
+                        ),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (config == null && problem != null)
+                                connection()
+                              else if (crop != null || busy && result == null)
+                                review()
+                              else if (result != null && !adding)
+                                results()
+                              else
+                                viewfinder(),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (config == null && problem != null)
-                            connection()
-                          else if (crop != null || busy && result == null)
-                            review()
-                          else if (result != null && !adding)
-                            results()
-                          else
-                            viewfinder(),
-                        ],
-                      ),
-                    ),
+                      if (canAsk)
+                        DecoratedBox(
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            border: Border(top: BorderSide(color: line)),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                            child: AskBar(
+                              key: askBar,
+                              asking: asking,
+                              locale: locale,
+                              suggestions:
+                                  ((result?['suggestions'] as List?) ?? [])
+                                      .cast<String>(),
+                              packSize: packSize,
+                              canType: offers('questionLocales'),
+                              canSpeak: offers('voiceLocales'),
+                              questionNotice:
+                                  config?['questionNotice'] as String?,
+                              voiceNotice: config?['voiceNotice'] as String?,
+                              onStart: () => unawaited(stop()),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
-                  if (canAsk)
-                    DecoratedBox(
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(24),
-                        ),
-                        boxShadow: [
-                          BoxShadow(color: Color(0x1f0d382e), blurRadius: 16),
-                        ],
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                        child: AskBar(
-                          key: askBar,
-                          asking: asking,
-                          locale: locale,
-                          suggestions: ((result?['suggestions'] as List?) ?? [])
-                              .cast<String>(),
-                          packSize: packSize,
-                          canType: offers('questionLocales'),
-                          canSpeak: offers('voiceLocales'),
-                          questionNotice: config?['questionNotice'] as String?,
-                          voiceNotice: config?['voiceNotice'] as String?,
-                          onStart: () => unawaited(stop()),
-                        ),
-                      ),
-                    ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
+    ),
+  );
+
+  /// Keeps the page readable on a tablet.
+  Widget centred(Widget child) => Center(
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: child,
     ),
   );
 
@@ -773,13 +790,20 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     'Uttachathu',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 20),
+                    style: TextStyle(
+                      color: ink,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 23,
+                      height: 1.2,
+                    ),
                   ),
                 ),
                 if (fixture)
                   Text(
                     tr('fixtureBadge'),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: ink),
                   ),
               ],
             ),
@@ -797,18 +821,24 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
               constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                border: Border.all(color: ink, width: 1.5),
                 borderRadius: BorderRadius.circular(24),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.translate, size: 20, color: colors.primary),
+                  const Icon(Icons.translate, size: 20, color: ink),
                   // The name does not fit beside the title in very large text.
                   if (MediaQuery.textScalerOf(context).scale(10) < 14) ...[
                     const SizedBox(width: 6),
-                    Text(languages[locale]!),
+                    Text(
+                      languages[locale]!,
+                      style: const TextStyle(
+                        color: ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -817,6 +847,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           IconButton(
             onPressed: close,
             tooltip: tr('close'),
+            color: ink,
             icon: const Icon(Icons.close),
           ),
         ],
@@ -901,12 +932,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(
-                tr('capture'),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              child: Text(tr('capture'), style: theme.textTheme.headlineSmall),
             ),
             IconButton(
               onPressed: showGuide,
@@ -916,7 +942,10 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           ],
         ),
         const SizedBox(height: 4),
-        Text(tr('guide'), style: theme.textTheme.bodyMedium),
+        Text(
+          tr('guide'),
+          style: theme.textTheme.bodyLarge?.copyWith(color: soft),
+        ),
         const SizedBox(height: 14),
         if (cameraDenied && !ready)
           Panel(
@@ -950,7 +979,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(24),
                   child: ColoredBox(
-                    color: const Color(0xff1c2a21),
+                    color: const Color(0xff0e1311),
                     child: ready
                         ? Stack(
                             fit: StackFit.expand,
@@ -1021,7 +1050,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           margin: const EdgeInsets.only(bottom: 14),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: const Color(0xffe6efe0),
+            color: const Color(0xffe3eddf),
             borderRadius: BorderRadius.circular(24),
           ),
           child: Image.memory(bytes, fit: BoxFit.contain),
@@ -1154,9 +1183,9 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Material(
-            color: Colors.white,
+            color: const Color(0xffe3eddf),
             clipBehavior: Clip.antiAlias,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(14),
             child: ExpansionTile(
               leading: const Icon(Icons.image_search),
               title: Text(tr('original')),
@@ -1178,7 +1207,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           ),
         ),
         if (canAdd)
-          FilledButton.tonalIcon(
+          FilledButton.icon(
             onPressed: busy ? null : addSide,
             icon: const Icon(Icons.add_a_photo_outlined),
             label: Text(tr('add')),
@@ -1254,8 +1283,6 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     final guessed = rows('packs').any((pack) => pack['inferred'] == true);
     String amount(Record line) => '${line['displayAmount']} ${line['unit']}';
     return Panel(
-      icon: Icons.shopping_bag_outlined,
-      title: '${tr('thisPack')} · $size',
       children: [
         if (guessed)
           NoticeBox(kind: NoticeKind.unclear, text: tr('packGuessed')),
@@ -1265,13 +1292,39 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             children: [
               Text(
                 tr(main['nutrientId'] as String),
-                style: theme.textTheme.bodyLarge,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: soft,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              Text(
-                amount(main),
-                style: theme.textTheme.displaySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.primary,
+              SizedBox(
+                width: double.infinity,
+                // The pack size moves to its own line in very large text.
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.end,
+                  spacing: 16,
+                  children: [
+                    Text(
+                      amount(main),
+                      style: theme.textTheme.displayLarge?.copyWith(
+                        fontSize: 60,
+                        fontWeight: FontWeight.w600,
+                        height: 1.1,
+                        letterSpacing: -1.8,
+                        color: ink,
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        '${tr('thisPack')} · $size',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: soft,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1314,6 +1367,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             item,
     ];
     return Panel(
+      highlight: section['kind'] == 'declaration',
       icon: switch (section['kind']) {
         'declaration' => Icons.campaign_outlined,
         'details' => Icons.inventory_2_outlined,

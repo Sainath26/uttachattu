@@ -1,32 +1,100 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Shared look of the app. Colours never rate a food: green is only the brand,
-/// and amber only marks something the label left unclear.
-const paper = Color(0xfff5f8f0);
-const _line = Color(0xffdfe7da);
+/// Shared look of the app, matching the product page in `docs/index.html`.
+/// Colours never rate a food: green and mango are only the brand, and pale
+/// amber only draws attention to allergens and to what the label left unclear.
+const paper = Color(0xfff3f8ef);
+const ink = Color(0xff15211c);
+const soft = Color(0xff55635c);
+const line = Color(0xffcbd8ce);
+const mango = Color(0xffffb81f);
+const leaf = Color(0xff123c2f);
+const amber = Color(0xffffe7b5);
+const amberInk = Color(0xff68480a);
 
 final appTheme = () {
-  final colors = ColorScheme.fromSeed(
-    seedColor: const Color(0xff1f6b45),
-    primary: const Color(0xff1f6b45),
+  final colors = ColorScheme.fromSeed(seedColor: leaf).copyWith(
+    primary: leaf,
+    onPrimary: Colors.white,
+    secondaryContainer: const Color(0xffdfeadd),
+    onSecondaryContainer: leaf,
+    surface: paper,
+    onSurface: ink,
+    onSurfaceVariant: soft,
+    outline: soft,
+    outlineVariant: line,
   );
   const large = Size(48, 52);
-  final rounded = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(16),
+  const label = TextStyle(
+    fontFamily: 'Anek Latin',
+    fontFamilyFallback: _scripts,
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
   );
-  return ThemeData(
+  const padding = EdgeInsets.symmetric(horizontal: 22, vertical: 10);
+  final base = ThemeData(
     colorScheme: colors,
+    fontFamily: 'Anek Latin',
+    fontFamilyFallback: _scripts,
+  );
+  final text = base.textTheme;
+  return base.copyWith(
     scaffoldBackgroundColor: paper,
+    textTheme: text.copyWith(
+      headlineSmall: text.headlineSmall?.copyWith(
+        fontSize: 27,
+        fontWeight: FontWeight.w600,
+        height: 1.2,
+        color: ink,
+      ),
+      titleLarge: text.titleLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+        height: 1.35,
+      ),
+      bodyLarge: text.bodyLarge?.copyWith(fontSize: 17, height: 1.45),
+      bodyMedium: text.bodyMedium?.copyWith(fontSize: 15, height: 1.45),
+      bodySmall: text.bodySmall?.copyWith(
+        fontSize: 14,
+        height: 1.4,
+        color: soft,
+      ),
+    ),
+    dividerTheme: const DividerThemeData(color: line),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: leaf,
+      linearTrackColor: line,
+    ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: large, shape: rounded),
+      style: FilledButton.styleFrom(
+        minimumSize: large,
+        padding: padding,
+        shape: const StadiumBorder(),
+        textStyle: label,
+      ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(minimumSize: large, shape: rounded),
+      style: OutlinedButton.styleFrom(
+        minimumSize: large,
+        padding: padding,
+        shape: const StadiumBorder(),
+        side: const BorderSide(color: leaf, width: 1.5),
+        textStyle: label,
+      ),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: Colors.white,
-      side: const BorderSide(color: _line),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      backgroundColor: Colors.transparent,
+      selectedColor: leaf,
+      checkmarkColor: Colors.white,
+      labelStyle: label.copyWith(
+        fontSize: 15,
+        color: WidgetStateColor.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? Colors.white : ink,
+        ),
+      ),
+      side: const BorderSide(color: ink, width: 1.2),
+      shape: const StadiumBorder(),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: paper,
@@ -35,56 +103,106 @@ final appTheme = () {
   );
 }();
 
-/// A white card, with an optional icon and heading.
+const _scripts = [
+  'Anek Tamil',
+  'Anek Telugu',
+  'Anek Devanagari',
+  'Anek Kannada',
+];
+
+/// The crimped seal of a packet, along the edge of the mango header.
+class PacketEdge extends StatelessWidget {
+  const PacketEdge({super.key});
+
+  @override
+  Widget build(BuildContext context) => const CustomPaint(
+    painter: _Crimp(),
+    child: SizedBox(height: 14, width: double.infinity),
+  );
+}
+
+class _Crimp extends CustomPainter {
+  const _Crimp();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const dark = Color(0xffd99200), light = Color(0xffffcb57);
+    canvas.drawRect(Offset.zero & size, Paint()..color = mango);
+    for (var x = 0.0; x < size.width; x += 9) {
+      canvas
+        ..drawRect(Rect.fromLTWH(x, 0, 2, size.height), Paint()..color = dark)
+        ..drawRect(
+          Rect.fromLTWH(x + 2, 0, 3, size.height),
+          Paint()..color = light,
+        );
+    }
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height - 1, size.width, 1),
+      Paint()..color = dark,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Crimp old) => false;
+}
+
+/// One part of the page, closed by a thin line. With [highlight] it is a pale
+/// amber box instead, as for allergens.
 class Panel extends StatelessWidget {
-  const Panel({super.key, this.icon, this.title, required this.children});
+  const Panel({
+    super.key,
+    this.icon,
+    this.title,
+    this.highlight = false,
+    required this.children,
+  });
   final IconData? icon;
   final String? title;
+  final bool highlight;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.white,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: _line),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (title case final heading?) ...[
-                Row(
-                  children: [
-                    if (icon != null) ...[
-                      Icon(icon, color: theme.colorScheme.primary),
-                      const SizedBox(width: 10),
-                    ],
-                    Expanded(
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          heading,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+    final quiet = highlight ? amberInk : soft;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: highlight
+          ? const EdgeInsets.fromLTRB(16, 12, 16, 14)
+          : const EdgeInsets.only(top: 2, bottom: 16),
+      decoration: highlight
+          ? BoxDecoration(color: amber, borderRadius: BorderRadius.circular(14))
+          : const BoxDecoration(
+              border: Border(bottom: BorderSide(color: line)),
+            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title case final heading?) ...[
+            Row(
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, color: quiet, size: 20),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      heading,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: quiet,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 10),
               ],
-              ...children,
-            ],
-          ),
-        ),
+            ),
+            const SizedBox(height: 6),
+          ],
+          ...children,
+        ],
       ),
     );
   }
@@ -112,14 +230,10 @@ class NoticeBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final (back, front, symbol) = switch (kind) {
-      NoticeKind.info => (
-        const Color(0xffe6efe0),
-        const Color(0xff2b3a2f),
-        Icons.info_outline,
-      ),
+      NoticeKind.info => (const Color(0xffe3eddf), ink, Icons.info_outline),
       NoticeKind.unclear => (
-        const Color(0xfffff1d0),
-        const Color(0xff553d00),
+        amber,
+        const Color(0xff4d3500),
         Icons.help_outline,
       ),
       NoticeKind.problem => (
@@ -129,11 +243,11 @@ class NoticeBox extends StatelessWidget {
       ),
     };
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: back,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

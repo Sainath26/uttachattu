@@ -600,7 +600,7 @@ class ListenButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
-    child: FilledButton.tonalIcon(
+    child: OutlinedButton.icon(
       onPressed: loading ? null : onPressed,
       icon: loading
           ? const SizedBox.square(
@@ -653,7 +653,12 @@ class QuestionBubble extends StatelessWidget {
               ),
               child: Text(
                 question,
-                style: TextStyle(color: colors.onPrimary, fontSize: 16),
+                style: const TextStyle(
+                  color: mango,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                ),
               ),
             ),
           ),
