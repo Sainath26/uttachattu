@@ -15,14 +15,17 @@ import 'package:uttachathu/mic.dart';
 import 'package:uttachathu/profiles.dart';
 
 class FakeMic implements Mic {
-  FakeMic({this.granted = true});
+  FakeMic({this.granted = true, this.known = true});
   bool granted;
+
+  /// Whether Android was already asked for the microphone before this test.
+  bool known;
   int asked = 0, started = 0, stopped = 0, cancelled = 0, settings = 0;
 
   @override
   Future<bool> allowed({required bool ask}) async {
     if (ask) asked++;
-    return granted;
+    return granted && (known || asked > 0);
   }
 
   @override
@@ -298,6 +301,7 @@ void main() {
   setUp(
     () => SharedPreferences.setMockInitialValues({
       'guided': true,
+      'agreed': 'n',
       'language': 'en-IN',
     }),
   );
@@ -407,18 +411,15 @@ void main() {
     expect(find.text('How much suger?'), findsOneWidget);
   });
 
-  testWidgets('voice: notice first, then hold, then release to send', (
+  testWidgets('voice: Android asks first, then hold, then release to send', (
     tester,
   ) async {
     final server = Server();
-    final mic = FakeMic();
+    final mic = FakeMic(known: false);
     await openScan(tester, server, mic);
     await tester.tap(micButton);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Audio goes to the test server.'), findsOne);
-    expect(mic.asked, 0);
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
+    expect(find.textContaining('Audio goes to'), findsNothing);
     expect(mic.asked, 1);
     expect(mic.started, 0);
 
@@ -442,7 +443,8 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'guided': true,
       'language': 'en-IN',
-      'voiceNotice': 'Audio goes to the test server.',
+      'agreed': 'n',
+      'micAsked': true,
     });
     final server = Server();
     final mic = FakeMic();
@@ -473,7 +475,8 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'guided': true,
       'language': 'en-IN',
-      'voiceNotice': 'Audio goes to the test server.',
+      'agreed': 'n',
+      'micAsked': true,
     });
     final mic = FakeMic(granted: false);
     await openScan(tester, Server(), mic);
@@ -559,6 +562,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({
         'guided': true,
+        'agreed': 'n',
         'language': locale,
       });
       tester.view.physicalSize = const Size(360, 740);

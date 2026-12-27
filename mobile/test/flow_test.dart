@@ -15,6 +15,7 @@ void main() {
   setUp(
     () => SharedPreferences.setMockInitialValues({
       'guided': true,
+      'agreed': 'n',
       'language': 'en-IN',
     }),
   );
@@ -119,6 +120,57 @@ void main() {
     expect(find.text('On this label'), findsOneWidget);
     expect(find.text('COMMODITY : RAW RICE'), findsOneWidget);
     expect(find.textContaining('No ingredients or nutrition'), findsOneWidget);
+  });
+
+  testWidgets('one agreement covers later scans, until the notices change', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'guided': true,
+      'agreed': 'older',
+      'language': 'en-IN',
+    });
+    final server = Server();
+    await tester.pumpWidget(
+      Uttachathu(
+        api: ScanApi(client: MockClient(server.handle)),
+        mic: FakeMic(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> scan() async {
+      final button = find.text('Open synthetic example');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    await scan();
+    for (final notice in ['Photo notice', 'Question notice']) {
+      expect(find.text(notice), findsOneWidget);
+    }
+    expect(find.textContaining('Audio goes to'), findsOneWidget);
+    expect(server.paths.where((path) => path.startsWith('POST')), isEmpty);
+
+    await tester.tap(find.text('Agree'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AskBar), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getString('agreed'), 'n');
+
+    await tester.tap(find.byTooltip('Scan another pack'));
+    await tester.pumpAndSettle();
+    await scan();
+    expect(find.text('Agree'), findsNothing);
+    expect(find.byType(AskBar), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Scan another pack'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byTooltip('How to scan'));
+    await tester.tap(find.byTooltip('How to scan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('What you agreed to'));
+    await tester.pumpAndSettle();
+    expect(find.text('Photo notice'), findsOneWidget);
   });
 
   testWidgets('the guide is shown once, and again from the help button', (

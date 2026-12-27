@@ -111,6 +111,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   String? problem;
   bool triedCode = false;
   bool guided = true; // whether this phone has already shown how to scan
+  String? agreed; // the version of the notices this phone has agreed to
   bool codeShown = false;
   bool busy = false;
   bool slow = false;
@@ -179,6 +180,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     final selected = prefs.getString('language') ?? device;
     if (!mounted) return;
     guided = prefs.getBool('guided') ?? false;
+    agreed = prefs.getString('agreed');
     setState(
       () => locale = languages.containsKey(selected) ? selected : 'en-IN',
     );
@@ -208,11 +210,35 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     final shown = showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => ScanGuide(locale: locale),
+      builder: (_) => ScanGuide(
+        locale: locale,
+        onAgreed: hasAgreed ? () => unawaited(showNotices()) : null,
+      ),
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('guided', true);
     await shown;
+  }
+
+  bool get hasAgreed =>
+      config != null && agreed == config!['noticeRevision'] as String;
+
+  Future<bool?> showNotices() => showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) =>
+        AgreeSheet(locale: locale, notices: config!, done: hasAgreed),
+  );
+
+  /// Asked once, before anything is sent, and again only if the notices change.
+  Future<bool> agree() async {
+    if (hasAgreed) return true;
+    final version = config!['noticeRevision'] as String;
+    if (await showNotices() != true) return false;
+    agreed = version;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('agreed', version);
+    return true;
   }
 
   Future<void> openCamera() async {
@@ -362,6 +388,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     final photo = crop;
     final currentConfig = config;
     if (photo == null || currentConfig == null || busy) return;
+    if (!await agree() || !mounted || crop != photo || busy) return;
     final attempt = ++generation;
     setState(() {
       busy = true;
@@ -722,9 +749,6 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                               packSize: packSize,
                               canType: offers('questionLocales'),
                               canSpeak: offers('voiceLocales'),
-                              questionNotice:
-                                  config?['questionNotice'] as String?,
-                              voiceNotice: config?['voiceNotice'] as String?,
                               onStart: () => unawaited(stop()),
                             ),
                           ),
@@ -1074,11 +1098,6 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           ],
         )
       else ...[
-        if (config case final current?)
-          NoticeBox(
-            icon: Icons.privacy_tip_outlined,
-            text: current['photoNotice'] as String,
-          ),
         FilledButton.icon(
           onPressed: config == null ? null : send,
           icon: const Icon(Icons.arrow_forward),
@@ -1656,10 +1675,90 @@ class WhoPanel extends StatelessWidget {
   }
 }
 
+/// Everything that leaves the phone, agreed to once before the first scan.
+class AgreeSheet extends StatelessWidget {
+  const AgreeSheet({
+    super.key,
+    required this.locale,
+    required this.notices,
+    required this.done,
+  });
+  final String locale;
+  final Record notices;
+
+  /// Already agreed to, so the sheet is only for reading.
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final voice = notices['voiceNotice'] as String?;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              wording(locale, done ? 'agreed' : 'agreeTitle'),
+              style: theme.textTheme.titleLarge,
+            ),
+            const SizedBox(height: 8),
+            Text(wording(locale, 'agreeWhy'), style: theme.textTheme.bodyLarge),
+            const SizedBox(height: 16),
+            for (final (icon, text) in [
+              (Icons.photo_camera_outlined, notices['photoNotice'] as String?),
+              (Icons.chat_outlined, notices['questionNotice'] as String?),
+              (
+                Icons.mic_none,
+                voice == null ? null : '${wording(locale, 'voiceWhy')} $voice',
+              ),
+            ])
+              if (text != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(icon, size: 22, color: theme.colorScheme.primary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(text, style: theme.textTheme.bodySmall),
+                      ),
+                    ],
+                  ),
+                ),
+            if (done)
+              FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(wording(locale, 'close')),
+              )
+            else ...[
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(wording(locale, 'agree')),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(wording(locale, 'notNow')),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Three steps for someone who has not scanned a pack before.
 class ScanGuide extends StatelessWidget {
-  const ScanGuide({super.key, required this.locale});
+  const ScanGuide({super.key, required this.locale, this.onAgreed});
   final String locale;
+
+  /// Opens the notices again, once they have been agreed to.
+  final VoidCallback? onAgreed;
 
   @override
   Widget build(BuildContext context) {
@@ -1703,6 +1802,11 @@ class ScanGuide extends StatelessWidget {
               onPressed: () => Navigator.pop(context),
               child: Text(wording(locale, 'howDone')),
             ),
+            if (onAgreed != null)
+              TextButton(
+                onPressed: onAgreed,
+                child: Text(wording(locale, 'agreed')),
+              ),
           ],
         ),
       ),

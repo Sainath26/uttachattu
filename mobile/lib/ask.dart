@@ -178,7 +178,7 @@ class Asking extends ChangeNotifier {
     }
   }
 
-  /// Ask Android for the microphone. Called only after the notice is accepted.
+  /// Ask Android for the microphone.
   Future<void> requestMic() async {
     if (!await _allowed(true)) {
       _show(() => problem = 'micRefused');
@@ -240,8 +240,6 @@ class AskBar extends StatefulWidget {
     this.packSize,
     required this.canType,
     required this.canSpeak,
-    required this.questionNotice,
-    required this.voiceNotice,
     required this.onStart,
   });
   final Asking asking;
@@ -252,8 +250,6 @@ class AskBar extends StatefulWidget {
   final String? packSize;
   final bool canType;
   final bool canSpeak;
-  final String? questionNotice;
-  final String? voiceNotice;
 
   /// Called when a new question starts, so that audio can stop.
   final VoidCallback onStart;
@@ -297,44 +293,22 @@ class AskBarState extends State<AskBar> {
     focus.unfocus();
   }
 
-  Future<bool> noticeAccepted() async {
+  /// Android asks for the microphone once, at the first press. The shopper
+  /// then presses again to talk.
+  Future<bool> micSettled() async {
+    if (await asking._allowed(false)) return true;
     final prefs = await SharedPreferences.getInstance();
-    final notice = widget.voiceNotice ?? '';
-    if (prefs.getString('voiceNotice') == notice) return true;
-    if (!mounted) return false;
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('voiceTitle')),
-        content: SingleChildScrollView(
-          child: Text('${tr('voiceWhy')}\n\n$notice'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(tr('typeInstead')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(tr('continue')),
-          ),
-        ],
-      ),
-    );
-    if (go == true) {
-      await prefs.setString('voiceNotice', notice);
-      await asking.requestMic();
-    } else if (mounted && go == false) {
-      focus.requestFocus();
-    }
-    return false; // the shopper presses again once this is settled
+    if (prefs.getBool('micAsked') ?? false) return true;
+    await prefs.setBool('micAsked', true);
+    await asking.requestMic();
+    return false;
   }
 
   Future<void> press() async {
     if (asking.busy) return;
     widget.onStart();
     focus.unfocus();
-    if (!await noticeAccepted()) return;
+    if (!await micSettled()) return;
     if (pressed == null && !tapMode) {
       asking._show(() => asking.problem = 'holdToTalk');
       return;
@@ -389,14 +363,6 @@ class AskBarState extends State<AskBar> {
                     ),
                   ],
                 ],
-              ),
-            ),
-          if (widget.canType && widget.questionNotice != null && focus.hasFocus)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Text(
-                widget.questionNotice!,
-                style: theme.textTheme.bodySmall,
               ),
             ),
           const SizedBox(height: 4),

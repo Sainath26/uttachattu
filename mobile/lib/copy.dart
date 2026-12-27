@@ -10,6 +10,12 @@ const languages = {
 /// The Tamil, Telugu, Hindi and Kannada are drafts until a fluent speaker checks them.
 const words = {
   'en-IN': {
+    'agreeTitle': 'Before your first scan',
+    'agreeWhy':
+        'What you choose to send goes to Sarvam AI, an outside service, to be read and answered. You agree once, for this and later scans.',
+    'agree': 'Agree',
+    'notNow': 'Not now',
+    'agreed': 'What you agreed to',
     'packGuessed':
         'The label does not say that this is the net weight. Check that it matches your pack.',
     'thisPack': 'This pack',
@@ -107,11 +113,8 @@ const words = {
     'editQuestion': 'Edit question',
     'micRefused': 'The microphone is off for this app. You can type instead.',
     'openSettings': 'Open settings',
-    'voiceTitle': 'Ask with your voice',
     'voiceWhy':
         'The microphone records only while you hold the button. The recording is not saved on this phone.',
-    'continue': 'Continue',
-    'typeInstead': 'Type instead',
     'youAsked': 'You asked',
     'understood': 'Understood as',
     'fromLabel': 'On the label',
@@ -159,6 +162,12 @@ const words = {
     'a_sulphite': 'Sulphites',
   },
   'ta-IN': {
+    'agreeTitle': 'முதல் ஸ்கேனுக்கு முன்',
+    'agreeWhy':
+        'நீங்கள் அனுப்பத் தேர்வு செய்பவை, படிக்கவும் பதில் தரவும் Sarvam AI என்ற வெளிச் சேவைக்குச் செல்லும். இந்த ஸ்கேனுக்கும் அடுத்த ஸ்கேன்களுக்கும் ஒருமுறை ஒப்புக்கொண்டால் போதும்.',
+    'agree': 'ஒப்புக்கொள்கிறேன்',
+    'notNow': 'இப்போது வேண்டாம்',
+    'agreed': 'நீங்கள் ஒப்புக்கொண்டவை',
     'packGuessed':
         'இது நிகர எடை என்று லேபிளில் குறிப்பிடப்படவில்லை. உங்கள் பொட்டலத்துடன் ஒப்பிட்டுப் பார்க்கவும்.',
     'thisPack': 'இந்தப் பொட்டலம்',
@@ -261,11 +270,8 @@ const words = {
     'editQuestion': 'கேள்வியைத் திருத்து',
     'micRefused': 'இந்தச் செயலிக்கு மைக் அனுமதி இல்லை. தட்டச்சு செய்யலாம்.',
     'openSettings': 'அமைப்புகளைத் திற',
-    'voiceTitle': 'குரலில் கேளுங்கள்',
     'voiceWhy':
         'பொத்தானை அழுத்தும்போது மட்டுமே மைக் பதிவு செய்யும். பதிவு இந்த ஃபோனில் சேமிக்கப்படாது.',
-    'continue': 'தொடரவும்',
-    'typeInstead': 'தட்டச்சு செய்கிறேன்',
     'youAsked': 'நீங்கள் கேட்டது',
     'understood': 'புரிந்துகொண்டது',
     'fromLabel': 'லேபிளில் உள்ளது',
@@ -314,6 +320,12 @@ const words = {
     'a_sulphite': 'சல்பைட்',
   },
   'te-IN': {
+    'agreeTitle': 'మొదటి స్కాన్‌కు ముందు',
+    'agreeWhy':
+        'మీరు పంపాలని ఎంచుకున్నవి చదవడానికి, జవాబు ఇవ్వడానికి Sarvam AI అనే బయటి సేవకు వెళ్తాయి. ఈ స్కాన్‌కు, తర్వాతి స్కాన్‌లకు ఒక్కసారి అంగీకరిస్తే చాలు.',
+    'agree': 'అంగీకరిస్తున్నాను',
+    'notNow': 'ఇప్పుడు వద్దు',
+    'agreed': 'మీరు అంగీకరించినవి',
     'packGuessed':
         'ఇది నికర బరువు అని లేబుల్‌పై లేదు. మీ ప్యాక్‌తో సరిపోల్చండి.',
     'thisPack': 'ఈ ప్యాక్',
@@ -410,11 +422,8 @@ const words = {
     'editQuestion': 'ప్రశ్నను మార్చండి',
     'micRefused': 'ఈ యాప్‌కు మైక్ అనుమతి లేదు. టైప్ చేయవచ్చు.',
     'openSettings': 'సెట్టింగ్స్ తెరవండి',
-    'voiceTitle': 'మీ గొంతుతో అడగండి',
     'voiceWhy':
         'బటన్ నొక్కి ఉంచినప్పుడే మైక్ రికార్డ్ చేస్తుంది. రికార్డింగ్ ఈ ఫోన్‌లో సేవ్ కాదు.',
-    'continue': 'కొనసాగించండి',
-    'typeInstead': 'టైప్ చేస్తాను',
     'youAsked': 'మీరు అడిగింది',
     'understood': 'అర్థమైనది',
     'fromLabel': 'లేబుల్‌లో ఉంది',
@@ -462,6 +471,12 @@ const words = {
     'a_sulphite': 'సల్ఫైట్',
   },
   'hi-IN': {
+    'agreeTitle': 'पहले स्कैन से पहले',
+    'agreeWhy':
+        'आप जो भेजना चुनते हैं, वह पढ़ने और जवाब देने के लिए Sarvam AI नाम की बाहरी सेवा को जाता है। इस स्कैन और आगे के स्कैन के लिए एक बार सहमति देना काफ़ी है।',
+    'agree': 'सहमत हूँ',
+    'notNow': 'अभी नहीं',
+    'agreed': 'आपने किस पर सहमति दी',
     'packGuessed':
         'लेबल पर यह नहीं लिखा कि यही शुद्ध वज़न है। अपने पैकेट से मिला लें।',
     'thisPack': 'यह पैक',
@@ -558,11 +573,8 @@ const words = {
     'editQuestion': 'सवाल बदलें',
     'micRefused': 'इस ऐप के लिए माइक बंद है। आप टाइप कर सकते हैं।',
     'openSettings': 'सेटिंग खोलें',
-    'voiceTitle': 'बोलकर पूछें',
     'voiceWhy':
         'बटन दबाए रखने पर ही माइक रिकॉर्ड करता है। रिकॉर्डिंग इस फ़ोन में सेव नहीं होती।',
-    'continue': 'आगे बढ़ें',
-    'typeInstead': 'टाइप करेंगे',
     'youAsked': 'आपने पूछा',
     'understood': 'समझा गया',
     'fromLabel': 'लेबल पर',
@@ -610,6 +622,12 @@ const words = {
     'a_sulphite': 'सल्फ़ाइट',
   },
   'kn-IN': {
+    'agreeTitle': 'ಮೊದಲ ಸ್ಕ್ಯಾನ್‌ಗೆ ಮುನ್ನ',
+    'agreeWhy':
+        'ನೀವು ಕಳುಹಿಸಲು ಆಯ್ಕೆ ಮಾಡಿದ್ದು ಓದಲು ಮತ್ತು ಉತ್ತರಿಸಲು Sarvam AI ಎಂಬ ಹೊರಗಿನ ಸೇವೆಗೆ ಹೋಗುತ್ತದೆ. ಈ ಸ್ಕ್ಯಾನ್ ಮತ್ತು ಮುಂದಿನ ಸ್ಕ್ಯಾನ್‌ಗಳಿಗೆ ಒಮ್ಮೆ ಒಪ್ಪಿದರೆ ಸಾಕು.',
+    'agree': 'ಒಪ್ಪುತ್ತೇನೆ',
+    'notNow': 'ಈಗ ಬೇಡ',
+    'agreed': 'ನೀವು ಒಪ್ಪಿಕೊಂಡಿದ್ದು',
     'packGuessed':
         'ಇದು ನಿವ್ವಳ ತೂಕ ಎಂದು ಲೇಬಲ್‌ನಲ್ಲಿ ಬರೆದಿಲ್ಲ. ನಿಮ್ಮ ಪ್ಯಾಕ್‌ನೊಂದಿಗೆ ಹೋಲಿಸಿ ನೋಡಿ.',
     'thisPack': 'ಈ ಪ್ಯಾಕ್',
@@ -708,11 +726,8 @@ const words = {
     'editQuestion': 'ಪ್ರಶ್ನೆ ತಿದ್ದಿ',
     'micRefused': 'ಈ ಆ್ಯಪ್‌ಗೆ ಮೈಕ್ರೊಫೋನ್ ಆಫ್ ಆಗಿದೆ. ನೀವು ಟೈಪ್ ಮಾಡಬಹುದು.',
     'openSettings': 'ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ',
-    'voiceTitle': 'ಮಾತನಾಡಿ ಪ್ರಶ್ನೆ ಕೇಳಿ',
     'voiceWhy':
         'ಬಟನ್ ಒತ್ತಿ ಹಿಡಿದಾಗ ಮಾತ್ರ ಮೈಕ್ರೊಫೋನ್ ರೆಕಾರ್ಡ್ ಮಾಡುತ್ತದೆ. ರೆಕಾರ್ಡಿಂಗ್ ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಯುವುದಿಲ್ಲ.',
-    'continue': 'ಮುಂದುವರಿಸಿ',
-    'typeInstead': 'ಟೈಪ್ ಮಾಡುತ್ತೇನೆ',
     'youAsked': 'ನೀವು ಕೇಳಿದ್ದು',
     'understood': 'ಅರ್ಥವಾಗಿದ್ದು',
     'fromLabel': 'ಲೇಬಲ್‌ನಲ್ಲಿದೆ',

@@ -62,6 +62,14 @@ void main() {
 
     expect(photo.existsSync(), isFalse, reason: 'the cached copy is removed');
     expect(find.text(wording('en-IN', 'error')), findsNothing);
+    expect(find.text('Notice'), findsNothing);
+
+    // Nothing is sent until the shopper agrees, and refusing keeps the photo.
+    await tester.tap(find.text('Send photo'));
+    await tester.pumpAndSettle();
     expect(find.text('Notice'), findsOneWidget);
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Send photo'), findsOneWidget);
   });
 }
