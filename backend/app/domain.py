@@ -24,6 +24,7 @@ class Label:
     blocks: tuple = ()
     tables: tuple = ()
     partial: bool = False
+    pictures: tuple = ()  # Block(description, region) for each picture; descriptions are never shown
 
     def __post_init__(self):
         object.__setattr__(self, "blocks", tuple(Block(b) if isinstance(b, str) else b for b in self.blocks))
@@ -58,6 +59,19 @@ STOP = re.compile(
     rf"^(?:{PACK_WORDS}|allerg|contains\b|may\s+contain|nutrition|storage|store\b|keep\b|best\s+before|use\s+by|expiry|"
     r"mfg|mfd|pkd|manufactur|marketed|packed|packaged|imported|customer|consumer|address|batch|lot\b|m\.?r\.?p|fssai|"
     r"lic\b|date\b|directions?|how\s+to|usage|instructions?|warning|serving|for\s+feedback|country\s+of)", re.I)
+
+# Who packed the food and where. These words can follow the ingredients on the same line.
+_MAKER = r"(?:manufactured|mfg|mfd|packed|packaged|pkd|marketed|mktd|mkt|imported|distributed|produced|processed)"
+MAKER = re.compile(
+    rf"\b(?:{_MAKER}\.?(?:\s*(?:&|and|/|,)\s*{_MAKER}\.?)*\s*(?:by\b|for\b|at\b(?!\s+an?\b)|$)|(?:packer|manufacturer|importer|marketer|distributor)(?:'?s)?\b"
+    r"|names?\s*(?:&|and)\s*(?:complete\s+)?address|(?:regd|registered|corporate|head)\b\.?\s*(?:&\s*\w+\s*)?(?:office|off\b)"
+    r"|(?:customer|consumer)\s+(?:care|complaints?|cell|service|support)|fssai|lic(?:ence|ense)?\b\.?\s*no)", re.I)
+# Signs that a line is an address or contact line, even without a heading.
+ADDRESS = re.compile(
+    r"\b(?:pvt|private)\b\.?\s*(?:ltd|limited)\b|[-–]\s*\d{3}\s?\d{3}\b|\bpin\s*(?:code)?\s*[:.–-]?\s*\d{3}\s?\d{3}\b|\S@\S+\.\w|\bwww\.|\bhttps?:"
+    r"|\b(?:plot|survey|sy|door|shed|gat|khasra)\s*\.?\s*nos?\b|\b(?:industrial|indl)\.?\s+(?:area|estate)\b|\b(?:toll\s*free|e-?mail|tel|phone|mobile)\s*(?:no)?\.?\s*:", re.I)
+
+ALLERGEN_START = re.compile(r"(?=\b(?:allerg\w*|may\s+(?:also\s+)?contain|contains)\b)", re.I)
 
 NAMES = {
     "energy": "energy", "energy value": "energy", "calories": "energy", "calorific value": "energy",
@@ -168,8 +182,72 @@ def ingredient_items(facts):
     return items
 
 
+def _before_address(line):
+    """Split a line of ingredients from a packer or address after it. The second part is empty if there is none."""
+    if maker := MAKER.search(line):
+        # An open bracket, such as "Spices (packed by hand", belongs to the ingredient.
+        if not _open(line[:maker.start()].rstrip(" ,;&")):
+            return line[:maker.start()].rstrip(" *•|-–"), line[maker.start():]
+    if address := ADDRESS.search(line):
+        stop = line.rfind(". ", 0, address.start())
+        return (line[:stop + 1], line[stop + 2:].strip()) if stop > 0 else ("", line)
+    return line, ""
+
+
+DIET_CLAIM = re.compile(r"^[\W\d]*(?:(?:pure|suitable\s+for|a)\s+)*(non[\s-]*)?(?:veg|vegetarians?)(?:\s+(?:food|product|logo|symbol|mark))?[\W\d]*$", re.I)
+
+
+def add_mark(facts, panel, mark):
+    """Record a printed vegetarian or non-vegetarian mark that was seen in the photo."""
+    kind, region = mark
+    facts.append({"id": f"{panel}:mark", "type": "diet", "diet": kind, "seen": "mark", "panelId": panel,
+                  "original": "Green vegetarian mark" if kind == "veg" else "Brown non-vegetarian mark",
+                  "sourceIds": [f"{panel}:mark"], "status": "readable", "region": list(region)})
+
+
+def _packer(line):
+    """Whether a line starts the packer's details. A bare "Mfd" is usually a date heading."""
+    return bool(ADDRESS.search(line) or (MAKER.match(line) and not re.fullmatch(rf"{_MAKER}\.?", line, re.I)))
+
+
+def maker_lines(facts, limit=8):
+    """Who made or packed the food, exactly as printed. An address continues for a few lines below its heading."""
+    found, left = [], 0
+    for fact in facts:
+        line = " ".join(fact["original"].split())
+        if fact["type"] != "text":
+            left = 0
+        elif _packer(line):
+            left = 3
+        elif left and not STOP.match(line) and not re.match(r"[^:]{2,30}:", line) and not re.match(r"m\.?r\.?p|rs\b|₹", line, re.I):
+            left -= 1
+        else:
+            left = 0
+        if left and len(line) <= 200 and line not in [text for _, text in found]:
+            found.append((fact["id"], line))
+    return found[:limit]
+
+
+def detail_lines(facts, limit=12):
+    """What a label without ingredients or nutrition says, such as a rice bag, leaving out the packer's address."""
+    if any(f["type"] in {"ingredients", "nutrient", "nutrient_fragment"} for f in facts):
+        return []
+    found, skipping = [], False
+    for fact in facts:
+        if fact["type"] not in {"text", "pack", "pack_unclear", "other"}:
+            continue
+        line = " ".join(fact["original"].split())
+        if _packer(line):
+            skipping = True
+        elif skipping and (fact["type"] != "text" or STOP.match(line) or re.match(r"[^:]{2,30}:", line)):
+            skipping = False
+        if not skipping and re.search(r"[^\W\d_]{2}", line) and len(line) <= 160 and line not in [text for _, text in found]:
+            found.append((fact["id"], line))
+    return found[:limit]
+
+
 def _continues(text, previous, block):
-    if STOP.match(block.text.strip()):
+    if STOP.match(block.text.strip(" *•|-–\n")):
         return False
     if previous and previous.region and block.region:
         left, top, right, bottom = previous.region
@@ -325,13 +403,23 @@ def read_facts(label: Label, panel: str) -> list[dict]:
                 else:
                     add("pack_unclear", original, sources, region, "unreadable")
                 continue
+            heading = r"^(?:list\s+of\s+)?ingredients?(?:\s+list)?\s*(?:[:–-]\s*(.*)|$)"
+            address = False
+            if ingredients is not None or re.match(heading, line, re.I):
+                kept, rest = _before_address(line)
+                address = bool(rest) and not kept
+                if rest:
+                    # What follows is read next, as lines of its own. An allergen warning after an address must not be lost.
+                    pieces = [piece.strip() for piece in ALLERGEN_START.split(rest, maxsplit=1) if piece.strip()]
+                    lines[line_index:line_index + 1] = [kept, *pieces] if kept else pieces
+                    line = lines[line_index]
             lone = _bare_pack(lines, line_index)
-            start = re.match(r"^(?:list\s+of\s+)?ingredients?(?:\s+list)?\s*(?:[:–-]\s*(.*)|$)", line, re.I)
+            start = re.match(heading, line, re.I)
             if start:
                 close()
                 ingredients = {"text": start[1] or "", "original": line, "source": [source], "region": block.region, "last": block}
                 continue
-            ends = STOP.match(line) or PLAIN_PACK.match(line) or (lone and not _open(ingredients["text"] if ingredients else ""))
+            ends = address or STOP.match(line.lstrip(" *•|-–")) or PLAIN_PACK.match(line) or (lone and not _open(ingredients["text"] if ingredients else ""))
             if ingredients is not None and not ends:
                 ingredients["text"] += (" " if ingredients["text"] else "") + line
                 ingredients["original"] += "\n" + line
@@ -351,7 +439,10 @@ def read_facts(label: Label, panel: str) -> list[dict]:
                 else:
                     add("pack_unclear", line, [source], block.region, "unreadable")
             else:
-                add("text", line, [source], block.region)
+                if claim := DIET_CLAIM.match(line):
+                    add("diet", line, [source], block.region, diet="nonveg" if claim[1] else "veg", seen="words")
+                else:
+                    add("text", line, [source], block.region)
                 if lone:
                     bare.append((facts[-1]["id"], lone))
                 if PACK_START.search(line):

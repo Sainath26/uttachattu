@@ -1,6 +1,15 @@
 {
  "review": "approved",
+ "diet": {
+  "veg": "The pack has the green vegetarian mark.",
+  "nonveg": "The pack has the brown non-vegetarian mark.",
+  "unclear": "I saw both a vegetarian and a non-vegetarian mark. Please check the pack.",
+  "missing": "I did not see a vegetarian or non-vegetarian mark in the photo. It is often on the front of the pack."
+ },
  "headings": {
+  "diet": "Vegetarian mark",
+  "maker": "Made or packed by",
+  "details": "On this label",
   "ingredients": "Ingredients",
   "declaration": "Allergen statement",
   "nutrition": "Nutrition"

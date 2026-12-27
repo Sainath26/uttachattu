@@ -138,3 +138,31 @@ def test_routes_are_selected_independently_and_notice_tracks_processor_changes()
     assert initial.revision != voiced.revision
     with pytest.raises(ValueError, match="Unknown translation adapter"):
         configure(settings | {"UTTACHATHU_TRANSLATION": "unregistered"})
+
+
+def test_a_rice_bag_shows_and_reads_its_details():
+    said = []
+
+    class Reader:
+        async def read(self, jpeg):
+            return Label(("COMMODITY : RAW RICE", "NET WEIGHT : 26 KG", "PACKED BY : EXAMPLE FOODS", "SAMPLE TOWN - 500001"))
+
+    class Speaker:
+        async def speak(self, text, locale):
+            said.append(text)
+            return b"audio"
+
+    class Translator:
+        async def translate(self, text, locale):
+            return text.replace("RAW RICE", "அரிசி")
+
+    routes = replace(configure({}), reader=Reader(), speaker=Speaker(), translator=Translator())
+    with TestClient(new_app(routes)) as client:
+        url, headers, data = snapshot(client, submit(client, notice=routes.revision))
+        section = data["localizedSections"][0]
+        assert (section["kind"], section["text"]) == ("details", "COMMODITY : அரிசி\nNET WEIGHT : 26 KG")
+        reply = client.post(url + "/speech", headers=headers, json={
+            "revision": data["revision"], "requestId": "read-details", "noticeRevision": routes.revision,
+            "locale": "ta-IN", "sectionId": "details"})
+        assert reply.status_code == 200
+        assert said == ["இந்த லேபிளில் உள்ளவை. " + section["text"]]

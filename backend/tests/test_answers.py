@@ -5,7 +5,7 @@ import re
 import pytest
 
 from app import answers
-from app.answers import TEXT, build, check_plan, plan_schema, short_number, spoken_amount
+from app.answers import agree, TEXT, build, check_plan, plan_schema, short_number, spoken_amount
 from app.domain import ALLERGENS, Label, distinct_facts, ingredient_items, read_facts
 from app.reference import References
 from tests import labels
@@ -217,3 +217,18 @@ def test_follow_up_on_the_same_topic_keeps_it_exactly():
     assert check_plan(plan("off_topic"), items, before, "Tell me a joke")["intent"] == "off_topic"
     assert check_plan(plan("ingredient_present", target="a_milk"), items)["intent"] == "allergen"
     assert check_plan(plan(target="i3"), items)["target"] == "none"
+
+
+@pytest.mark.parametrize("locale,name,text,expected", [
+    ("te-IN", "నువ్వులు", "నువ్వులు ఉంది", "నువ్వులు ఉన్నాయి"),
+    ("te-IN", "గోధుమ", "గోధుమ ఉంది", "గోధుమ ఉంది"),
+    ("te-IN", "గోధుమ, సోయా", "గోధుమ, సోయా ఉంది", "గోధుమ, సోయా ఉన్నాయి"),
+    ("te-IN", "గింజలు (నట్స్)", "ఇందులో గింజలు (నట్స్) ఉందని", "ఇందులో గింజలు (నట్స్) ఉన్నాయని"),
+    ("te-IN", "Sesame Seeds", "Sesame Seeds ఉంది. దాని", "Sesame Seeds ఉన్నాయి. వాటి"),
+    ("te-IN", "నువ్వులు", "నువ్వులు ఉండవచ్చు", "నువ్వులు ఉండవచ్చు"),
+    ("kn-IN", "ಬೀಜಗಳು", "ಬೀಜಗಳು ಇದೆ", "ಬೀಜಗಳು ಇವೆ"),
+    ("ta-IN", "கொட்டைகள்", "கொட்டைகள் உள்ளது", "கொட்டைகள் உள்ளன"),
+    ("hi-IN", "दूध, सोया", "दूध, सोया हो सकता है", "दूध, सोया हो सकते हैं"),
+    ("en-IN", "Nuts", "Contains Nuts", "Contains Nuts")])
+def test_verbs_agree_with_plural_names(locale, name, text, expected):
+    assert agree(text, [name], locale) == expected

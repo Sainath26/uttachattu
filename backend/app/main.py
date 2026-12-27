@@ -7,8 +7,10 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from io import BytesIO
+import logging
 import re
 import secrets
+from time import monotonic
 from typing import Literal
 import wave
 
@@ -19,8 +21,9 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field
 import httpx
 
-from .answers import CARRIED, LOCALES, SUGGESTIONS, TEXT, build, check_plan, nutrition_text, spoken_amount, suggestions
-from .domain import ALLERGENS, calculate, distinct_facts, ingredient_items, read_facts, split_items
+from .answers import CARRIED, LOCALES, SUGGESTIONS, TEXT, agree, build, check_plan, diet_lines, label_topic, nutrition_text, spoken_amount, suggestions
+from .domain import ALLERGENS, add_mark, calculate, detail_lines, distinct_facts, ingredient_items, maker_lines, read_facts, split_items
+from .marks import find_mark
 from .providers import ProviderError, configure, local_settings
 from .reference import References
 
@@ -38,6 +41,8 @@ QUALIFIERS = {
     "hi-IN": {"contains": "{x} है", "mayContain": "{x} हो सकता है"},
     "kn-IN": {"contains": "{x} ಇದೆ", "mayContain": "{x} ಇರಬಹುದು"},
 }
+LOG = logging.getLogger("uvicorn.error")
+READ_SECONDS = 28  # large, busy photos such as a rice bag take longer
 PROCESSING_ERRORS = (ProviderError, httpx.HTTPError, TimeoutError)
 
 
@@ -339,6 +344,8 @@ def new_app(routes=None):
         # The original English wording is always kept beside the translation.
         parts = {f["id"]: split_items(re.sub(r"\s+", " ", f["value"])) for f in wanted}
         lines = [" ".join(i["text"].split()) for i in ingredient_items(resolved)] + [p for group in parts.values() for p in group]
+        details = detail_lines(resolved)
+        lines += [line for _, line in details]
         done = {}
         try:
             async with asyncio.timeout(10):
@@ -357,19 +364,44 @@ def new_app(routes=None):
             else:
                 text, language = ", ".join(done.get(part, part) for part in group), scan.locale
                 if wording := QUALIFIERS[language].get(fact.get("qualifier")):
-                    text = wording.format(x=text)
+                    text = agree(wording.format(x=text), [text], language)
             scan.sections.append({"id": fact["id"], "locale": language, "sourceIds": [fact["id"]], "text": text,
                                   "original": fact["original"], "origin": "printed", "kind": fact["type"],
                                   "untranslated": missing, "playback": routes.speaker is not None and language == scan.locale})
+        if details:
+            missing = [line for _, line in details if line not in done]
+            language = "en-IN" if len(missing) == len(details) else scan.locale
+            scan.sections.append({"id": "details", "locale": language, "sourceIds": [fact_id for fact_id, _ in details],
+                                  "text": "\n".join(done.get(line, line) for _, line in details),
+                                  "original": "\n".join(line for _, line in details), "origin": "printed", "kind": "details",
+                                  "untranslated": missing, "playback": routes.speaker is not None and language == scan.locale})
+        def printed_section(name, text, ids):
+            scan.sections.append({"id": name, "locale": scan.locale, "sourceIds": ids, "text": text, "original": text,
+                                  "origin": "printed", "kind": name.split("_")[0], "untranslated": [], "playback": routes.speaker is not None})
+
+        sentence, ids = diet_lines(resolved, scan.locale)
+        printed_section("diet" if ids else "diet_missing", sentence, ids)
+        # Names, addresses and phone numbers stay as printed, because a translated one could not be used.
+        if maker := maker_lines(resolved):
+            printed_section("maker", "\n".join(line for _, line in maker), [fact_id for fact_id, _ in maker])
         scan.state = "ready"
         scan.bump()
 
     async def process(scan, data, panel):
         nonlocal active_reads
+        began = monotonic()
         try:
-            async with asyncio.timeout(20):
+            async with asyncio.timeout(READ_SECONDS):
                 label = await routes.reader.read(data)
             scanned = read_facts(label, panel)
+            # Counts only: what the label says is never logged.
+            LOG.info("Photo read in %.1f s: %d text blocks, %d tables, %d facts", monotonic() - began, len(label.blocks), len(label.tables), len(scanned))
+            try:
+                mark = await asyncio.to_thread(find_mark, data, [(p.text, p.region) for p in label.pictures])
+            except (OSError, ValueError):
+                mark = None
+            if mark:
+                add_mark(scanned, panel, mark)
             if not scanned:
                 raise ProviderError("unreadable")
             scan.facts.extend(scanned)
@@ -383,6 +415,7 @@ def new_app(routes=None):
             scan.picks.clear()
         except PROCESSING_ERRORS as exc:
             code = "timeout" if isinstance(exc, TimeoutError) else getattr(exc, "code", "unavailable")
+            LOG.warning("Photo not read after %.1f s: %s", monotonic() - began, code)
             issue(scan, "label", code)
             if not scan.facts:
                 scan.state = "failed"
@@ -593,7 +626,8 @@ def new_app(routes=None):
                 fail(410 if scan.deleted else 409, "expired" if scan.deleted else "stale_revision")
             answer = build(plan, view, references, scan.locale, profile=body.profile.model_dump(),
                            amount=spoken_amount(question), previous=follows and follows["portion"],
-                           show_all_allergens=body.suggestion == "allergens")
+                           show_all_allergens=body.suggestion == "allergens",
+                           topic=label_topic(plan, question) if question else None)
             answer_id = f"q{scan.asked}"
             scan.answers.append({"id": answer_id, "plan": plan, "portion": answer.pop("portion"),
                                  "text": " ".join(s["text"] for s in answer["sentences"])})

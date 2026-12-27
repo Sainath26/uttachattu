@@ -110,6 +110,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   String? token;
   String? problem;
   bool triedCode = false;
+  bool guided = true; // whether this phone has already shown how to scan
   bool codeShown = false;
   bool busy = false;
   bool slow = false;
@@ -177,6 +178,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     final device = '$language-IN';
     final selected = prefs.getString('language') ?? device;
     if (!mounted) return;
+    guided = prefs.getBool('guided') ?? false;
     setState(
       () => locale = languages.containsKey(selected) ? selected : 'en-IN',
     );
@@ -191,12 +193,26 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           config = reply;
           problem = null;
         });
+        if (!guided && atCamera) unawaited(showGuide());
       }
     } catch (e) {
       if (mounted) {
         setState(() => problem = e is ScanError ? e.code : 'unavailable');
       }
     }
+  }
+
+  /// How to take the first photo. Shown once, and again from the help button.
+  Future<void> showGuide() async {
+    guided = true;
+    final shown = showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ScanGuide(locale: locale),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('guided', true);
+    await shown;
   }
 
   Future<void> openCamera() async {
@@ -716,23 +732,37 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     ),
   );
 
+  bool get atCamera => crop == null && (result == null || adding);
+  String get scanLabel => atCamera ? 'captureAction' : 'new';
+
+  /// The scanner button takes the photo on the camera screen, and starts a new
+  /// scan from anywhere else.
+  VoidCallback? get scanAction {
+    if (config == null || busy || taking) return null;
+    if (!atCamera) return () => unawaited(reset());
+    return () => unawaited(camera == null ? openCamera() : capture());
+  }
+
   Widget header() {
     final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: colors.primary,
-              borderRadius: BorderRadius.circular(12),
+          IconButton.filled(
+            onPressed: scanAction,
+            tooltip: tr(scanLabel),
+            style: IconButton.styleFrom(
+              backgroundColor: colors.primary,
+              foregroundColor: Colors.white,
+              // The logo keeps its colours while it cannot be used.
+              disabledBackgroundColor: colors.primary,
+              disabledForegroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
-            child: const Icon(
-              Icons.document_scanner_outlined,
-              color: Colors.white,
-              size: 20,
-            ),
+            icon: const Icon(Icons.document_scanner_outlined, size: 22),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -867,11 +897,23 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          tr('capture'),
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                tr('capture'),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: showGuide,
+              tooltip: tr('howTitle'),
+              icon: const Icon(Icons.help_outline),
+            ),
+          ],
         ),
         const SizedBox(height: 4),
         Text(tr('guide'), style: theme.textTheme.bodyMedium),
@@ -1028,8 +1070,11 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     // Allergens come first, because missing them matters most.
     final sections = [
       ...all.where((row) => row['kind'] == 'declaration'),
-      ...all.where((row) => row['kind'] != 'declaration'),
+      ...all.where((row) => row['id'] == 'diet'),
+      ...all.where((row) => !['declaration', 'diet'].contains(row['kind'])),
     ];
+    // A mark that was not seen is only a small note, at the end.
+    final noMark = all.where((row) => row['id'] == 'diet_missing').firstOrNull;
     final settled = rows('pendingSections').isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1062,7 +1107,14 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           ),
         if (settled && all.every((row) => row['kind'] != 'declaration'))
           NoticeBox(kind: NoticeKind.unclear, text: tr('unknown')),
-        if (rows('issues').isNotEmpty)
+        if (settled && nothingFound)
+          NoticeBox(
+            kind: NoticeKind.unclear,
+            text: tr('nothingFound'),
+            action: result?['state'] == 'failed' ? null : tr('add'),
+            onAction: busy ? null : addSide,
+          )
+        else if (rows('issues').isNotEmpty)
           NoticeBox(kind: NoticeKind.unclear, text: tr('partial')),
         for (final section in sections) sectionPanel(section),
         nutrition(),
@@ -1083,6 +1135,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 ),
             ],
           ),
+        if (settled && noMark != null)
+          NoticeBox(icon: Icons.crop_square, text: noMark['text'] as String),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Material(
@@ -1145,6 +1199,11 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       ],
     );
   }
+
+  /// Nothing but plain wording, as on many rice bags, or nothing at all.
+  bool get nothingFound =>
+      result?['state'] == 'failed' ||
+      rows('localizedSections').any((row) => row['kind'] == 'details');
 
   void addSide() {
     unawaited(stop());
@@ -1235,9 +1294,13 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             item,
     ];
     return Panel(
-      icon: section['kind'] == 'declaration'
-          ? Icons.campaign_outlined
-          : Icons.format_list_bulleted,
+      icon: switch (section['kind']) {
+        'declaration' => Icons.campaign_outlined,
+        'details' => Icons.inventory_2_outlined,
+        'diet' => Icons.crop_square,
+        'maker' => Icons.factory_outlined,
+        _ => Icons.format_list_bulleted,
+      },
       title: tr(section['kind'] as String),
       children: [
         Text(
@@ -1417,4 +1480,58 @@ List<Record> mainRows(List<Record> facts) {
     if (current == null || rank(fact) < rank(current)) chosen[key] = fact;
   }
   return chosen.values.toList();
+}
+
+/// Three steps for someone who has not scanned a pack before.
+class ScanGuide extends StatelessWidget {
+  const ScanGuide({super.key, required this.locale});
+  final String locale;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              wording(locale, 'howTitle'),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 16),
+            for (final (icon, step) in [
+              (Icons.flip_camera_android_outlined, 'howSide'),
+              (Icons.zoom_in, 'howClose'),
+              (Icons.photo_camera_outlined, 'howPhoto'),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon, size: 30, color: theme.colorScheme.primary),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(
+                        wording(locale, step),
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(wording(locale, 'howDone')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

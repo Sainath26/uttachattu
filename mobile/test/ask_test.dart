@@ -57,6 +57,8 @@ class Server {
   bool speech = false;
   bool packed = true;
   bool guessed = false;
+  bool plain = false;
+  bool extras = false;
   Completer<void>? speechHold;
 
   Record scan(String locale) => {
@@ -73,28 +75,30 @@ class Server {
         'region': [.1, .5, .9, .8],
       },
     ],
-    'nutrients': [
-      {
-        'id': 'p1:4',
-        'nutrientId': 'totalSugars',
-        'amount': '14.9',
-        'unit': 'g',
-        'basisKind': 'quantity',
-        'basisQuantity': '100',
-        'basisUnit': 'ml',
-        'comparison': null,
-      },
-      {
-        'id': 'p1:5',
-        'nutrientId': 'transFat',
-        'amount': '0.1',
-        'unit': 'g',
-        'basisKind': 'quantity',
-        'basisQuantity': '100',
-        'basisUnit': 'ml',
-        'comparison': 'lessThan',
-      },
-    ],
+    'nutrients': plain
+        ? <Object>[]
+        : [
+            {
+              'id': 'p1:4',
+              'nutrientId': 'totalSugars',
+              'amount': '14.9',
+              'unit': 'g',
+              'basisKind': 'quantity',
+              'basisQuantity': '100',
+              'basisUnit': 'ml',
+              'comparison': null,
+            },
+            {
+              'id': 'p1:5',
+              'nutrientId': 'transFat',
+              'amount': '0.1',
+              'unit': 'g',
+              'basisKind': 'quantity',
+              'basisQuantity': '100',
+              'basisUnit': 'ml',
+              'comparison': 'lessThan',
+            },
+          ],
     'packs': [
       if (packed)
         {'id': 'p1:2', 'quantity': '250', 'unit': 'ml', 'inferred': guessed},
@@ -127,10 +131,25 @@ class Server {
       },
     ],
     'localizedSections': [
+      if (extras)
+        for (final (kind, text) in [
+          ('diet', 'The pack has the green mark.'),
+          ('maker', 'EXAMPLE FOODS'),
+        ])
+          {
+            'id': kind,
+            'kind': kind,
+            'text': text,
+            'original': text,
+            'untranslated': <Object>[],
+            'playback': false,
+          },
       {
-        'id': 'p1:0',
-        'kind': 'ingredients',
-        'text': 'Water, Acidity regulator (INS 330)',
+        'id': plain ? 'details' : 'p1:0',
+        'kind': plain ? 'details' : 'ingredients',
+        'text': plain
+            ? 'COMMODITY : RAW RICE'
+            : 'Water, Acidity regulator (INS 330)',
         'original': 'Ingredients: Water, Acidity regulator (INS 330)',
         'untranslated': <Object>[],
         'playback': false,
@@ -247,7 +266,12 @@ Future<void> tapSuggestion(WidgetTester tester, String locale) async {
 Finder get micButton => find.byIcon(Icons.mic);
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({'language': 'en-IN'}));
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'guided': true,
+      'language': 'en-IN',
+    }),
+  );
 
   testWidgets('typed question, answer, follow-up and proof', (tester) async {
     final server = Server();
@@ -387,6 +411,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
+      'guided': true,
       'language': 'en-IN',
       'voiceNotice': 'Audio goes to the test server.',
     });
@@ -417,6 +442,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
+      'guided': true,
       'language': 'en-IN',
       'voiceNotice': 'Audio goes to the test server.',
     });
@@ -502,7 +528,10 @@ void main() {
     testWidgets('no overflow at 200% text on a small phone: $locale', (
       tester,
     ) async {
-      SharedPreferences.setMockInitialValues({'language': locale});
+      SharedPreferences.setMockInitialValues({
+        'guided': true,
+        'language': locale,
+      });
       tester.view.physicalSize = const Size(360, 740);
       tester.view.devicePixelRatio = 1;
       tester.platformDispatcher.textScaleFactorTestValue = 2;

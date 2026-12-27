@@ -15,7 +15,10 @@ void main() {
   testWidgets('a chosen photo is cropped and shown for approval', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'language': 'en-IN'});
+    SharedPreferences.setMockInitialValues({
+      'guided': true,
+      'language': 'en-IN',
+    });
     const picker = MethodChannel('plugins.flutter.io/image_picker');
     final folder = Directory.systemTemp.createTempSync('uttachathu_photo');
     addTearDown(() => folder.deleteSync(recursive: true));

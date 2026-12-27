@@ -12,7 +12,12 @@ import 'package:uttachathu/main.dart';
 import 'ask_test.dart' show FakeMic, Server, openScan;
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({'language': 'en-IN'}));
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'guided': true,
+      'language': 'en-IN',
+    }),
+  );
 
   testWidgets('the code is asked for calmly, and a wrong one is explained', (
     tester,
@@ -95,5 +100,54 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AskBar), findsNothing);
     expect(find.text('Scan the food label'), findsOneWidget);
+  });
+
+  testWidgets('the scanner button at the top starts a new scan', (
+    tester,
+  ) async {
+    await openScan(tester, Server(), FakeMic());
+    await tester.tap(find.byTooltip('Scan another pack'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AskBar), findsNothing);
+    expect(find.text('Scan the food label'), findsOneWidget);
+  });
+
+  testWidgets('a label without ingredients shows what it does say', (
+    tester,
+  ) async {
+    await openScan(tester, Server()..plain = true, FakeMic());
+    expect(find.text('On this label'), findsOneWidget);
+    expect(find.text('COMMODITY : RAW RICE'), findsOneWidget);
+    expect(find.textContaining('No ingredients or nutrition'), findsOneWidget);
+  });
+
+  testWidgets('the guide is shown once, and again from the help button', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'language': 'en-IN'});
+    await tester.pumpWidget(
+      Uttachathu(
+        api: ScanApi(client: MockClient(Server().handle)),
+        mic: FakeMic(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('How to scan'), findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.text('How to scan'), findsNothing);
+    expect((await SharedPreferences.getInstance()).getBool('guided'), isTrue);
+
+    await tester.tap(find.byTooltip('How to scan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Got it'), findsOneWidget);
+  });
+
+  testWidgets('the vegetarian mark and the maker are shown', (tester) async {
+    await openScan(tester, Server()..extras = true, FakeMic());
+    expect(find.text('Vegetarian mark'), findsOneWidget);
+    expect(find.text('The pack has the green mark.'), findsOneWidget);
+    expect(find.text('Made or packed by'), findsOneWidget);
+    expect(find.text('EXAMPLE FOODS'), findsOneWidget);
   });
 }

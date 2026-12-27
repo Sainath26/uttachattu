@@ -5,10 +5,38 @@ import json
 from pathlib import Path
 import re
 
-from .domain import ALLERGENS, allergens_in, preferred
+from .domain import ALLERGENS, allergens_in, maker_lines, preferred
 
 LOCALES = ("en-IN", "ta-IN", "te-IN", "hi-IN", "kn-IN")
 TEXT = {locale: json.loads((Path(__file__).parent / "text" / f"{locale}.json").read_text(encoding="utf-8")) for locale in LOCALES}
+
+# The verb after a plural name or a list, such as "నువ్వులు ఉన్నాయి". Longer phrases come first.
+PLURAL_ENDING = {"te-IN": "లు", "kn-IN": "ಗಳು", "ta-IN": "கள்"}
+PLURAL_VERBS = {
+    "te-IN": (("ఉంది. దాని", "ఉన్నాయి. వాటి"), ("ఉందని", "ఉన్నాయని"), ("ఉంది", "ఉన్నాయి"), ("వస్తుంది", "వస్తాయి"), ("లేబుల్‌లో ఉంది, కానీ దానికి", "లేబుల్‌లో ఉన్నాయి, కానీ వాటికి"),
+              ("కనిపించలేదు. అంటే ఇందులో అది లేదని", "కనిపించలేదు. అంటే ఇందులో అవి లేవని")),
+    "kn-IN": (("ಇದೆ. ಅದು", "ಇವೆ. ಅವು"), ("ಇದೆ", "ಇವೆ")),
+    "ta-IN": (("உள்ளது", "உள்ளன"),),
+    "hi-IN": (("हो सकता है", "हो सकते हैं"), ("है", "हैं")),
+}
+
+
+def is_plural(name, locale):
+    bare = re.sub(r"\s*\([^()]*\)", "", name).strip(" .")
+    english = re.search(r"[a-rt-z]s$", bare, re.I) and locale in PLURAL_ENDING
+    return "," in bare or bool(english) or bare.endswith(PLURAL_ENDING.get(locale, "\0"))
+
+
+def agree(text, names, locale):
+    """Make the verb after each plural name plural."""
+    for name in names:
+        if is_plural(name, locale):
+            for one, many in PLURAL_VERBS.get(locale, ()):
+                if f"{name} {one}" in text:
+                    text = text.replace(f"{name} {one}", f"{name} {many}")
+                    break
+    return text
+
 
 INTENTS = ("health_condition", "nutrient_amount", "ingredient_purpose", "ingredient_present", "allergen", "label_info", "off_topic")
 CONDITIONS = ("none", "diabetes", "high_blood_pressure", "allergy", "other")
@@ -126,7 +154,9 @@ class Answer:
     def say(self, template, origin, facts=(), references=(), **values):
         for reference in references:
             self.used[reference["id"]] = {"id": reference["id"], "title": reference["title"], "url": reference["url"]}
-        self.sentences.append({"template": template, "text": self.text["templates"][template].format(**values), "origin": origin,
+        text = self.text["templates"][template].format(**values)
+        text = agree(text, [values[key] for key in ("ingredient", "allergen") if key in values], self.locale)
+        self.sentences.append({"template": template, "text": text, "origin": origin,
                                "factIds": list(dict.fromkeys(facts)), "referenceIds": [r["id"] for r in references]})
 
     # Portions
@@ -270,7 +300,33 @@ class Answer:
         return "answered" if lines else "not_on_label"
 
 
-def build(plan, view, references, locale, *, profile=None, amount=None, previous=None, show_all_allergens=False):
+DIET_WORDS = re.compile(r"\bnon[\s-]*veg|\bveg(?:etarian|gie)?s?\b(?!\s+(?:oil|fat))|शाकाहार|मांसाहार|वेज(?!ि)|சைவ|வெஜ்|శాకాహార|మాంసాహార|వెజ్|ಸಸ್ಯಾಹಾರ|ಮಾಂಸಾಹಾರ|ವೆಜ್", re.I)
+MAKER_WORDS = re.compile(r"\bwho\s+(?:made|makes|packed|produced)|manufactur|\bmaker\b|\bcompany\b|\bbrand\b|\bpacke[dr]\s+by|\baddress\b|कंपनी|निर्माता|किसने|நிறுவன|தயாரித்த|தயாரிப்பாள|కంపెనీ|తయారీదారు|తయారు\s*చేసి|ಕಂಪನಿ|ತಯಾರಕ|ತಯಾರಿಸಿ", re.I)
+
+
+def label_topic(plan, question):
+    """A question about the vegetarian mark or the maker, which the planner has no separate intent for."""
+    general = plan["intent"] in {"label_info", "off_topic"} or (
+        plan["intent"] in {"ingredient_present", "ingredient_purpose", "health_condition"} and
+        plan["target"] in {"none", "not_listed"} and plan["condition"] in {"none", "other"})
+    if not general:
+        return None
+    return "diet" if DIET_WORDS.search(question) else "maker" if MAKER_WORDS.search(question) else None
+
+
+def diet_lines(facts, locale):
+    """(sentence, fact IDs) for the vegetarian mark or wording. Only what is printed, never a guess from ingredients."""
+    text, found = TEXT[locale]["diet"], [f for f in facts if f["type"] == "diet"]
+    if len({f["diet"] for f in found}) > 1:
+        return text["unclear"], [f["id"] for f in found]
+    if mark := next((f for f in found if f["seen"] == "mark"), None):
+        return text[mark["diet"]], [mark["id"]]
+    if found:
+        return TEXT[locale]["templates"]["printed"].format(printed=found[0]["original"]), [found[0]["id"]]
+    return text["missing"], []
+
+
+def build(plan, view, references, locale, *, profile=None, amount=None, previous=None, show_all_allergens=False, topic=None):
     """Compose the answer. `view` holds facts, conflicts, items and partial for the current scan."""
     answer = Answer(view, references, locale)
     profile = profile or {"conditions": [], "allergens": []}
@@ -278,6 +334,8 @@ def build(plan, view, references, locale, *, profile=None, amount=None, previous
     conditions = [plan["condition"]] if plan["condition"] != "none" else []
     allergens = [target] if target in ALLERGENS else []
     status, needs_portion = "answered", intent in {"health_condition", "nutrient_amount"}
+    if topic:
+        intent, needs_portion = topic, False
 
     if intent == "health_condition":
         if not conditions:
@@ -332,6 +390,15 @@ def build(plan, view, references, locale, *, profile=None, amount=None, previous
         else:
             answer.say("not_in_text", "notice")
             status = "not_on_label"
+    elif intent == "diet":
+        sentence, ids = diet_lines(view["facts"], locale)
+        answer.sentences.append({"template": "diet", "text": sentence, "origin": "printed" if ids else "notice", "factIds": ids, "referenceIds": []})
+    elif intent == "maker":
+        lines = maker_lines(view["facts"])
+        for fact_id, line in lines:
+            answer.say("printed", "printed", [fact_id], printed=line)
+        if not lines:
+            answer.say("not_in_text", "notice")
     elif intent == "label_info":
         status = answer.label_info()
     elif intent == "off_topic":

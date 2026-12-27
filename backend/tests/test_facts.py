@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.domain import (Block, Label, Table, allergens_in, calculate, codes_in, distinct_facts, ingredient_items,
+from app.domain import (Block, Label, Table, allergens_in, calculate, codes_in, detail_lines, distinct_facts, ingredient_items,
                         read_facts, split_items)
 from app.providers import parse_vision
 from tests import labels
@@ -217,3 +217,39 @@ def test_a_spanning_cell_keeps_later_headings_in_their_columns():
     label = parse_vision({"documents": [{"pages": [{"page_num": 1, "blocks": [
         {"reading_order": 1, "layout_tag": "table", "text": html}]}]}]})
     assert nutrients(label) == {"protein": ("8", "g", None)}
+
+
+@pytest.mark.parametrize("blocks", [
+    ("INGREDIENTS: Peanuts, Sugar, Iodised Salt. Packed by: Example Foods Pvt Ltd, Plot No. 12, Sample Town - 500001",),
+    ("INGREDIENTS: Peanuts, Sugar,", "Iodised Salt. Packed by: Example Foods Pvt Ltd, Plot No. 12,", "Industrial Area, Sample Town - 500001"),
+    ("INGREDIENTS: Peanuts, Sugar, Iodised Salt\n*Mfd. & Pkd. by: Example Foods,\nMain Road, Sample Town",),
+    ("INGREDIENTS: Peanuts, Sugar, Iodised Salt\nExample Foods Pvt. Ltd.\nMain Road, Sample Town - 500 001",),
+    ("INGREDIENTS: Peanuts, Sugar, Iodised Salt Name & Address of the Packer: Example Foods, Sample Town",),
+    ("INGREDIENTS: Peanuts, Sugar, Iodised Salt. Customer Care: Example Foods, care@example.com",)])
+def test_the_packers_address_is_not_an_ingredient(blocks):
+    facts = read_facts(Label(blocks), "p1")
+    assert [f["value"] for f in facts if f["type"] == "ingredients"] == ["Peanuts, Sugar, Iodised Salt"]
+    assert "Example Foods" in " ".join(f["original"] for f in facts if f["type"] == "text")
+
+
+def test_an_allergen_warning_after_the_address_is_kept():
+    facts = read_facts(Label(("INGREDIENTS: Sugar, Salt. Packed by: Example Foods, Sample Town - 500001. Contains Milk",)), "p1")
+    assert [f["value"] for f in facts if f["type"] == "ingredients"] == ["Sugar, Salt"]
+    assert [(f["qualifier"], f["allergens"]) for f in facts if f["type"] == "declaration"] == [("contains", ["a_milk"])]
+
+
+@pytest.mark.parametrize("value", [
+    "Refined Flour (Maida), Packed Cell Yeast, Salt", "Spices (packed by hand), Salt",
+    "Sugar, Salt, Emulsifier (INS 322), Cocoa processed at a facility that handles nuts"])
+def test_similar_words_stay_in_the_ingredients(value):
+    assert read_facts(Label(("INGREDIENTS: " + value,)), "p1")[0]["value"] == value
+
+
+RICE_BAG = Label(("SONA MASOORI RICE", "COMMODITY : RAW RICE", "NET WEIGHT : 26 KG", "M.R.P. Rs. 1650.00",
+                  "PACKED BY : EXAMPLE AGRO FOODS\nPLOT NO. 12, INDUSTRIAL AREA,\nSAMPLE TOWN - 500001", "BEST BEFORE : 12 MONTHS"))
+
+
+def test_a_label_without_ingredients_still_gives_its_details():
+    assert [line for _, line in detail_lines(read_facts(RICE_BAG, "p1"))] == [
+        "SONA MASOORI RICE", "COMMODITY : RAW RICE", "NET WEIGHT : 26 KG", "M.R.P. Rs. 1650.00", "BEST BEFORE : 12 MONTHS"]
+    assert detail_lines(read_facts(labels.l2(), "p1")) == []

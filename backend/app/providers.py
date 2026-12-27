@@ -212,7 +212,7 @@ def _region(block):
 
 
 def parse_vision(result, partial=False):
-    blocks, tables = [], []
+    blocks, tables, pictures = [], [], []
     try:
         docs = result["documents"]
         for doc in docs:
@@ -227,11 +227,13 @@ def parse_vision(result, partial=False):
                             tables.append(table)
                         else:
                             partial = True
-                    elif block["layout_tag"] not in {"image", "figure", "signature"}:
+                    elif block["layout_tag"] in {"image", "figure"}:
+                        pictures.append(Block(str(value), _region(block)))
+                    elif block["layout_tag"] != "signature":
                         blocks.append(Block(value, _region(block)))
     except (KeyError, TypeError, ValueError, AttributeError) as exc:
         raise ProviderError("invalid_output") from exc
-    return Label(tuple(blocks), tuple(tables), partial)
+    return Label(tuple(blocks), tuple(tables), partial, tuple(pictures))
 
 
 class Sarvam:
