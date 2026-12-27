@@ -1,0 +1,51 @@
+# Render setup for the backend: https://render.com/docs/blueprint-spec
+# In Render, choose New > Blueprint and pick this repository. It asks for the two private values below.
+services:
+  - type: web
+    name: uttachathu
+    runtime: python
+    region: singapore # the closest region to India
+    plan: free # sleeps after 15 minutes without use; "starter" stays awake
+    rootDir: backend
+    buildCommand: pip install -r requirements.lock
+    # Scans are held in memory, so there must be exactly one server process.
+    startCommand: uvicorn app.main:new_app --factory --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      # Private. Type these into Render, never into this file.
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: UTTACHATHU_ACCESS_KEY
+        sync: false
+      - key: UTTACHATHU_MODE
+        value: sarvam
+      - key: UTTACHATHU_SPEECH
+        value: sarvam
+      - key: UTTACHATHU_PLANNING
+        value: sarvam
+      - key: UTTACHATHU_TRANSCRIPTION
+        value: sarvam
+      # Each paid service stops after this many calls. The count starts again when the server restarts or wakes up.
+      - key: UTTACHATHU_REQUEST_LIMIT
+        value: "100"
+      # People agree to these once in the app. Changing one asks everyone again.
+      - key: UTTACHATHU_SARVAM_NOTICE
+        value: >-
+          Your label photo passes through our server, hosted by Render, to Sarvam Document AI, which reads the text.
+          Sarvam documents a default retention period of 45 days for Document AI uploads and results.
+          The text is sent to Sarvam Translate to show the label in your language.
+      - key: UTTACHATHU_SPEECH_NOTICE
+        value: >-
+          Text you choose to hear is sent to Sarvam Bulbul.
+          We have not confirmed how long Sarvam keeps it.
+      - key: UTTACHATHU_QUESTION_NOTICE
+        value: >-
+          Your question, the ingredient names and any ticked conditions are handled by our server.
+          The question and ingredient names go to Sarvam to work out what you are asking.
+          We have not confirmed how long Sarvam keeps them.
+      - key: UTTACHATHU_VOICE_NOTICE
+        value: >-
+          Your recording passes through our server to Sarvam, which turns it into text.
+          We have not confirmed how long Sarvam keeps it.

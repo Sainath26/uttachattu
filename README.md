@@ -1,6 +1,6 @@
 # Uttachathu
 
-[See the product page](https://sainath26.github.io/uttachattu/)
+[See the product page](https://sainath26.github.io/uttachattu/), which has an animated tour of the features.
 
 Ask a food packet a question in your own language, and see the proof on the label.
 
@@ -10,14 +10,16 @@ It never says a food is safe or unsafe. If the label doesn't answer the question
 
 ## What it shows
 
-- **Ingredients, allergens and nutrition**, with the sugar worked out for the whole pack.
+- **Ingredients, allergens and nutrition**, with the sugar worked out for the whole pack. Tap a common additive to see what it does.
 - **Best before date**, and how long is left from today. It also works from "best before 6 months from packing" and a packing date. If a date has no heading, the app says how it was read and asks you to check the pack.
 - **Vegetarian or non-vegetarian mark**, when the printed mark or wording is seen. It is never guessed from the ingredients.
 - **Who made or packed it**, exactly as printed.
 - **What WHO says** about additives, sugar, salt and fats, in three groups.
 - **Other label details**, for packs without an ingredients list, such as a rice bag.
 
-Each part can be read aloud. One pack can have up to six photos, and a scan is deleted after ten minutes. A short guide explains the first scan.
+Each part can be read aloud. One pack can have up to six photos. A short guide explains the first scan, and the **?** button opens it again.
+
+You can ask questions such as "How much sugar is in it?", "Is this vegetarian?", "Who made this?" or "How long can I use it?". You can also add family members with their allergies or health conditions, so that answers show the label facts that matter to them.
 
 ### The WHO groups
 
@@ -47,7 +49,16 @@ The Android app uses Flutter and talks only to a FastAPI backend.
 | Explain an additive or ingredient | A small reference file with [cited sources](backend/reference/SOURCES.md) |
 | Read the answer aloud | Sarvam Bulbul |
 
-The language model never writes a number or a sentence that you see. Names in family profiles stay on the phone.
+The language model never writes a number or a sentence that you see.
+
+## Privacy
+
+- **You agree once.** Before the first photo is sent, one screen explains what goes to Sarvam: photos, questions, voice recordings and text to be read aloud. It covers later scans too. The app asks again only if these notices change. To read them again, tap **?** and then **What you agreed to**.
+- **You choose each photo.** A photo leaves the phone only when you tap **Send photo**.
+- **Our server keeps little.** A scan is held in memory and deleted after ten minutes, or sooner if you start another.
+- **Sarvam may keep data.** It documents a [45-day default](https://docs.sarvam.ai/doc-ai/resources/data-retention) for Document AI photos and results. The period for its other services depends on your Sarvam workspace.
+- **Names stay on the phone.** Only the allergies and conditions you tick are sent to our server with a question.
+- **WHO is never contacted during a scan.** The app uses a saved copy of its information.
 
 ## Run locally
 
@@ -71,7 +82,7 @@ flutter pub get
 flutter run
 ```
 
-Tap **Open synthetic example** to try the flow without a Sarvam account. For a live scan, copy [.env.example](.env.example) to `.env` at the repository root, supply your Sarvam key and set a private demo access code. Restart the backend and enter the demo code in the app. The app displays the processing notice before upload.
+Tap **Open synthetic example** to try the flow without a Sarvam account. For a live scan, copy [.env.example](.env.example) to `.env` at the repository root, supply your Sarvam key and set a private demo access code. Restart the backend and enter the demo code in the app. The app shows your processing notices once, on the agreement screen before the first photo. If you change a notice, everyone is asked to agree again.
 
 ## Checks
 
@@ -91,4 +102,24 @@ We have used the app on an Android phone with real packs, and fixed problems fou
 
 The Tamil, Telugu, Hindi and Kannada wording is a draft that fluent speakers still need to check.
 
+The detailed privacy notices are in English only. The short summary above them is in all five languages.
+
 Questions, voice and read-aloud are off by default in live mode. Turn them on with the settings in [.env.example](.env.example) after confirming the processing terms and your Sarvam data retention period.
+
+### Put the backend online
+
+[render.yaml](render.yaml) sets the backend up on [Render](https://render.com). Choose **New > Blueprint**, pick this repository, and type in your Sarvam key and a long, private access code. Then build the app with the address Render gives you:
+
+```powershell
+flutter build apk --release --dart-define=UTTACHATHU_API=https://your-service.onrender.com
+```
+
+The free plan sleeps after 15 minutes without use, so the first scan after a break can fail while it wakes. The call limit starts again each time the server restarts.
+
+### Before a public launch
+
+- Use an always-on plan. Scans are held in memory, so run a single server process.
+- Replace the shared demo code with limits for each user, and review `UTTACHATHU_REQUEST_LIMIT`, which stops each paid service after a set number of calls.
+- Sign the release build with a private key. It uses the debug key now.
+- Publish a privacy policy and translate the detailed notices.
+- Have fluent speakers check the wording, and try many more real packs.

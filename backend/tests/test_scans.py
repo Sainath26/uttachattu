@@ -214,3 +214,12 @@ def test_a_brief_network_fault_while_waiting_is_ridden_out(monkeypatch):
 
     monkeypatch.setattr("app.providers.asyncio.sleep", no_wait)
     assert asyncio.run(Sarvam("key", httpx.MockTransport(handler)).read(b"photo")).blocks == ()
+
+
+def test_only_the_health_check_works_without_the_access_code():
+    with TestClient(new_app(configure({"UTTACHATHU_ACCESS_KEY": "right"}))) as client:
+        assert client.get("/health").json() == {"ok": True, "fixture": True}
+        for path in ("/v1/capabilities", "/health/", "/openapi.json"):
+            assert client.get(path).status_code == 401
+            assert client.get(path, headers={"X-Demo-Key": "wrong"}).status_code == 401
+        assert client.get("/v1/capabilities", headers={"X-Demo-Key": "right"}).status_code == 200

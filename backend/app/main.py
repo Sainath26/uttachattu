@@ -222,7 +222,8 @@ def new_app(routes=None):
 
     @app.middleware("http")
     async def no_cache(request: Request, next_handler):
-        if routes.access_key and not secrets.compare_digest(
+        # The host checks /health without a code. It says only that the server is running.
+        if routes.access_key and request.url.path != "/health" and not secrets.compare_digest(
             request.headers.get("X-Demo-Key", "").encode(), routes.access_key.encode()
         ):
             return JSONResponse({"code": "access_required"}, 401)
