@@ -8,6 +8,29 @@ Uttachathu scans an English label and shows the ingredients and nutrition in Eng
 
 It never says a food is safe or unsafe. If the label doesn't answer the question, it says so.
 
+## What it shows
+
+- **Ingredients, allergens and nutrition**, with the sugar worked out for the whole pack.
+- **Best before date**, and how long is left from today. It also works from "best before 6 months from packing" and a packing date. If a date has no heading, the app says how it was read and asks you to check the pack.
+- **Vegetarian or non-vegetarian mark**, when the printed mark or wording is seen. It is never guessed from the ingredients.
+- **Who made or packed it**, exactly as printed.
+- **What WHO says** about additives, sugar, salt and fats, in three groups.
+- **Other label details**, for packs without an ingredients list, such as a rice bag.
+
+Each part can be read aloud. One pack can have up to six photos, and a scan is deleted after ten minutes. A short guide explains the first scan.
+
+### The WHO groups
+
+WHO does not grade ingredients. A, B and C are our own groups, based on what WHO publishes, and the app says so on screen.
+
+| Group | Meaning | Example |
+| --- | --- | --- |
+| A | The joint FAO/WHO expert committee on food additives saw no need for a daily limit | Citric acid (INS 330) |
+| B | The committee set a daily limit, which the app shows | Sunset yellow FCF (INS 110) |
+| C | WHO advises limiting it | Sugar, salt, palm oil, hydrogenated fat |
+
+A group is not a verdict on the food, because the amount matters. Ingredients we have no WHO information for get no group. The data covers 57 additives and is listed in [SOURCES.md](backend/reference/SOURCES.md).
+
 ## How it works
 
 The Android app uses Flutter and talks only to a FastAPI backend.
@@ -18,7 +41,9 @@ The Android app uses Flutter and talks only to a FastAPI backend.
 | Translate ingredients and allergen statements | Sarvam Translate |
 | Turn a spoken question into text | Sarvam Saaras |
 | Work out what is being asked | Sarvam 105B, choosing only from fixed options |
-| Find the facts, do the sums and write the answer | Our code, with fixed sentence templates |
+| Find the facts, work out dates and totals, and write the answer | Our code, with fixed sentence templates |
+| Find the vegetarian mark | Our code checks its shape and colour in the photo, helped by Document AI's description |
+| Group ingredients by WHO information | A small reference file read from WHO's own pages |
 | Explain an additive or ingredient | A small reference file with [cited sources](backend/reference/SOURCES.md) |
 | Read the answer aloud | Sarvam Bulbul |
 
@@ -60,6 +85,10 @@ $env:UTTACHATHU_LIVE_TEST = '1'
 & .venv/Scripts/python.exe -m pytest -q -s -m live
 ```
 
-The app has not been tested on a phone, with real packets or with real voices yet. The Tamil, Telugu, Hindi and Kannada wording is a draft that fluent speakers still need to check.
+## Where it stands
+
+We have used the app on an Android phone with real packs, and fixed problems found that way. The newest parts (dates, the vegetarian mark, the maker and the WHO groups) have been checked mostly with generated labels, so they need more real packs. Faint stamps, glare and tilted marks can still be missed. Always check the pack itself, especially for allergies and dates.
+
+The Tamil, Telugu, Hindi and Kannada wording is a draft that fluent speakers still need to check.
 
 Questions, voice and read-aloud are off by default in live mode. Turn them on with the settings in [.env.example](.env.example) after confirming the processing terms and your Sarvam data retention period.

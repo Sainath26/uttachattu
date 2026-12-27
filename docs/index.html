@@ -2,18 +2,18 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Uttachathu food label reader</title>
-<meta name="description" content="An Android app in development that reads English food labels and shows them in Tamil, Telugu or English.">
+<meta name="description" content="An Android app in development that reads English food labels and shows them in Tamil, Telugu, Hindi, Kannada or English.">
 <meta property="og:title" content="Uttachathu">
 <meta property="og:description" content="Know what’s in the packet, in your own language. An Android app in development.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffb81f'/%3E%3Cpath d='M9 8v9a7 7 0 0 0 14 0V8' fill='none' stroke='%23123c2f' stroke-width='4.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;600&family=Anek+Latin:wght@400;500;600;700&family=Anek+Tamil:wght@400;500;600;700&family=Anek+Telugu:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;500;600&family=Anek+Kannada:wght@400;500;600&family=Anek+Latin:wght@400;500;600;700&family=Anek+Tamil:wght@400;500;600;700&family=Anek+Telugu:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light;--ink:#15211c;--soft:#55635c;--line:#dde3df;--mango:#ffb81f;--green:#123c2f;--gut:max(5vw,20px)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
-body{margin:0;background:#fff;color:var(--ink);font:400 18px/1.55 "Anek Latin","Anek Tamil","Anek Telugu","Anek Devanagari",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:#fff;color:var(--ink);font:400 18px/1.55 "Anek Latin","Anek Tamil","Anek Telugu","Anek Devanagari","Anek Kannada",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,p,ul,dl,dd{margin:0}
 h1,h2{font-weight:600;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
 h1{font-size:clamp(38px,5vw,64px)} h2{font-size:clamp(31px,3.6vw,46px)}
@@ -69,6 +69,7 @@ nav b{font-size:22px;font-weight:700;letter-spacing:-.01em} nav a{padding:10px 0
 .more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(40px,7vw,100px);margin-top:clamp(40px,5vw,64px)}
 .more p{margin-top:6px;color:var(--soft);max-width:32em}
 .plan{border-top:1px solid var(--line)}
+.plan .note{font-size:20px;margin-top:20px;max-width:36em}
 .plan dl{margin-top:clamp(32px,4vw,52px)}
 .plan dl>div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:6px 32px;padding:24px 0;border-top:1px solid var(--line)}
 .plan dt{font-size:22px;font-weight:600;line-height:1.35} .plan dd{font-size:20px;max-width:36em}
@@ -90,7 +91,7 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
 <div class="hero">
   <div class="pitch">
     <h1>Know what’s in the packet, in your own language.</h1>
-    <p>Uttachathu reads the small English print on packaged food and shows it to you in Tamil, Telugu or Hindi. Then you can ask it questions.</p>
+    <p>Uttachathu reads the small English print on packaged food and shows it to you in Tamil, Telugu, Hindi or Kannada. Then you can ask it questions.</p>
     <p class="state">Coming to Android. In development now.</p>
   </div>
   <div class="pack"></div>
@@ -101,7 +102,7 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
     <p>Net quantity: 250 ml</p>
   </div>
   <div class="pick" role="group" aria-label="Language shown on the phone">
-      <button type="button" data-l="ta" lang="ta" aria-pressed="true">தமிழ்</button><button type="button" data-l="te" lang="te" aria-pressed="false">తెలుగు</button><button type="button" data-l="en" aria-pressed="false">English</button>
+      <button type="button" data-l="ta" lang="ta" aria-pressed="true">தமிழ்</button><button type="button" data-l="te" lang="te" aria-pressed="false">తెలుగు</button><button type="button" data-l="hi" lang="hi" aria-pressed="false">हिन्दी</button><button type="button" data-l="kn" lang="kn" aria-pressed="false">ಕನ್ನಡ</button><button type="button" data-l="en" aria-pressed="false">English</button>
     </div>
   <div class="phone"><div class="screen" id="screen" lang="ta" aria-live="polite">
     <h3 data-k="sugar">மொத்த சர்க்கரை</h3>
@@ -128,13 +129,33 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
   <p class="en">Total sugars in the whole pack: 15 grams, or about 3.5 teaspoons. The label can’t tell you what is safe for a particular person. Please check with a doctor.</p></div>
 </div></section>
 
+<section class="band finds"><div class="in">
+  <h2>More answers from the same pack</h2>
+  <div class="more">
+    <div><h3>How long it will keep</h3><p>The pack says “best before 6 months from packing” and is stamped 15/11/26. The app works out 15 May 2027, then counts the time left from today.</p></div>
+    <div><h3>Vegetarian or not</h3><p>It looks for the printed green or brown mark. If it can’t see one, it says so and never guesses from the ingredients.</p></div>
+    <div><h3>Who made it</h3><p>The maker’s name, address and customer care number, kept exactly as printed.</p></div>
+    <div><h3>Packs without a list</h3><p>A rice bag may have no ingredients or nutrition table. You still get its product, weight, price and dates.</p></div>
+  </div>
+</div></section>
+
+<section class="band plan"><div class="in">
+  <h2>What WHO says about the ingredients</h2>
+  <p class="soft note">WHO doesn’t grade ingredients. These three groups are ours, based on what WHO publishes. A group isn’t a verdict on the food, because the amount matters.</p>
+  <dl>
+    <div><dt>A. No daily limit needed</dt><dd>The joint FAO/WHO expert committee on food additives saw no need for one. Citric acid (INS 330) is an example.</dd></div>
+    <div><dt>B. Has a daily limit</dt><dd>The committee set a limit, and the app shows it. For sunset yellow (INS 110), it is up to 4 mg a day for each kg of body weight.</dd></div>
+    <div><dt>C. WHO advises limiting</dt><dd>Sugar, salt, palm oil and hydrogenated fat, from <a href="https://www.who.int/news-room/fact-sheets/detail/healthy-diet">WHO’s healthy diet advice</a>.</dd></div>
+  </dl>
+</div></section>
+
 <section class="band"><div class="in">
   <h2>Made for reading, not scoring</h2>
   <div class="more">
     <div><h3>The original stays with you</h3><p>Open the English wording and your photo at any time to compare.</p></div>
     <div><h3>Unclear stays unclear</h3><p>If part of the label can’t be read, the app asks for another photo. It doesn’t guess the number.</p></div>
-    <div><h3>Front, back and side</h3><p>Add up to three photos of one pack. If two readings disagree, you choose the right one.</p></div>
-    <div><h3>Listen instead</h3><p>Have the answer, ingredients or nutrition read aloud.</p></div>
+    <div><h3>Front, back and side</h3><p>Add up to six photos of one pack. If two readings disagree, you choose the right one.</p></div>
+    <div><h3>Listen instead</h3><p>Have the answer, ingredients, nutrition or best before date read aloud.</p></div>
     <div><h3>No health scores</h3><p>It tells you what is printed and leaves the decision to you.</p></div>
     <div><h3>You approve each photo</h3><p>Nothing is sent until you say so. Sarvam reads the photo and <a href="https://docs.sarvam.ai/doc-ai/resources/data-retention">keeps it for 45 days by default</a>.</p></div>
   </div>
@@ -143,8 +164,8 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
 <section class="band plan" id="coming"><div class="in">
   <h2>What’s coming</h2>
   <dl>
-    <div><dt>Built, now in testing</dt><dd>Label reading in English, Tamil, Telugu and <span lang="hi">हिन्दी</span> (Hindi), whole-pack totals, spoken and typed questions, explanations of common additives, and read-aloud.</dd></div>
-    <div><dt>Before launch</dt><dd>Trying it on real packets with real voices, and having fluent speakers check every language.</dd></div>
+    <div><dt>Built, now in testing</dt><dd>Label reading in English, Tamil, Telugu, Hindi and Kannada, whole-pack totals, best before dates, the vegetarian mark, maker’s details, WHO information, spoken and typed questions, explanations of common additives, and read-aloud.</dd></div>
+    <div><dt>Before launch</dt><dd>Trying it on many more real packets and voices, and having fluent speakers check every language.</dd></div>
     <div><dt>Ideas for later</dt><dd>A daily sugar budget, comparing two packs, and sending an answer to family as a voice note.</dd></div>
   </dl>
 </div></section>
@@ -155,7 +176,7 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
   <p>The drink and screens on this page are illustrations. Always check the packet itself, especially for allergies.</p></div>
 </div></footer>
 <script>{
-const T={ta:{},te:{sugar:"మొత్తం చక్కెర",whole:"మొత్తం ప్యాక్",energy:"శక్తి",protein:"ప్రోటీన్",ing:"పదార్థాలు",list:"నీరు, పాలు, చక్కెర, ఆమ్లత నియంత్రకం (INS 330)",all:"అలెర్జీ సమాచారం",nut:"వేరుశెనగలు ఉండవచ్చు",listen:"వినండి",orig:"అసలు లేబుల్"},en:{sugar:"Total sugars",whole:"Whole pack",energy:"Energy",protein:"Protein",ing:"Ingredients",list:"Water, milk, sugar, acidity regulator (INS 330)",all:"Allergen statement",nut:"May contain peanuts",listen:"Listen",orig:"Original label"}};
+const T={ta:{},te:{sugar:"మొత్తం చక్కెర",whole:"మొత్తం ప్యాక్",energy:"శక్తి",protein:"ప్రోటీన్",ing:"పదార్థాలు",list:"నీరు, పాలు, చక్కెర, ఆమ్లత నియంత్రకం (INS 330)",all:"అలెర్జీ సమాచారం",nut:"వేరుశెనగలు ఉండవచ్చు",listen:"వినండి",orig:"అసలు లేబుల్"},hi:{sugar:"कुल चीनी",whole:"पूरा पैक",energy:"ऊर्जा",protein:"प्रोटीन",ing:"सामग्री",list:"पानी, दूध, चीनी, अम्लता नियामक (INS 330)",all:"एलर्जी की जानकारी",nut:"मूंगफली हो सकती है",listen:"सुनें",orig:"असली लेबल"},kn:{sugar:"ಒಟ್ಟು ಸಕ್ಕರೆ",whole:"ಇಡೀ ಪ್ಯಾಕ್",energy:"ಶಕ್ತಿ",protein:"ಪ್ರೋಟೀನ್",ing:"ಪದಾರ್ಥಗಳು",list:"ನೀರು, ಹಾಲು, ಸಕ್ಕರೆ, ಆಮ್ಲೀಯತೆ ನಿಯಂತ್ರಕ (INS 330)",all:"ಅಲರ್ಜಿ ಮಾಹಿತಿ",nut:"ಕಡಲೆಕಾಯಿ ಇರಬಹುದು",listen:"ಕೇಳಿ",orig:"ಮೂಲ ಲೇಬಲ್"},en:{sugar:"Total sugars",whole:"Whole pack",energy:"Energy",protein:"Protein",ing:"Ingredients",list:"Water, milk, sugar, acidity regulator (INS 330)",all:"Allergen statement",nut:"May contain peanuts",listen:"Listen",orig:"Original label"}};
 const s=document.getElementById("screen"),k=s.querySelectorAll("[data-k]"),b=document.querySelectorAll("[data-l]");
 k.forEach(e=>T.ta[e.dataset.k]=e.textContent);
 b.forEach(x=>x.onclick=()=>{const l=x.dataset.l;s.lang=l;k.forEach(e=>e.textContent=T[l][e.dataset.k]);b.forEach(y=>y.setAttribute("aria-pressed",y===x))});
