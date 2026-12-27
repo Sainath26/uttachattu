@@ -1,15 +1,17 @@
+import asyncio
 from dataclasses import replace
 from decimal import Decimal
 from io import BytesIO
 import time
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from app.domain import Label, calculate, distinct_facts, read_facts
 from app.main import new_app
-from app.providers import Bulbul, FixtureTranslator, configure, parse_vision
+from app.providers import Bulbul, FixtureTranslator, Sarvam, configure, parse_vision
 
 
 def picture():
@@ -166,3 +168,49 @@ def test_a_rice_bag_shows_and_reads_its_details():
             "locale": "ta-IN", "sectionId": "details"})
         assert reply.status_code == 200
         assert said == ["இந்த லேபிளில் உள்ளவை. " + section["text"]]
+
+
+def test_a_new_scan_replaces_one_whose_delete_was_lost():
+    with TestClient(new_app(configure({}))) as client:
+        url, headers, _ = snapshot(client, submit(client))
+        second = submit(client, request="second-test-request")
+        assert second.status_code == 202
+        assert client.get(url, headers=headers).status_code == 410
+        assert snapshot(client, second)[2]["state"] in {"ready", "partial"}
+
+
+def test_six_photos_can_be_added_for_one_pack():
+    with TestClient(new_app(configure({}))) as client:
+        most = client.get("/v1/capabilities").json()["maxPhotos"]
+        assert most == 6
+        url, headers, data = snapshot(client, submit(client))
+        for count in range(2, most + 2):
+            reply = client.post(url + "/panels", headers=headers, files={"photo": ("label.jpg", picture(), "image/jpeg")},
+                                data={"noticeRevision": "fixture-v1", "revision": data["revision"], "requestId": f"photo-number-{count}"})
+            assert reply.status_code == (202 if count <= most else 429)
+            if count <= most:
+                for _ in range(50):
+                    data = client.get(url, headers=headers).json()
+                    if not data["pendingSections"]:
+                        break
+                    time.sleep(.01)
+
+
+def test_a_brief_network_fault_while_waiting_is_ridden_out(monkeypatch):
+    calls = []
+
+    def handler(request):
+        calls.append(request.url.path)
+        if request.method == "POST":
+            return httpx.Response(200, json={"job_id": "12345678-1234-1234-1234-123456789012"})
+        if request.url.path.endswith("/status"):
+            if sum(path.endswith("/status") for path in calls) == 1:
+                raise httpx.ReadTimeout("slow")
+            return httpx.Response(200, json={"status": "completed"})
+        return httpx.Response(200, json={"documents": []})
+
+    async def no_wait(_):
+        pass
+
+    monkeypatch.setattr("app.providers.asyncio.sleep", no_wait)
+    assert asyncio.run(Sarvam("key", httpx.MockTransport(handler)).read(b"photo")).blocks == ()

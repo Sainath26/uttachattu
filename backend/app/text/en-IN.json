@@ -6,7 +6,67 @@
   "unclear": "I saw both a vegetarian and a non-vegetarian mark. Please check the pack.",
   "missing": "I did not see a vegetarian or non-vegetarian mark in the photo. It is often on the front of the pack."
  },
+ "who": {
+  "A": "No daily limit needed",
+  "B": "Has a daily limit",
+  "C": "WHO advises limiting",
+  "limit": "up to {x} mg a day for each kg of body weight",
+  "sugars": "less than 50 g of free sugars a day",
+  "salt": "less than 5 g of salt a day",
+  "satfat": "saturated fat: no more than 10% of the day's energy",
+  "transfat": "trans fat: no more than 1% of the day's energy",
+  "about": "A, B and C are groups made by this app from WHO information. WHO does not grade ingredients, and a group does not judge this food. The amount matters.",
+  "rest": "Ingredients without a group: {n}. The app has no WHO information for them.",
+  "none": "I have no WHO information for the ingredients I read."
+ },
+ "dates": {
+  "guessed": "The date had no clear heading, so I worked out what it means. Please check it on the pack.",
+  "lone": "I saw the date {date}, but it had no heading. I cannot tell whether it is the packing date or the expiry date. Please check the pack.",
+  "best": "Best before",
+  "expiry": "Use by",
+  "left": "{label}: {date}. {span} left from today.",
+  "today": "{label}: {date}. That is today.",
+  "passed": "{label}: {date}. This date passed {span} ago.",
+  "counted": "The pack says {length} from packing. Packed: {made}. That is about {date}.",
+  "lasts": "The pack says {length} from packing, but I could not read the packing date. Add a photo of the printed date.",
+  "unclear": "I could not read the dates clearly. Please check them on the pack.",
+  "missing": "I did not see a best before date in the photo. Look for a date stamped on the seal, base or lid, and add a photo of it.",
+  "opened": "Once opened, follow the storage advice on the pack.",
+  "day": [
+    "{n} day",
+    "{n} days"
+  ],
+  "week": [
+    "{n} week",
+    "{n} weeks"
+  ],
+  "month": [
+    "{n} month",
+    "{n} months"
+  ],
+  "year": [
+    "{n} year",
+    "{n} years"
+  ],
+  "join": "{a} and {b}",
+  "months": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+  ]
+ },
  "headings": {
+  "date": "Best before",
+  "who": "What WHO says",
   "diet": "Vegetarian mark",
   "maker": "Made or packed by",
   "details": "On this label",

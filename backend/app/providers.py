@@ -262,7 +262,8 @@ class Sarvam:
 
     async def read(self, jpeg):
         async with self.client() as client:
-            job = self.json(await client.post("/doc-ai/v1/job/parse",
+            # Sending a large photo can take several seconds on a slow connection.
+            job = self.json(await client.post("/doc-ai/v1/job/parse", timeout=25,
                 files={"file": ("label.jpg", jpeg, "image/jpeg")},
                 data={"language": "en-IN", "output_format": "html"}))
             try:
@@ -271,7 +272,11 @@ class Sarvam:
                 raise ProviderError("invalid_output") from exc
             route = "/doc-ai/v1/job/" + job_id
             while True:
-                reply = await client.get(route + "/status")
+                try:
+                    reply = await client.get(route + "/status")
+                except httpx.TransportError:
+                    await asyncio.sleep(1)  # a brief network fault; the caller limits the total time
+                    continue
                 if reply.status_code in (429, 502, 503, 504):
                     try:
                         delay = max(1, float(reply.headers.get("Retry-After", "1")))
@@ -281,7 +286,7 @@ class Sarvam:
                     reply = await client.get(route + "/status")
                 status = self.json(reply).get("status")
                 if status in {"completed", "partially_completed"}:
-                    return parse_vision(self.json(await client.get(route + "/results")),
+                    return parse_vision(self.json(await client.get(route + "/results", timeout=15)),
                                         status == "partially_completed")
                 if status not in {"pending", "running", "processing", "queued", "in_progress"}:
                     raise ProviderError("unreadable")

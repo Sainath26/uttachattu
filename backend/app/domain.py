@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_CEILING, ROUND_HALF_UP
 import re
 
+from .dates import START as DATE_START, is_date_line
+
 
 @dataclass(frozen=True)
 class Block:
@@ -56,7 +58,7 @@ PLAIN_PACK = re.compile(rf"(?:(?:total|pack(?:et|age)?|product)\s+)?(?:weight|wt
 BARE_PACK = re.compile(rf"(?:{PACK_AMOUNT.pattern})[\s.]*(?:℮|e\b|only|pack|packet|pouch|tin|can|jar|bottle)?[\s.]*", re.I)
 CODE = re.compile(r"(?<![\d.])(\d{3,4}[a-f]?(?:\s?\((?:i|ii|iii|iv|v|vi|vii|viii|ix|x)\))?)(?!\s*(?:%|g\b|mg\b|ml\b|\d|\.\d))", re.I)
 STOP = re.compile(
-    rf"^(?:{PACK_WORDS}|allerg|contains\b|may\s+contain|nutrition|storage|store\b|keep\b|best\s+before|use\s+by|expiry|"
+    rf"^(?:{PACK_WORDS}|allerg|contains\b|may\s+contain|nutrition|storage|store\b|keep\b|best\s+(?:before|by)|use\s+(?:by|before)|exp(?:iry|\b)|ub[db]\b|bb[de]?\b|"
     r"mfg|mfd|pkd|manufactur|marketed|packed|packaged|imported|customer|consumer|address|batch|lot\b|m\.?r\.?p|fssai|"
     r"lic\b|date\b|directions?|how\s+to|usage|instructions?|warning|serving|for\s+feedback|country\s+of)", re.I)
 
@@ -188,6 +190,8 @@ def _before_address(line):
         # An open bracket, such as "Spices (packed by hand", belongs to the ingredient.
         if not _open(line[:maker.start()].rstrip(" ,;&")):
             return line[:maker.start()].rstrip(" *•|-–"), line[maker.start():]
+    if (dates := DATE_START.search(line)) and dates.start() and not _open(line[:dates.start()].rstrip(" ,;&")):
+        return line[:dates.start()].rstrip(" *•|-–"), line[dates.start():]
     if address := ADDRESS.search(line):
         stop = line.rfind(". ", 0, address.start())
         return (line[:stop + 1], line[stop + 2:].strip()) if stop > 0 else ("", line)
@@ -419,7 +423,7 @@ def read_facts(label: Label, panel: str) -> list[dict]:
                 close()
                 ingredients = {"text": start[1] or "", "original": line, "source": [source], "region": block.region, "last": block}
                 continue
-            ends = address or STOP.match(line.lstrip(" *•|-–")) or PLAIN_PACK.match(line) or (lone and not _open(ingredients["text"] if ingredients else ""))
+            ends = address or is_date_line(line) or STOP.match(line.lstrip(" *•|-–")) or PLAIN_PACK.match(line) or (lone and not _open(ingredients["text"] if ingredients else ""))
             if ingredients is not None and not ends:
                 ingredients["text"] += (" " if ingredients["text"] else "") + line
                 ingredients["original"] += "\n" + line
@@ -526,7 +530,7 @@ def _read_table(table, prefix, serve_size, add):
             else:
                 found.pop(0, None)
             headings |= found
-            if not found and len(cells) > 1 and len(text) > 2 and row_index:
+            if not found and len(cells) > 1 and len(text) > 2 and (row_index or DATE_START.search(text)):
                 add("other", text, [f"{row}c0"], table.region)
             continue
         if not headings and title_basis:

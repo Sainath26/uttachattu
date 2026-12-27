@@ -21,7 +21,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field
 import httpx
 
-from .answers import CARRIED, LOCALES, SUGGESTIONS, TEXT, agree, build, check_plan, diet_lines, label_topic, nutrition_text, spoken_amount, suggestions
+from .answers import CARRIED, LOCALES, SUGGESTIONS, TEXT, agree, build, check_plan, date_lines, diet_lines, label_topic, nutrition_text, spoken_amount, suggestions, who_section
 from .domain import ALLERGENS, add_mark, calculate, detail_lines, distinct_facts, ingredient_items, maker_lines, read_facts, split_items
 from .marks import find_mark
 from .providers import ProviderError, configure, local_settings
@@ -33,6 +33,7 @@ MAX_PIXELS = 12_000_000
 MAX_AUDIO_BYTES = 600 * 1024
 MAX_AUDIO_SECONDS = 15.5  # 15 seconds, plus a little for the recorder's last buffer
 MAX_QUESTIONS = 20
+MAX_PHOTOS = 6  # ingredients, nutrition, the front, the date stamp, and two more tries
 BATCH_LINES, BATCH_CHARS = 20, 1800
 QUALIFIERS = {
     "en-IN": {"contains": "Contains {x}", "mayContain": "May contain {x}"},
@@ -42,7 +43,7 @@ QUALIFIERS = {
     "kn-IN": {"contains": "{x} ಇದೆ", "mayContain": "{x} ಇರಬಹುದು"},
 }
 LOG = logging.getLogger("uvicorn.error")
-READ_SECONDS = 28  # large, busy photos such as a rice bag take longer
+READ_SECONDS = 35  # large, busy photos such as a rice bag take longer
 PROCESSING_ERRORS = (ProviderError, httpx.HTTPError, TimeoutError)
 
 
@@ -379,6 +380,12 @@ def new_app(routes=None):
             scan.sections.append({"id": name, "locale": scan.locale, "sourceIds": ids, "text": text, "original": text,
                                   "origin": "printed", "kind": name.split("_")[0], "untranslated": [], "playback": routes.speaker is not None})
 
+        if who := who_section(ingredient_items(resolved), scan.locale, scan.translations):
+            facts = [row["factId"] for part in who["groups"] for row in part["rows"]]
+            printed_section("who", "\n".join([*who["lines"], who["about"]]), list(dict.fromkeys(facts)))
+            scan.sections[-1] |= {"origin": "reference", "groups": who["groups"], "about": who["about"], "rest": who["rest"]}
+        lines, ids, found = date_lines(resolved, scan.locale)
+        printed_section("date" if found else "date_missing", "\n".join(lines), ids)
         sentence, ids = diet_lines(resolved, scan.locale)
         printed_section("diet" if ids else "diet_missing", sentence, ids)
         # Names, addresses and phone numbers stay as printed, because a translated one could not be used.
@@ -415,7 +422,7 @@ def new_app(routes=None):
             scan.picks.clear()
         except PROCESSING_ERRORS as exc:
             code = "timeout" if isinstance(exc, TimeoutError) else getattr(exc, "code", "unavailable")
-            LOG.warning("Photo not read after %.1f s: %s", monotonic() - began, code)
+            LOG.warning("Photo not read after %.1f s: %s (%s)", monotonic() - began, code, type(exc.__cause__ or exc).__name__)
             issue(scan, "label", code)
             if not scan.facts:
                 scan.state = "failed"
@@ -459,7 +466,7 @@ def new_app(routes=None):
                 "voiceLocales": LOCALES if routes.planner and routes.transcriber else [],
                 "questionNotice": routes.question_notice, "voiceNotice": routes.voice_notice,
                 "noticeRevision": routes.revision, "photoNotice": routes.notice,
-                "fixture": routes.fixture, "maxBytes": MAX_BYTES, "maxPixels": MAX_PIXELS}
+                "fixture": routes.fixture, "maxBytes": MAX_BYTES, "maxPixels": MAX_PIXELS, "maxPhotos": MAX_PHOTOS}
 
     @app.post("/v1/scans", status_code=202)
     async def start(photo: UploadFile = File(), locale: str = Form(),
@@ -480,9 +487,12 @@ def new_app(routes=None):
             if scan.deleted:
                 fail(410, "expired")
             return scan.handle()
-        if any(cid == clientId and not scan.deleted for (cid, _), (_, scan) in creations.items()):
-            fail(409, "active_scan")
         open_read_slot()
+        # A phone has one scan at a time. Its request to delete the last one may have been lost, so a new scan replaces it.
+        for (owner, _), (_, old) in creations.items():
+            if owner == clientId and not old.deleted:
+                old.deleted = True
+                old.clear()
         scan = Scan(secrets.token_urlsafe(12), secrets.token_urlsafe(24), locale, utcnow() + timedelta(minutes=10))
         scans[scan.id] = scan
         creations[key] = (digest, scan)
@@ -504,7 +514,7 @@ def new_app(routes=None):
         identity = ("panel", sha256(data).hexdigest())
         if not check_write(scan, revision, requestId, identity):
             return show(scan)
-        if len(scan.panels) >= 3:
+        if len(scan.panels) >= MAX_PHOTOS:
             fail(429, "too_many_panels")
         open_read_slot()
         panel = f"p{len(scan.panels) + 1}"
@@ -627,7 +637,7 @@ def new_app(routes=None):
             answer = build(plan, view, references, scan.locale, profile=body.profile.model_dump(),
                            amount=spoken_amount(question), previous=follows and follows["portion"],
                            show_all_allergens=body.suggestion == "allergens",
-                           topic=label_topic(plan, question) if question else None)
+                           topic=label_topic(plan, question) if question else "date" if body.suggestion == "dates" else None)
             answer_id = f"q{scan.asked}"
             scan.answers.append({"id": answer_id, "plan": plan, "portion": answer.pop("portion"),
                                  "text": " ".join(s["text"] for s in answer["sentences"])})

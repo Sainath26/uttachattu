@@ -91,7 +91,7 @@ def test_the_maker_is_kept_as_printed_and_apart_from_other_lines():
 @pytest.mark.parametrize("question,expected", [
     ("Is this vegetarian?", "diet"), ("ఇది శాకాహారమా?", "diet"), ("ಇದು ಸಸ್ಯಾಹಾರವೇ?", "diet"), ("क्या यह शाकाहारी है?", "diet"),
     ("இது சைவமா?", "diet"), ("Who made this?", "maker"), ("దీన్ని ఏ కంపెనీ తయారు చేసింది?", "maker"),
-    ("Does it have vegetable oil?", None), ("Is there veg oil?", None), ("When does it expire?", None)])
+    ("Does it have vegetable oil?", None), ("Is there veg oil?", None), ("When does it expire?", "date")])
 def test_topics(question, expected):
     plan = {"intent": "label_info", "condition": "none", "target": "none"}
     assert label_topic(plan, question) == expected

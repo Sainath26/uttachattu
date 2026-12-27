@@ -59,12 +59,17 @@ class Server {
   bool guessed = false;
   bool plain = false;
   bool extras = false;
+  bool who = false;
+  int photos = 1;
   Completer<void>? speechHold;
 
   Record scan(String locale) => {
     'scanId': 's',
     'revision': 3,
     'state': 'ready',
+    'panels': [
+      for (var i = 1; i <= photos; i++) {'id': 'p$i'},
+    ],
     'pendingSections': <Object>[],
     'locale': locale,
     'facts': [
@@ -131,6 +136,30 @@ class Server {
       },
     ],
     'localizedSections': [
+      if (who)
+        {
+          'id': 'who',
+          'kind': 'who',
+          'text': 'C',
+          'original': 'C',
+          'untranslated': <Object>[],
+          'playback': false,
+          'about': 'WHO does not grade ingredients.',
+          'rest': '',
+          'groups': [
+            {
+              'group': 'C',
+              'title': 'WHO advises limiting',
+              'rows': [
+                {
+                  'name': 'Sugar',
+                  'note': 'less than 50 g a day',
+                  'title': 'WHO healthy diet',
+                },
+              ],
+            },
+          ],
+        },
       if (extras)
         for (final (kind, text) in [
           ('diet', 'The pack has the green mark.'),

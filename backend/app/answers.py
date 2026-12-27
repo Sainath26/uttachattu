@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 import re
 
+from .dates import between, read_dates, today
 from .domain import ALLERGENS, allergens_in, maker_lines, preferred
+from .who import who_rows
 
 LOCALES = ("en-IN", "ta-IN", "te-IN", "hi-IN", "kn-IN")
 TEXT = {locale: json.loads((Path(__file__).parent / "text" / f"{locale}.json").read_text(encoding="utf-8")) for locale in LOCALES}
@@ -52,6 +54,7 @@ SUGGESTIONS = {
     "diabetes": {"intent": "health_condition", "condition": "diabetes", "nutrients": []},
     "high_blood_pressure": {"intent": "health_condition", "condition": "high_blood_pressure", "nutrients": []},
     "allergens": {"intent": "allergen", "condition": "none", "nutrients": []},
+    "dates": {"intent": "label_info", "condition": "none", "nutrients": []},
 }
 
 DIGITS = {ord(char): str(index % 10) for block in ("०१२३४५६७८९", "௦௧௨௩௪௫௬௭௮௯", "౦౧౨౩౪౫౬౭౮౯", "೦೧೨೩೪೫೬೭೮೯") for index, char in enumerate(block)}
@@ -301,6 +304,10 @@ class Answer:
 
 
 DIET_WORDS = re.compile(r"\bnon[\s-]*veg|\bveg(?:etarian|gie)?s?\b(?!\s+(?:oil|fat))|शाकाहार|मांसाहार|वेज(?!ि)|சைவ|வெஜ்|శాకాహార|మాంసాహార|వెజ్|ಸಸ್ಯಾಹಾರ|ಮಾಂಸಾಹಾರ|ವೆಜ್", re.I)
+WHO_WORDS = re.compile(r"\bWHO\b(?=\s+(?:say|grade|group|advi|rat|info|limit|recommend))|\bgrades?\b|world\s+health|గ్రేడ్|ग्रेड|கிரேடு|ಗ್ರೇಡ್|డబ్ల్యూ\s?హెచ్|डब्ल्यू\s?एच|ಡಬ್ಲ್ಯೂ\s?ಎಚ್|டபிள்யூ\s?எச்", re.I)
+DATE_WORDS = re.compile(r"\bexpir|\bbest\s+before|\buse\s+by\b|how\s+long|\bshelf\s+life|until\s+when|till\s+when|how\s+many\s+(?:days|months)|\bdates?\b(?!\s+(?:syrup|palm|fruit))"
+                        r"|గడువు|ఎక్స్‌?పైరీ|ఎన్ని\s*(?:రోజు|నెల)|ఎప్పటి\s*వరకు|ఎంత\s*కాలం|एक्सपायर|कब\s*तक|कितने\s*(?:दिन|महीने)|காலாவதி|எவ்வளவு\s*நாள்|எத்தனை\s*(?:நாள்|மாத)|எப்போது\s*வரை"
+                        r"|ಮುಕ್ತಾಯ|ಎಕ್ಸ್‌?ಪೈರಿ|ಎಷ್ಟು\s*(?:ದಿನ|ತಿಂಗಳು|ಕಾಲ)|ಯಾವಾಗಿನವರೆಗೆ", re.I)
 MAKER_WORDS = re.compile(r"\bwho\s+(?:made|makes|packed|produced)|manufactur|\bmaker\b|\bcompany\b|\bbrand\b|\bpacke[dr]\s+by|\baddress\b|कंपनी|निर्माता|किसने|நிறுவன|தயாரித்த|தயாரிப்பாள|కంపెనీ|తయారీదారు|తయారు\s*చేసి|ಕಂಪನಿ|ತಯಾರಕ|ತಯಾರಿಸಿ", re.I)
 
 
@@ -311,7 +318,57 @@ def label_topic(plan, question):
         plan["target"] in {"none", "not_listed"} and plan["condition"] in {"none", "other"})
     if not general:
         return None
-    return "diet" if DIET_WORDS.search(question) else "maker" if MAKER_WORDS.search(question) else None
+    if DATE_WORDS.search(question):
+        return "date"
+    return "diet" if DIET_WORDS.search(question) else "who" if WHO_WORDS.search(question) else "maker" if MAKER_WORDS.search(question) else None
+
+
+def date_lines(facts, locale, now=None):
+    """(sentences, fact IDs, whether anything was found) on how long the pack can be used, counted from today."""
+    now = now or today()
+    text, found = TEXT[locale]["dates"], read_dates(facts, now)
+
+    def amount(count, unit):
+        return text[unit][count != 1].format(n=count)
+
+    def written(day, exact=True):
+        return f"{day.day} {text['months'][day.month - 1]} {day.year}" if exact else f"{text['months'][day.month - 1]} {day.year}"
+
+    status = found["status"]
+    if status in {"missing", "unclear"}:
+        return [text[status]], found["factIds"], status != "missing"
+    if status == "lone":
+        return [text["lone"].format(date=written(found["date"], found["exact"]))], found["factIds"], True
+    if status == "lasts":
+        return [text["lasts"].format(length=amount(found["count"], found["unit"]))], found["factIds"], True
+    lines, end = [], found["date"]
+    if status == "counted":
+        lines.append(text["counted"].format(length=amount(found["count"], found["unit"]), made=written(found["made"], found["exact"]), date=written(end)))
+    months, days = between(min(now, end), max(now, end))
+    parts = [amount(months, "month")] * bool(months) + [amount(days, "day")] * bool(days)
+    span = text["join"].format(a=parts[0], b=parts[1]) if len(parts) == 2 else "".join(parts)
+    state = "today" if end == now else "left" if end > now else "passed"
+    lines.append(agree(text[state].format(label=text[found["kind"]], date=written(end), span=span), [span], locale))
+    if found["guessed"]:
+        lines.append(text["guessed"])
+    if state != "passed":
+        lines.append(text["opened"])
+    return lines, found["factIds"], True
+
+
+def who_section(items, locale, translations=None):
+    """The WHO groups for these ingredients, as rows to show and as sentences to read. None if WHO says nothing about them."""
+    text = TEXT[locale]["who"]
+    rows, silent = who_rows(items, translations)
+    if not rows:
+        return None
+    for row in rows:
+        row["note"] = text[row["advice"]] if row["advice"] else text["limit"].format(x=row["limit"]) if row["limit"] else ""
+    groups = [{"group": group, "title": text[group], "rows": [row for row in rows if row["group"] == group]}
+              for group in "ABC" if any(row["group"] == group for row in rows)]
+    lines = [f"{part['group']}. {part['title']}: " + "; ".join(row["name"] + (f", {row['note']}" if row["note"] else "") for row in part["rows"]) + "."
+             for part in groups]
+    return {"groups": groups, "about": text["about"], "rest": text["rest"].format(n=silent) if silent else "", "lines": lines}
 
 
 def diet_lines(facts, locale):
@@ -393,6 +450,18 @@ def build(plan, view, references, locale, *, profile=None, amount=None, previous
     elif intent == "diet":
         sentence, ids = diet_lines(view["facts"], locale)
         answer.sentences.append({"template": "diet", "text": sentence, "origin": "printed" if ids else "notice", "factIds": ids, "referenceIds": []})
+    elif intent == "who":
+        section = who_section(view["items"], locale)
+        for part, line in zip(section["groups"], section["lines"]) if section else ():
+            for row in part["rows"]:
+                answer.used[row["url"]] = {"id": row["url"], "title": row["title"], "url": row["url"]}
+            answer.sentences.append({"template": "who", "text": line, "origin": "reference", "factIds": list(dict.fromkeys(r["factId"] for r in part["rows"])),
+                                     "referenceIds": [row["url"] for row in part["rows"]]})
+        answer.sentences.append({"template": "who", "text": TEXT[locale]["who"]["about" if section else "none"], "origin": "notice", "factIds": [], "referenceIds": []})
+    elif intent == "date":
+        lines, ids, found = date_lines(view["facts"], locale)
+        for line in lines:
+            answer.sentences.append({"template": "date", "text": line, "origin": "calculated" if found else "notice", "factIds": ids, "referenceIds": []})
     elif intent == "maker":
         lines = maker_lines(view["facts"])
         for fact_id, line in lines:
@@ -431,5 +500,5 @@ def suggestions(facts):
     """Suggested questions this label can answer."""
     found = {fact["nutrientId"] for fact in preferred(facts)}
     sugar = bool(found & {"totalSugars", "addedSugars"})
-    return [name for name, shown in (("sugar_pack", sugar), ("allergens", True), ("diabetes", sugar),
+    return [name for name, shown in (("sugar_pack", sugar), ("dates", read_dates(facts)["status"] in {"date", "counted"}), ("allergens", True), ("diabetes", sugar),
                                      ("high_blood_pressure", "sodium" in found)) if shown]

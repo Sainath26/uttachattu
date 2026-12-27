@@ -150,4 +150,20 @@ void main() {
     expect(find.text('Made or packed by'), findsOneWidget);
     expect(find.text('EXAMPLE FOODS'), findsOneWidget);
   });
+
+  testWidgets('the WHO groups are shown, and named as our own', (tester) async {
+    await openScan(tester, Server()..who = true, FakeMic());
+    expect(find.text('What WHO says'), findsOneWidget);
+    expect(find.text('WHO does not grade ingredients.'), findsOneWidget);
+    expect(find.text('C'), findsOneWidget);
+    expect(find.text('WHO advises limiting'), findsOneWidget);
+    expect(find.text('Sugar'), findsOneWidget);
+    expect(find.text('less than 50 g a day'), findsOneWidget);
+  });
+
+  testWidgets('at the photo limit the app says so', (tester) async {
+    await openScan(tester, Server()..photos = 6, FakeMic());
+    expect(find.textContaining('the most photos allowed'), findsOneWidget);
+    expect(find.byIcon(Icons.add_a_photo_outlined), findsNothing);
+  });
 }

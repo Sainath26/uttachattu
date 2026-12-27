@@ -412,7 +412,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     final ref = id!, secret = token!;
     for (
       var count = 0;
-      count < 59 && mounted && generation == attempt;
+      count < 90 && mounted && generation == attempt;
       count++
     ) {
       final reply = await api.snapshot(ref, secret);
@@ -1070,10 +1070,13 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     // Allergens come first, because missing them matters most.
     final sections = [
       ...all.where((row) => row['kind'] == 'declaration'),
-      ...all.where((row) => row['id'] == 'diet'),
-      ...all.where((row) => !['declaration', 'diet'].contains(row['kind'])),
+      ...all.where((row) => ['date', 'diet'].contains(row['id'])),
+      ...all.where(
+        (row) => !['declaration', 'date', 'diet'].contains(row['kind']),
+      ),
     ];
-    // A mark that was not seen is only a small note, at the end.
+    // A date or mark that was not seen is only a small note, at the end.
+    final noDate = all.where((row) => row['id'] == 'date_missing').firstOrNull;
     final noMark = all.where((row) => row['id'] == 'diet_missing').firstOrNull;
     final settled = rows('pendingSections').isEmpty;
     return Column(
@@ -1102,7 +1105,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           NoticeBox(
             icon: Icons.shopping_bag_outlined,
             text: tr('packMissing'),
-            action: tr('add'),
+            action: canAdd ? tr('add') : null,
             onAction: busy ? null : addSide,
           ),
         if (settled && all.every((row) => row['kind'] != 'declaration'))
@@ -1111,12 +1114,21 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           NoticeBox(
             kind: NoticeKind.unclear,
             text: tr('nothingFound'),
-            action: result?['state'] == 'failed' ? null : tr('add'),
+            action: result?['state'] == 'failed' || !canAdd ? null : tr('add'),
             onAction: busy ? null : addSide,
           )
         else if (rows('issues').isNotEmpty)
           NoticeBox(kind: NoticeKind.unclear, text: tr('partial')),
-        for (final section in sections) sectionPanel(section),
+        for (final section in sections)
+          section['kind'] == 'who'
+              ? WhoPanel(
+                  title: tr('whoSays'),
+                  section: section,
+                  listen: section['playback'] == true
+                      ? listenButton('who', {'sectionId': 'who'})
+                      : null,
+                )
+              : sectionPanel(section),
         nutrition(),
         for (final group in (result?['conflicts'] as List? ?? []))
           Panel(
@@ -1135,6 +1147,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 ),
             ],
           ),
+        if (settled && noDate != null)
+          NoticeBox(icon: Icons.event_outlined, text: noDate['text'] as String),
         if (settled && noMark != null)
           NoticeBox(icon: Icons.crop_square, text: noMark['text'] as String),
         Padding(
@@ -1163,11 +1177,14 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             ),
           ),
         ),
-        FilledButton.tonalIcon(
-          onPressed: busy ? null : addSide,
-          icon: const Icon(Icons.add_a_photo_outlined),
-          label: Text(tr('add')),
-        ),
+        if (canAdd)
+          FilledButton.tonalIcon(
+            onPressed: busy ? null : addSide,
+            icon: const Icon(Icons.add_a_photo_outlined),
+            label: Text(tr('add')),
+          )
+        else
+          NoticeBox(icon: Icons.photo_library_outlined, text: tr('photoLimit')),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: reset,
@@ -1204,6 +1221,9 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   bool get nothingFound =>
       result?['state'] == 'failed' ||
       rows('localizedSections').any((row) => row['kind'] == 'details');
+
+  bool get canAdd =>
+      rows('panels').length < ((config?['maxPhotos'] as int?) ?? 6);
 
   void addSide() {
     unawaited(stop());
@@ -1297,6 +1317,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       icon: switch (section['kind']) {
         'declaration' => Icons.campaign_outlined,
         'details' => Icons.inventory_2_outlined,
+        'date' => Icons.event_outlined,
         'diet' => Icons.crop_square,
         'maker' => Icons.factory_outlined,
         _ => Icons.format_list_bulleted,
@@ -1480,6 +1501,105 @@ List<Record> mainRows(List<Record> facts) {
     if (current == null || rank(fact) < rank(current)) chosen[key] = fact;
   }
   return chosen.values.toList();
+}
+
+/// What WHO publishes about the ingredients, in three groups of our own. The
+/// colours only tell the groups apart, so none is red or green.
+class WhoPanel extends StatelessWidget {
+  const WhoPanel({
+    super.key,
+    required this.title,
+    required this.section,
+    this.listen,
+  });
+  final String title;
+  final Record section;
+  final Widget? listen;
+
+  static const colours = {
+    'A': Color(0xff1f5f8b),
+    'B': Color(0xff6a4a8c),
+    'C': Color(0xff7a4f1d),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Panel(
+      icon: Icons.public,
+      title: title,
+      children: [
+        Text(section['about'] as String, style: theme.textTheme.bodySmall),
+        for (final part in (section['groups'] as List).cast<Record>()) ...[
+          const SizedBox(height: 14),
+          MergeSemantics(
+            child: Row(
+              children: [
+                Container(
+                  constraints: const BoxConstraints(minWidth: 36),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colours[part['group']],
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    part['group'] as String,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    part['title'] as String,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          for (final row in (part['rows'] as List).cast<Record>())
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.fromLTRB(12, 2, 0, 2),
+              decoration: BoxDecoration(
+                border: Border(
+                  left: BorderSide(color: colours[part['group']]!, width: 4),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(row['name'] as String, style: theme.textTheme.bodyLarge),
+                  if ((row['note'] as String).isNotEmpty)
+                    Text(
+                      row['note'] as String,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  Text(
+                    row['title'] as String,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+        ],
+        if ((section['rest'] as String).isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(section['rest'] as String, style: theme.textTheme.bodySmall),
+        ],
+        if (listen case final button?) ...[const SizedBox(height: 10), button],
+      ],
+    );
+  }
 }
 
 /// Three steps for someone who has not scanned a pack before.

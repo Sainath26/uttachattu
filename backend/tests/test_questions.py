@@ -275,7 +275,7 @@ def test_sections_are_read_aloud_with_their_heading(start, locale):
     speaker = Speaker()
     label = Label(("Ingredients: Water, Sugar", "MAY CONTAIN NUTS"))
     scan = start(locale, reader=Reader(label), speaker=speaker)
-    assert {s["kind"] for s in scan.data["localizedSections"]} == {"ingredients", "declaration", "diet"}
+    assert {s["kind"] for s in scan.data["localizedSections"]} == {"ingredients", "declaration", "date", "diet", "who"}
     for section in scan.data["localizedSections"]:
         assert scan.post("speech", sectionId=section["id"]).status_code == 200
         assert speaker.said[-1] == f"{answers.TEXT[locale]['headings'][section['kind']]}. {section['text']}"

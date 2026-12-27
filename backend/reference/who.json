@@ -1,0 +1,991 @@
+{
+ "readOn": "2026-12-27",
+ "additives": [
+  {
+   "id": "who-102",
+   "code": "102",
+   "name": "Tartrazine",
+   "group": "B",
+   "limit": "10",
+   "printed": "0–10 mg/kg bw",
+   "year": 2016,
+   "codes": [
+    "102"
+   ],
+   "names": [
+    "tartrazine"
+   ],
+   "title": "WHO JECFA database, TARTRAZINE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3885"
+  },
+  {
+   "id": "who-110",
+   "code": "110",
+   "name": "Sunset yellow FCF",
+   "group": "B",
+   "limit": "4",
+   "printed": "0–4 mg/kg bw",
+   "year": 2011,
+   "codes": [
+    "110"
+   ],
+   "names": [
+    "sunset yellow fcf"
+   ],
+   "title": "WHO JECFA database, SUNSET YELLOW FCF",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2703"
+  },
+  {
+   "id": "who-122",
+   "code": "122",
+   "name": "Carmoisine",
+   "group": "B",
+   "limit": "4",
+   "printed": "0-4 mg/kg bw",
+   "year": 1983,
+   "codes": [
+    "122"
+   ],
+   "names": [
+    "azorubine",
+    "carmoisine"
+   ],
+   "title": "WHO JECFA database, AZORUBINE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1704"
+  },
+  {
+   "id": "who-124",
+   "code": "124",
+   "name": "Ponceau 4R",
+   "group": "B",
+   "limit": "4",
+   "printed": "0–4 mg/kg bw",
+   "year": 2011,
+   "codes": [
+    "124"
+   ],
+   "names": [
+    "ponceau 4r"
+   ],
+   "title": "WHO JECFA database, PONCEAU 4R",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/4941"
+  },
+  {
+   "id": "who-127",
+   "code": "127",
+   "name": "Erythrosine",
+   "group": "B",
+   "limit": "0.1",
+   "printed": "0-0.1 mg/kg bw",
+   "year": 2018,
+   "codes": [
+    "127"
+   ],
+   "names": [
+    "erythrosine"
+   ],
+   "title": "WHO JECFA database, ERYTHROSINE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3740"
+  },
+  {
+   "id": "who-129",
+   "code": "129",
+   "name": "Allura red",
+   "group": "B",
+   "limit": "7",
+   "printed": "0–7 mg/kg bw",
+   "year": 2016,
+   "codes": [
+    "129"
+   ],
+   "names": [
+    "allura red"
+   ],
+   "title": "WHO JECFA database, ALLURA RED AC",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2361"
+  },
+  {
+   "id": "who-133",
+   "code": "133",
+   "name": "Brilliant blue FCF",
+   "group": "B",
+   "limit": "6",
+   "printed": "0–6 mg/kg bw",
+   "year": 2017,
+   "codes": [
+    "133"
+   ],
+   "names": [
+    "brilliant blue fcf"
+   ],
+   "title": "WHO JECFA database, BRILLIANT BLUE FCF",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3309"
+  },
+  {
+   "id": "who-150a",
+   "code": "150a",
+   "name": "Plain caramel",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1985,
+   "codes": [
+    "150a"
+   ],
+   "names": [
+    "plain caramel"
+   ],
+   "title": "WHO JECFA database, CARAMEL COLOUR, Class I",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/423"
+  },
+  {
+   "id": "who-150c",
+   "code": "150c",
+   "name": "Ammonia caramel",
+   "group": "B",
+   "limit": "200",
+   "printed": "0-200 mg/kg bw",
+   "year": 1985,
+   "codes": [
+    "150c"
+   ],
+   "names": [
+    "ammonia caramel"
+   ],
+   "title": "WHO JECFA database, AMMONIA CARAMEL",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/436"
+  },
+  {
+   "id": "who-150d",
+   "code": "150d",
+   "name": "Sulphite ammonia caramel",
+   "group": "B",
+   "limit": "200",
+   "printed": "0-200 mg/kg bw",
+   "year": 1985,
+   "codes": [
+    "150d"
+   ],
+   "names": [
+    "sulphite ammonia caramel"
+   ],
+   "title": "WHO JECFA database, CARAMEL COLOUR, Class IV",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1668"
+  },
+  {
+   "id": "who-171",
+   "code": "171",
+   "name": "Titanium dioxide",
+   "group": "A",
+   "printed": "NOT LIMITED (not specified)",
+   "year": 2023,
+   "codes": [
+    "171"
+   ],
+   "names": [
+    "titanium dioxide"
+   ],
+   "title": "WHO JECFA database, TITANIUM DIOXIDE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2723"
+  },
+  {
+   "id": "who-200",
+   "code": "200",
+   "name": "Sorbic acid",
+   "group": "B",
+   "limit": "25",
+   "printed": "0-25 mg/kg bw",
+   "year": 1973,
+   "codes": [
+    "200"
+   ],
+   "names": [
+    "sorbic acid"
+   ],
+   "title": "WHO JECFA database, SORBIC ACID",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2443"
+  },
+  {
+   "id": "who-202",
+   "code": "202",
+   "name": "Potassium sorbate",
+   "group": "B",
+   "limit": "25",
+   "printed": "0-25 mg/kg bw",
+   "year": 1973,
+   "codes": [
+    "202"
+   ],
+   "names": [
+    "potassium sorbate"
+   ],
+   "title": "WHO JECFA database, POTASSIUM SORBATE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2724"
+  },
+  {
+   "id": "who-211",
+   "code": "211",
+   "name": "Sodium benzoate",
+   "group": "B",
+   "limit": "20",
+   "printed": "0–20 mg/kg bw",
+   "year": 2021,
+   "codes": [
+    "211"
+   ],
+   "names": [
+    "sodium benzoate"
+   ],
+   "title": "WHO JECFA database, SODIUM BENZOATE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1098"
+  },
+  {
+   "id": "who-220",
+   "code": "220",
+   "name": "Sulphur dioxide",
+   "group": "B",
+   "limit": "0.7",
+   "printed": "0-0.7 mg/kg bw",
+   "year": 1998,
+   "codes": [
+    "220"
+   ],
+   "names": [
+    "sulphur dioxide"
+   ],
+   "title": "WHO JECFA database, SULFUR DIOXIDE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/985"
+  },
+  {
+   "id": "who-223",
+   "code": "223",
+   "name": "Sodium metabisulphite",
+   "group": "B",
+   "limit": "0.7",
+   "printed": "0-0.7 mg/kg bw",
+   "year": 1998,
+   "codes": [
+    "223"
+   ],
+   "names": [
+    "sodium metabisulphite"
+   ],
+   "title": "WHO JECFA database, SODIUM METABISULFITE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1824"
+  },
+  {
+   "id": "who-224",
+   "code": "224",
+   "name": "Potassium metabisulphite",
+   "group": "B",
+   "limit": "0.7",
+   "printed": "0-0.7 mg/kg bw",
+   "year": 1998,
+   "codes": [
+    "224"
+   ],
+   "names": [
+    "potassium metabisulphite"
+   ],
+   "title": "WHO JECFA database, POTASSIUM METABISULFITE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2272"
+  },
+  {
+   "id": "who-234",
+   "code": "234",
+   "name": "Nisin",
+   "group": "B",
+   "limit": "2",
+   "printed": "0-2 mg/kg bw",
+   "year": 2024,
+   "codes": [
+    "234"
+   ],
+   "names": [
+    "nisin"
+   ],
+   "title": "WHO JECFA database, NISIN A",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/572"
+  },
+  {
+   "id": "who-250",
+   "code": "250",
+   "name": "Sodium nitrite",
+   "group": "B",
+   "limit": "0.07",
+   "printed": "0-0.07 mg/kg bw",
+   "year": 2002,
+   "codes": [
+    "250"
+   ],
+   "names": [
+    "sodium nitrite"
+   ],
+   "title": "WHO JECFA database, SODIUM NITRITE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/4792"
+  },
+  {
+   "id": "who-251",
+   "code": "251",
+   "name": "Sodium nitrate",
+   "group": "B",
+   "limit": "3.7",
+   "printed": "0-3.7 mg/kg bw",
+   "year": 1995,
+   "codes": [
+    "251"
+   ],
+   "names": [
+    "sodium nitrate"
+   ],
+   "title": "WHO JECFA database, SODIUM NITRATE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1569"
+  },
+  {
+   "id": "who-270",
+   "code": "270",
+   "name": "Lactic acid",
+   "group": "A",
+   "printed": "NOT LIMITED (1973)",
+   "year": 2001,
+   "codes": [
+    "270"
+   ],
+   "names": [
+    "lactic acid"
+   ],
+   "title": "WHO JECFA database, LACTIC ACID",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3367"
+  },
+  {
+   "id": "who-281",
+   "code": "281",
+   "name": "Sodium propionate",
+   "group": "A",
+   "printed": "NOT LIMITED",
+   "year": 1973,
+   "codes": [
+    "281"
+   ],
+   "names": [
+    "sodium propionate"
+   ],
+   "title": "WHO JECFA database, SODIUM PROPIONATE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3999"
+  },
+  {
+   "id": "who-282",
+   "code": "282",
+   "name": "Calcium propionate",
+   "group": "A",
+   "printed": "NOT LIMITED",
+   "year": 1973,
+   "codes": [
+    "282"
+   ],
+   "names": [
+    "calcium propionate"
+   ],
+   "title": "WHO JECFA database, CALCIUM PROPIONATE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2163"
+  },
+  {
+   "id": "who-296",
+   "code": "296",
+   "name": "Malic acid",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1969,
+   "codes": [
+    "296"
+   ],
+   "names": [
+    "malic acid"
+   ],
+   "title": "WHO JECFA database, DL-MALIC ACID",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/5163"
+  },
+  {
+   "id": "who-300",
+   "code": "300",
+   "name": "Ascorbic acid",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1981,
+   "codes": [
+    "300"
+   ],
+   "names": [
+    "ascorbic acid"
+   ],
+   "title": "WHO JECFA database, ASCORBIC ACID",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/59"
+  },
+  {
+   "id": "who-304",
+   "code": "304",
+   "name": "Fatty acid esters of ascorbic acid",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 2025,
+   "codes": [
+    "304"
+   ],
+   "names": [
+    "ascorbyl palmitate",
+    "fatty acid esters of ascorbic acid"
+   ],
+   "title": "WHO JECFA database, ASCORBYL PALMITATE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/60"
+  },
+  {
+   "id": "who-306",
+   "code": "306",
+   "name": "Tocopherols",
+   "group": "B",
+   "limit": "2",
+   "printed": "0-2 mg/kg bw",
+   "year": 1973,
+   "codes": [
+    "306"
+   ],
+   "names": [
+    "tocopherols"
+   ],
+   "title": "WHO JECFA database, Mixed TOCOPHEROLS concentrate",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3027"
+  },
+  {
+   "id": "who-319",
+   "code": "319",
+   "name": "TBHQ",
+   "group": "B",
+   "limit": "0.7",
+   "printed": "0-0.7 mg/kg bw",
+   "year": 1997,
+   "codes": [
+    "319"
+   ],
+   "names": [
+    "tbhq",
+    "tertiary butylhydroquinone"
+   ],
+   "title": "WHO JECFA database, TBHQ",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3548"
+  },
+  {
+   "id": "who-320",
+   "code": "320",
+   "name": "BHA",
+   "group": "B",
+   "limit": "0.5",
+   "printed": "0-0.5 mg/kg bw",
+   "year": 1988,
+   "codes": [
+    "320"
+   ],
+   "names": [
+    "bha",
+    "butylated hydroxyanisole"
+   ],
+   "title": "WHO JECFA database, BHA",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1910"
+  },
+  {
+   "id": "who-321",
+   "code": "321",
+   "name": "BHT",
+   "group": "B",
+   "limit": "0.3",
+   "printed": "0-0.3 mg/kg bw",
+   "year": 1995,
+   "codes": [
+    "321"
+   ],
+   "names": [
+    "bht",
+    "butylated hydroxytoluene"
+   ],
+   "title": "WHO JECFA database, BHT",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1911"
+  },
+  {
+   "id": "who-322",
+   "code": "322",
+   "name": "Lecithin",
+   "group": "A",
+   "printed": "NOT LIMITED",
+   "year": 1973,
+   "codes": [
+    "322",
+    "322(i)"
+   ],
+   "names": [
+    "lecithin",
+    "lecithins",
+    "soy lecithin",
+    "soya lecithin"
+   ],
+   "title": "WHO JECFA database, LECITHIN",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1477"
+  },
+  {
+   "id": "who-330",
+   "code": "330",
+   "name": "Citric acid",
+   "group": "A",
+   "printed": "NOT LIMITED",
+   "year": 2014,
+   "codes": [
+    "330"
+   ],
+   "names": [
+    "citric acid"
+   ],
+   "title": "WHO JECFA database, CITRIC ACID",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3594"
+  },
+  {
+   "id": "who-331",
+   "code": "331",
+   "name": "Sodium citrates",
+   "group": "A",
+   "printed": "NOT LIMITED",
+   "year": 1979,
+   "codes": [
+    "331",
+    "331(i)",
+    "331(ii)",
+    "331(iii)"
+   ],
+   "names": [
+    "sodium citrates"
+   ],
+   "title": "WHO JECFA database, MONOSODIUM CITRATE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1811"
+  },
+  {
+   "id": "who-334",
+   "code": "334",
+   "name": "Tartaric acid",
+   "group": "B",
+   "limit": "30",
+   "printed": "0-30 mg/kg bw",
+   "year": 2017,
+   "codes": [
+    "334"
+   ],
+   "names": [
+    "tartaric acid"
+   ],
+   "title": "WHO JECFA database, L(+)-TARTARIC ACID",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/4746"
+  },
+  {
+   "id": "who-401",
+   "code": "401",
+   "name": "Sodium alginate",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1992,
+   "codes": [
+    "401"
+   ],
+   "names": [
+    "sodium alginate"
+   ],
+   "title": "WHO JECFA database, SODIUM ALGINATE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1823"
+  },
+  {
+   "id": "who-407",
+   "code": "407",
+   "name": "Carrageenan",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 2014,
+   "codes": [
+    "407"
+   ],
+   "names": [
+    "carrageenan"
+   ],
+   "title": "WHO JECFA database, CARRAGEENAN",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/377"
+  },
+  {
+   "id": "who-410",
+   "code": "410",
+   "name": "Locust bean gum",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 2025,
+   "codes": [
+    "410"
+   ],
+   "names": [
+    "locust bean gum"
+   ],
+   "title": "WHO JECFA database, CAROB BEAN GUM",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/940"
+  },
+  {
+   "id": "who-412",
+   "code": "412",
+   "name": "Guar gum",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1975,
+   "codes": [
+    "412"
+   ],
+   "names": [
+    "guar gum"
+   ],
+   "title": "WHO JECFA database, GUAR GUM",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/863"
+  },
+  {
+   "id": "who-414",
+   "code": "414",
+   "name": "Gum arabic",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1989,
+   "codes": [
+    "414"
+   ],
+   "names": [
+    "acacia gum",
+    "gum arabic"
+   ],
+   "title": "WHO JECFA database, GUM ARABIC",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/865"
+  },
+  {
+   "id": "who-415",
+   "code": "415",
+   "name": "Xanthan gum",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 2016,
+   "codes": [
+    "415"
+   ],
+   "names": [
+    "xanthan gum"
+   ],
+   "title": "WHO JECFA database, XANTHAN GUM",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/802"
+  },
+  {
+   "id": "who-420",
+   "code": "420",
+   "name": "Sorbitol",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1982,
+   "codes": [
+    "420",
+    "420(i)"
+   ],
+   "names": [
+    "sorbitol"
+   ],
+   "title": "WHO JECFA database, D-SORBITOL",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/829"
+  },
+  {
+   "id": "who-421",
+   "code": "421",
+   "name": "Mannitol",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1986,
+   "codes": [
+    "421"
+   ],
+   "names": [
+    "mannitol"
+   ],
+   "title": "WHO JECFA database, MANNITOL",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/5119"
+  },
+  {
+   "id": "who-440",
+   "code": "440",
+   "name": "Pectin",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 2016,
+   "codes": [
+    "440"
+   ],
+   "names": [
+    "pectin",
+    "pectins"
+   ],
+   "title": "WHO JECFA database, PECTINS",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3043"
+  },
+  {
+   "id": "who-466",
+   "code": "466",
+   "name": "Sodium carboxymethyl cellulose",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1989,
+   "codes": [
+    "466"
+   ],
+   "names": [
+    "sodium carboxymethyl cellulose"
+   ],
+   "title": "WHO JECFA database, SODIUM CARBOXYMETHYL CELLULOSE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/3773"
+  },
+  {
+   "id": "who-476",
+   "code": "476",
+   "name": "Polyglycerol polyricinoleate",
+   "group": "B",
+   "limit": "7.5",
+   "printed": "0-7.5 mg/kg bw",
+   "year": 1973,
+   "codes": [
+    "476"
+   ],
+   "names": [
+    "pgpr",
+    "polyglycerol polyricinoleate"
+   ],
+   "title": "WHO JECFA database, POLYGLYCEROL ESTERS of INTERESTERIFIED RICINOLEIC ACID",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/4009"
+  },
+  {
+   "id": "who-508",
+   "code": "508",
+   "name": "Potassium chloride",
+   "group": "A",
+   "printed": "NOT LIMITED",
+   "year": 1979,
+   "codes": [
+    "508"
+   ],
+   "names": [
+    "potassium chloride"
+   ],
+   "title": "WHO JECFA database, POTASSIUM CHLORIDE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/1874"
+  },
+  {
+   "id": "who-551",
+   "code": "551",
+   "name": "Silicon dioxide",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 2017,
+   "codes": [
+    "551"
+   ],
+   "names": [
+    "silicon dioxide"
+   ],
+   "title": "WHO JECFA database, SILICA",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2461"
+  },
+  {
+   "id": "who-621",
+   "code": "621",
+   "name": "Monosodium glutamate",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1987,
+   "codes": [
+    "621"
+   ],
+   "names": [
+    "monosodium glutamate",
+    "msg"
+   ],
+   "title": "WHO JECFA database, MONOSODIUM L-GLUTAMATE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2257"
+  },
+  {
+   "id": "who-627",
+   "code": "627",
+   "name": "Disodium guanylate",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1993,
+   "codes": [
+    "627"
+   ],
+   "names": [
+    "disodium guanylate"
+   ],
+   "title": "WHO JECFA database, DISODIUM 5'-GUANYLATE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/822"
+  },
+  {
+   "id": "who-631",
+   "code": "631",
+   "name": "Disodium inosinate",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1993,
+   "codes": [
+    "631"
+   ],
+   "names": [
+    "disodium inosinate"
+   ],
+   "title": "WHO JECFA database, DISODIUM 5'-INOSINATE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2512"
+  },
+  {
+   "id": "who-635",
+   "code": "635",
+   "name": "Disodium 5'-ribonucleotides",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1974,
+   "codes": [
+    "635"
+   ],
+   "names": [
+    "disodium 5'-ribonucleotides"
+   ],
+   "title": "WHO JECFA database, DISODIUM 5'-RIBONUCLEOTIDES",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/4140"
+  },
+  {
+   "id": "who-950",
+   "code": "950",
+   "name": "Acesulfame potassium",
+   "group": "B",
+   "limit": "15",
+   "printed": "0-15 mg/kg bw",
+   "year": 1990,
+   "codes": [
+    "950"
+   ],
+   "names": [
+    "acesulfame k",
+    "acesulfame potassium"
+   ],
+   "title": "WHO JECFA database, ACESULFAME POTASSIUM",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/926"
+  },
+  {
+   "id": "who-951",
+   "code": "951",
+   "name": "Aspartame",
+   "group": "B",
+   "limit": "40",
+   "printed": "0–40 mg/kg bw",
+   "year": 2023,
+   "codes": [
+    "951"
+   ],
+   "names": [
+    "aspartame"
+   ],
+   "title": "WHO JECFA database, ASPARTAME",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/62"
+  },
+  {
+   "id": "who-955",
+   "code": "955",
+   "name": "Sucralose",
+   "group": "B",
+   "limit": "15",
+   "printed": "0-15 mg/kg bw",
+   "year": 1990,
+   "codes": [
+    "955"
+   ],
+   "names": [
+    "sucralose"
+   ],
+   "title": "WHO JECFA database, SUCRALOSE",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2340"
+  },
+  {
+   "id": "who-960",
+   "code": "960",
+   "name": "Steviol glycosides",
+   "group": "B",
+   "limit": "4",
+   "printed": "0–4 mg/kg bw",
+   "year": 2026,
+   "codes": [
+    "960"
+   ],
+   "names": [
+    "stevia",
+    "steviol glycosides"
+   ],
+   "title": "WHO JECFA database, STEVIOL GLYCOSIDES",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/267"
+  },
+  {
+   "id": "who-965",
+   "code": "965",
+   "name": "Maltitol",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1997,
+   "codes": [
+    "965",
+    "965(ii)"
+   ],
+   "names": [
+    "maltitol"
+   ],
+   "title": "WHO JECFA database, DRIED MALTITOL SYRUP",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2132"
+  },
+  {
+   "id": "who-967",
+   "code": "967",
+   "name": "Xylitol",
+   "group": "A",
+   "printed": "NOT SPECIFIED",
+   "year": 1983,
+   "codes": [
+    "967"
+   ],
+   "names": [
+    "xylitol"
+   ],
+   "title": "WHO JECFA database, XYLITOL",
+   "url": "https://apps.who.int/food-additives-contaminants-jecfa-database/Home/Chemical/2620"
+  }
+ ],
+ "advice": [
+  {
+   "id": "transfat",
+   "wording": "no more than 1% of total energy from trans fat of any type",
+   "title": "WHO healthy diet",
+   "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet"
+  },
+  {
+   "id": "satfat",
+   "wording": "No more than 10% of total energy intake should come from saturated fat",
+   "title": "WHO healthy diet",
+   "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet"
+  },
+  {
+   "id": "sugars",
+   "wording": "The consumption of free sugars should be limited to less than 10% of total daily energy intake, which is equivalent to 50 g (or about 12 level teaspoons)",
+   "title": "WHO healthy diet",
+   "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet"
+  },
+  {
+   "id": "salt",
+   "wording": "In adults, salt intake should be limited to less than 5 grams per day (2 grams per day sodium)",
+   "title": "WHO healthy diet",
+   "url": "https://www.who.int/news-room/fact-sheets/detail/healthy-diet"
+  }
+ ]
+}
