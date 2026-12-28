@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'copy.dart';
+import 'haptics.dart';
 
 const conditionCodes = ['diabetes', 'high_blood_pressure'];
 const allergenCodes = [
@@ -248,9 +249,10 @@ class _PeopleSheetState extends State<PeopleSheet> {
                 FilterChip(
                   label: Text(tr(code)),
                   selected: chosen.contains(code),
-                  onSelected: (on) => setState(
-                    () => on ? chosen.add(code) : chosen.remove(code),
-                  ),
+                  onSelected: (on) {
+                    Haptics.choice();
+                    setState(() => on ? chosen.add(code) : chosen.remove(code));
+                  },
                 ),
             ],
           ),

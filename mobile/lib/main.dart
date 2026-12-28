@@ -13,11 +13,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'ask.dart';
 import 'copy.dart';
+import 'haptics.dart';
 import 'look.dart';
 import 'mic.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(Haptics.prepare());
   runApp(const Uttachathu());
 }
 
@@ -344,6 +346,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     } catch (error) {
       debugPrint('Photo failed: $error');
       if (mounted && generation == attempt) {
+        Haptics.failed();
         setState(() => problem = 'photo_error');
       }
     } finally {
@@ -358,6 +361,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     setState(() => taking = true);
     try {
       final photo = await active.takePicture();
+      Haptics.photoTaken();
       try {
         final original = await photo.readAsBytes();
         final clipped = await cropInBackground(original);
@@ -369,6 +373,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     } catch (error) {
       debugPrint('Photo failed: $error');
       if (mounted && generation == attempt) {
+        Haptics.failed();
         setState(() => problem = 'camera_error');
       }
     } finally {
@@ -422,10 +427,14 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         adding = false;
       });
       await poll(attempt);
+      if (mounted && generation == attempt && rows('pendingSections').isEmpty) {
+        result?['state'] == 'failed' ? Haptics.failed() : Haptics.resultReady();
+      }
     } catch (e) {
       if (mounted && generation == attempt) {
         if (e is ScanError && e.code == 'policy_changed') await connect();
         if (mounted && generation == attempt) {
+          Haptics.failed();
           setState(() => problem = failure(e));
         }
       }
@@ -1641,6 +1650,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
               onSelected: busy
                   ? null
                   : (_) {
+                      Haptics.choice();
                       unawaited(stop());
                       setState(() => printed = true);
                     },
@@ -1660,6 +1670,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 onSelected: busy
                     ? null
                     : (_) async {
+                        Haptics.choice();
                         await change({
                           'quantity': pack['quantity'],
                           'unit': pack['unit'],

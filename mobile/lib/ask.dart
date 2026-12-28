@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'copy.dart';
+import 'haptics.dart';
 import 'look.dart';
 import 'mic.dart';
 import 'profiles.dart';
@@ -113,6 +114,7 @@ class Asking extends ChangeNotifier {
         if (input.containsKey('text') && last != null) 'followsAnswerId': last,
       });
       if (attempt != _attempt) return;
+      Haptics.answerReady();
       _show(() {
         exchanges.add(Exchange(shown, answer));
         pending = null;
@@ -121,6 +123,7 @@ class Asking extends ChangeNotifier {
       });
     } catch (error) {
       if (attempt != _attempt) return;
+      Haptics.failed();
       _show(() {
         phase = AskPhase.idle;
         problem = failure(error) == 'expired'
@@ -151,7 +154,10 @@ class Asking extends ChangeNotifier {
       left = longest;
       level = 0;
     });
-    _starting = mic.start((loud) => _show(() => level = loud));
+    Haptics.listening();
+    _starting = Future<void>.delayed(
+      Haptics.settle,
+    ).then((_) => mic.start((loud) => _show(() => level = loud)));
     try {
       await _starting;
     } catch (_) {
@@ -194,11 +200,13 @@ class Asking extends ChangeNotifier {
     }
     _clock?.cancel();
     if (_held.elapsed < shortest) {
+      Haptics.cancelled();
       stopWaiting();
       _show(() => problem = 'holdToTalk');
       return;
     }
     final attempt = ++_attempt;
+    Haptics.questionSent();
     _show(() => phase = AskPhase.hearing);
     final scan = access();
     try {
@@ -211,6 +219,7 @@ class Asking extends ChangeNotifier {
       await ask(reply['transcript'] as String);
     } catch (error) {
       if (attempt != _attempt) return;
+      Haptics.failed();
       _show(() {
         phase = AskPhase.idle;
         _again = null;
@@ -538,13 +547,15 @@ class AskBarState extends State<AskBar> {
                 onPointerDown: (event) {
                   if (asking.busy) return;
                   pressed = event.position;
-                  HapticFeedback.selectionClick();
                   unawaited(press());
                 },
                 onPointerMove: (event) {
                   final from = pressed;
                   if (from != null && (event.position - from).distance > 90) {
                     pressed = null;
+                    if (asking.phase == AskPhase.listening) {
+                      Haptics.cancelled();
+                    }
                     asking.stopWaiting();
                   }
                 },
