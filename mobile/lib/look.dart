@@ -11,11 +11,17 @@ const mango = Color(0xffffb81f);
 const leaf = Color(0xff123c2f);
 const amber = Color(0xffffe7b5);
 const amberInk = Color(0xff68480a);
+const pale = Color(0xffe3eddf);
+
+/// The dark surround of the camera and of a photo waiting to be sent.
+const night = Color(0xff0e1311);
 
 final appTheme = () {
   final colors = ColorScheme.fromSeed(seedColor: leaf).copyWith(
     primary: leaf,
     onPrimary: Colors.white,
+    primaryContainer: pale,
+    onPrimaryContainer: leaf,
     secondaryContainer: const Color(0xffdfeadd),
     onSecondaryContainer: leaf,
     surface: paper,
@@ -38,23 +44,46 @@ final appTheme = () {
     fontFamily: 'Anek Latin',
     fontFamilyFallback: _scripts,
   );
+  // Extra spacing between letters pulls Indian scripts apart.
   final text = base.textTheme;
   return base.copyWith(
     scaffoldBackgroundColor: paper,
     textTheme: text.copyWith(
       headlineSmall: text.headlineSmall?.copyWith(
+        letterSpacing: 0,
         fontSize: 27,
         fontWeight: FontWeight.w600,
         height: 1.2,
         color: ink,
       ),
       titleLarge: text.titleLarge?.copyWith(
+        letterSpacing: 0,
         fontWeight: FontWeight.w600,
         height: 1.35,
       ),
-      bodyLarge: text.bodyLarge?.copyWith(fontSize: 17, height: 1.45),
-      bodyMedium: text.bodyMedium?.copyWith(fontSize: 15, height: 1.45),
+      titleMedium: text.titleMedium?.copyWith(
+        letterSpacing: 0,
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+        height: 1.35,
+      ),
+      labelLarge: text.labelLarge?.copyWith(
+        letterSpacing: 0,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+      ),
+      bodyLarge: text.bodyLarge?.copyWith(
+        letterSpacing: 0,
+        fontSize: 17,
+        height: 1.45,
+      ),
+      bodyMedium: text.bodyMedium?.copyWith(
+        letterSpacing: 0,
+        fontSize: 15,
+        height: 1.45,
+      ),
       bodySmall: text.bodySmall?.copyWith(
+        letterSpacing: 0,
         fontSize: 14,
         height: 1.4,
         color: soft,
@@ -82,8 +111,27 @@ final appTheme = () {
         textStyle: label,
       ),
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        textStyle: label,
+      ),
+    ),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: line),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: line),
+      ),
+    ),
     chipTheme: ChipThemeData(
-      backgroundColor: Colors.transparent,
+      backgroundColor: Colors.white,
       selectedColor: leaf,
       checkmarkColor: Colors.white,
       labelStyle: label.copyWith(
@@ -93,7 +141,7 @@ final appTheme = () {
               states.contains(WidgetState.selected) ? Colors.white : ink,
         ),
       ),
-      side: const BorderSide(color: ink, width: 1.2),
+      side: const BorderSide(color: line, width: 1.2),
       shape: const StadiumBorder(),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
@@ -102,6 +150,33 @@ final appTheme = () {
     ),
   );
 }();
+
+/// Buttons on the dark camera screens.
+final stageTheme = appTheme.copyWith(
+  filledButtonTheme: FilledButtonThemeData(
+    style: FilledButton.styleFrom(
+      backgroundColor: mango,
+      foregroundColor: ink,
+      disabledBackgroundColor: const Color(0xff4b5650),
+      disabledForegroundColor: Colors.white70,
+    ).merge(appTheme.filledButtonTheme.style),
+  ),
+  outlinedButtonTheme: OutlinedButtonThemeData(
+    style: OutlinedButton.styleFrom(
+      foregroundColor: Colors.white,
+      side: const BorderSide(color: Colors.white70, width: 1.5),
+    ).merge(appTheme.outlinedButtonTheme.style),
+  ),
+  textButtonTheme: TextButtonThemeData(
+    style: TextButton.styleFrom(
+      foregroundColor: Colors.white,
+    ).merge(appTheme.textButtonTheme.style),
+  ),
+  progressIndicatorTheme: const ProgressIndicatorThemeData(
+    color: mango,
+    linearTrackColor: Color(0xff36413b),
+  ),
+);
 
 const _scripts = [
   'Anek Tamil',
@@ -146,66 +221,85 @@ class _Crimp extends CustomPainter {
   bool shouldRepaint(_Crimp old) => false;
 }
 
-/// One part of the page, closed by a thin line. With [highlight] it is a pale
-/// amber box instead, as for allergens.
+/// One part of the page, on a white card. With [highlight] it is a pale amber
+/// card instead, as for allergens.
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
     this.icon,
     this.title,
+    this.trailing,
     this.highlight = false,
     required this.children,
   });
   final IconData? icon;
   final String? title;
+
+  /// Sits at the end of the title line, such as the button to read it aloud.
+  final Widget? trailing;
   final bool highlight;
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final quiet = highlight ? amberInk : soft;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: highlight
-          ? const EdgeInsets.fromLTRB(16, 12, 16, 14)
-          : const EdgeInsets.only(top: 2, bottom: 16),
-      decoration: highlight
-          ? BoxDecoration(color: amber, borderRadius: BorderRadius.circular(14))
-          : const BoxDecoration(
-              border: Border(bottom: BorderSide(color: line)),
-            ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (title case final heading?) ...[
-            Row(
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, color: quiet, size: 20),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      heading,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: quiet,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-          ],
-          ...children,
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+    decoration: BoxDecoration(
+      color: highlight ? amber : Colors.white,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title case final heading?) ...[
+          PanelTitle(
+            icon: icon,
+            title: heading,
+            trailing: trailing,
+            color: highlight ? amberInk : soft,
+          ),
+          const SizedBox(height: 4),
         ],
+        ...children,
+      ],
+    ),
+  );
+}
+
+class PanelTitle extends StatelessWidget {
+  const PanelTitle({
+    super.key,
+    this.icon,
+    required this.title,
+    this.trailing,
+    this.color = soft,
+  });
+  final IconData? icon;
+  final String title;
+  final Widget? trailing;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      if (icon != null) ...[
+        Icon(icon, color: color, size: 20),
+        const SizedBox(width: 8),
+      ],
+      Expanded(
+        child: Semantics(
+          header: true,
+          child: Text(
+            title,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(color: color),
+          ),
+        ),
       ),
-    );
-  }
+      if (trailing case final end?) ...[const SizedBox(width: 8), end],
+    ],
+  );
 }
 
 enum NoticeKind { info, unclear, problem }
@@ -230,7 +324,7 @@ class NoticeBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final (back, front, symbol) = switch (kind) {
-      NoticeKind.info => (const Color(0xffe3eddf), ink, Icons.info_outline),
+      NoticeKind.info => (pale, ink, Icons.info_outline),
       NoticeKind.unclear => (
         amber,
         const Color(0xff4d3500),
@@ -247,7 +341,7 @@ class NoticeBox extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: back,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -303,27 +397,24 @@ class ShutterButton extends StatelessWidget {
                 padding: const EdgeInsets.all(5),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: theme.colorScheme.primary,
-                    width: 3,
-                  ),
+                  border: Border.all(color: Colors.white, width: 3),
                 ),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: theme.colorScheme.primary,
+                    color: mango,
                   ),
                   child: onPressed == null
                       ? const Padding(
                           padding: EdgeInsets.all(18),
                           child: CircularProgressIndicator(
-                            color: Colors.white,
+                            color: ink,
                             strokeWidth: 3,
                           ),
                         )
                       : const Icon(
                           Icons.camera_alt_rounded,
-                          color: Colors.white,
+                          color: ink,
                           size: 30,
                         ),
                 ),
@@ -332,7 +423,9 @@ class ShutterButton extends StatelessWidget {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.labelLarge,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: Colors.white,
+                ),
               ),
             ],
           ),
@@ -388,4 +481,96 @@ class _Corners extends CustomPainter {
 
   @override
   bool shouldRepaint(_Corners old) => false;
+}
+
+/// A bright line passing over the photo while its label is read. It stays
+/// still when the phone asks for less movement.
+class ReadingSweep extends StatefulWidget {
+  const ReadingSweep({super.key});
+
+  @override
+  State<ReadingSweep> createState() => _ReadingSweepState();
+}
+
+class _ReadingSweepState extends State<ReadingSweep>
+    with SingleTickerProviderStateMixin {
+  late final sweep = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      sweep.stop();
+    } else if (!sweep.isAnimating) {
+      sweep.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    sweep.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: AnimatedBuilder(
+      animation: sweep,
+      builder: (_, child) => Align(
+        alignment: Alignment(
+          0,
+          Curves.easeInOut.transform(sweep.value) * 2 - 1,
+        ),
+        child: child,
+      ),
+      child: Container(
+        height: 4,
+        decoration: const BoxDecoration(
+          color: mango,
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x99ffb81f),
+              blurRadius: 24,
+              spreadRadius: 8,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// How loud the voice is, as bars.
+class VoiceWave extends StatelessWidget {
+  const VoiceWave({super.key, required this.level});
+
+  /// From 0 to 1.
+  final double level;
+
+  static const _shape = [.35, .6, .9, .55, 1.0, .7, .45, .8, .5];
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      height: 22,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          for (var i = 0; i < 27; i++)
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              width: 3,
+              height: 4 + 18 * level.clamp(0, 1) * _shape[i % _shape.length],
+              decoration: BoxDecoration(
+                color: leaf,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }

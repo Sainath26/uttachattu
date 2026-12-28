@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Uttachathu (online backend)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "mobile",
+      "program": "lib/main.dart",
+      "args": ["--dart-define=UTTACHATHU_API=https://uttachathu-ad4u.onrender.com"]
+    },
+    {
+      "name": "Uttachathu (local backend)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "mobile",
+      "program": "lib/main.dart"
+    }
+  ]
+}

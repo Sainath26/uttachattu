@@ -333,14 +333,16 @@ class AskBarState extends State<AskBar> {
     builder: (context, _) {
       final theme = Theme.of(context);
       final listening = asking.phase == AskPhase.listening;
+      const sides = EdgeInsets.symmetric(horizontal: 16);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          status(theme),
+          Padding(padding: sides, child: status(theme)),
           if (!asking.busy)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              padding: sides,
               child: Row(
                 children: [
                   ActionChip(
@@ -365,48 +367,54 @@ class AskBarState extends State<AskBar> {
                 ],
               ),
             ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              if (widget.canType)
-                Expanded(
-                  child: listening
-                      ? meter(theme)
-                      : TextField(
-                          controller: text,
-                          focusNode: focus,
-                          maxLength: 300,
-                          minLines: 1,
-                          maxLines: 3,
-                          textInputAction: TextInputAction.send,
-                          onSubmitted: (_) => send(),
-                          decoration: InputDecoration(
-                            hintText: tr('askHint'),
-                            counterText: '',
-                            filled: true,
-                            fillColor: paper,
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(26),
-                              borderSide: BorderSide.none,
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 18,
-                              vertical: 12,
-                            ),
-                            suffixIcon: IconButton(
-                              tooltip: tr('askSend'),
-                              onPressed: asking.busy ? null : send,
-                              icon: const Icon(Icons.arrow_upward),
+          const SizedBox(height: 6),
+          Padding(
+            padding: sides,
+            child: Row(
+              children: [
+                if (widget.canType)
+                  Expanded(
+                    child: listening
+                        ? meter(theme)
+                        : TextField(
+                            controller: text,
+                            focusNode: focus,
+                            maxLength: 300,
+                            minLines: 1,
+                            maxLines: 3,
+                            textInputAction: TextInputAction.send,
+                            onSubmitted: (_) => send(),
+                            decoration: InputDecoration(
+                              hintText: tr('askHint'),
+                              counterText: '',
+                              filled: true,
+                              fillColor: paper,
+                              border: rounded,
+                              enabledBorder: rounded,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                                vertical: 12,
+                              ),
+                              suffixIcon: IconButton(
+                                tooltip: tr('askSend'),
+                                onPressed: asking.busy ? null : send,
+                                icon: const Icon(Icons.arrow_upward),
+                              ),
                             ),
                           ),
-                        ),
-                ),
-              if (widget.canSpeak) ...[const SizedBox(width: 8), mic(theme)],
-            ],
+                  ),
+                if (widget.canSpeak) ...[const SizedBox(width: 8), mic(theme)],
+              ],
+            ),
           ),
         ],
       );
     },
+  );
+
+  static final rounded = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(26),
+    borderSide: BorderSide.none,
   );
 
   void choosePerson() {
@@ -442,7 +450,10 @@ class AskBarState extends State<AskBar> {
           children: [
             if (asking.phase == AskPhase.hearing ||
                 asking.phase == AskPhase.answering)
-              const LinearProgressIndicator(),
+              LinearProgressIndicator(
+                minHeight: 6,
+                borderRadius: BorderRadius.circular(3),
+              ),
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               alignment: WrapAlignment.spaceBetween,
@@ -483,7 +494,7 @@ class AskBarState extends State<AskBar> {
       children: [
         Text('${tr('listening')} ${asking.left} ${tr('secondsLeft')}'),
         const SizedBox(height: 6),
-        LinearProgressIndicator(value: asking.level, minHeight: 6),
+        VoiceWave(level: asking.level),
       ],
     ),
   );
@@ -557,26 +568,47 @@ class ListenButton extends StatelessWidget {
     required this.loading,
     required this.playing,
     required this.onPressed,
+    this.compact = false,
   });
   final String locale;
   final bool loading;
   final bool playing;
   final VoidCallback onPressed;
 
+  /// Only the symbol, for the title line of a card.
+  final bool compact;
+
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: AlignmentDirectional.centerStart,
-    child: OutlinedButton.icon(
-      onPressed: loading ? null : onPressed,
-      icon: loading
-          ? const SizedBox.square(
-              dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(playing ? Icons.stop : Icons.volume_up_outlined),
-      label: Text(wording(locale, playing ? 'stop' : 'listen')),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final label = wording(locale, playing ? 'stop' : 'listen');
+    final icon = loading
+        ? const SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : Icon(playing ? Icons.stop : Icons.volume_up_outlined);
+    if (compact) {
+      return IconButton(
+        tooltip: label,
+        onPressed: loading ? null : onPressed,
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(48),
+          backgroundColor: playing ? leaf : pale,
+          foregroundColor: playing ? Colors.white : leaf,
+          disabledBackgroundColor: pale,
+        ),
+        icon: icon,
+      );
+    }
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: OutlinedButton.icon(
+        onPressed: loading ? null : onPressed,
+        icon: icon,
+        label: Text(label),
+      ),
+    );
+  }
 }
 
 /// The shopper's own words, on the right as in a chat.
@@ -793,6 +825,11 @@ class AnswerCard extends StatelessWidget {
       'reference' => tr('reference'),
       _ => null,
     };
+    final symbol = switch (sentence['origin']) {
+      'printed' => Icons.article_outlined,
+      'calculated' => Icons.calculate_outlined,
+      _ => Icons.menu_book_outlined,
+    };
     final content = Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
@@ -810,7 +847,15 @@ class AnswerCard extends StatelessWidget {
                 if (origin != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(origin, style: theme.textTheme.bodySmall),
+                    child: Row(
+                      children: [
+                        Icon(symbol, size: 18, color: soft),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(origin, style: theme.textTheme.bodySmall),
+                        ),
+                      ],
+                    ),
                   ),
                 if (facts.isNotEmpty)
                   Padding(
