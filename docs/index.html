@@ -127,6 +127,8 @@ nav b{font-size:22px;font-weight:700;letter-spacing:-.01em} nav a{padding:10px 0
 .read{font-size:calc(var(--u)*21);line-height:1.6} .read span{border-radius:calc(var(--u)*5);padding:0 calc(var(--u)*3)}
 .shot{background:var(--mango);padding:calc(var(--u)*12);position:relative;font-size:calc(var(--u)*13)} .shot table{border-collapse:collapse;width:100%;border:1.5px solid} .shot td{border-top:1px solid;padding:calc(var(--u)*5) calc(var(--u)*8)} .shot td+td{border-left:1px solid} .shot .box{position:absolute;border:calc(var(--u)*3) solid #c62828;outline:calc(var(--u)*2) solid #fff;border-radius:calc(var(--u)*6)}
 .fly{position:absolute;left:0;top:0;background:#fff;color:var(--ink);font-weight:600;padding:calc(var(--u)*5) calc(var(--u)*11);border-radius:calc(var(--u)*7);box-shadow:0 calc(var(--u)*8) calc(var(--u)*18) #3d2a0055;white-space:nowrap;opacity:0;will-change:transform}
+.demo .in{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(36px,7vw,100px);align-items:center} .demo p{font-size:20px;margin-top:20px;max-width:28em}
+.demo iframe{display:block;width:min(100%,300px);aspect-ratio:9/20;border:0;border-radius:24px;background:#0e1311;justify-self:end}
 footer{background:var(--mango);padding:clamp(48px,6vw,80px) var(--gut)}
 footer .in{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px clamp(40px,7vw,100px);align-items:end}
 footer h2{margin-bottom:22px} footer .go{display:inline-block;background:var(--green);color:#fff;text-decoration:none;font-weight:600;padding:13px 24px;border-radius:26px} footer .go:hover{background:#0b2a20}
@@ -136,7 +138,7 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
  .pitch{grid-area:1/2;padding:20px 0 36px} .pitch p{font-size:19px} .pack{grid-area:2/1/5/-1}
  .phone{grid-area:2/2;justify-self:center;margin-block:58px 0} .pick{grid-area:3/2;justify-content:center;padding:24px 0 0} .print{grid-area:4/2;padding:36px 0 40px}
  .pour,.ask .in,.more,.plan dl>div,footer .in{grid-template-columns:minmax(0,1fr)}
- .ask .in{gap:28px} .more{gap:28px}
+ .ask .in{gap:28px} .more{gap:28px} .demo .in{grid-template-columns:minmax(0,1fr);gap:28px} .demo iframe{justify-self:center}
  .tour .in{grid-template-columns:minmax(0,1fr);gap:18px} .steps{min-height:0;order:1} .js .steps{min-height:176px} .js .steps li:not(.on){display:none} .js .steps li{border:0} .steps .on button{font-size:23px;padding-top:0} .steps i{margin:0 0 10px}
  .view{order:2} .stage{--u:calc(100cqw / 390);height:calc(var(--u)*600);margin-inline:calc(var(--gut)*-1);padding:0;overflow:hidden} .bag{left:calc(var(--u)*20);top:calc(var(--u)*24)} .cell,.ring{left:calc(var(--u)*50);top:calc(var(--u)*10)} .ctl{order:3;justify-content:center;margin:0} .tour .side{display:contents}
 }
@@ -169,6 +171,12 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
     <div class="acts"><span data-k="listen">கேட்க</span><span data-k="orig">அசல் லேபிள்</span></div>
   </div></div>
 </div>
+
+<section class="band demo" id="demo"><div class="in">
+  <div><h2>See it working</h2>
+  <p class="soft">Watch the short product demo. You can also <a href="https://www.youtube.com/shorts/9BHCGb5MoHM">open it on YouTube</a>.</p></div>
+  <iframe src="https://www.youtube-nocookie.com/embed/9BHCGb5MoHM?playsinline=1&amp;rel=0" title="Uttachathu product demo video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allowfullscreen></iframe>
+</div></section>
 
 <section class="band tour" id="tour"><div class="in">
   <h2>From the pack to your phone</h2>
@@ -250,7 +258,7 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
 <footer><div class="in">
   <div><h2>Follow the build</h2><a class="go" href="https://github.com/Sainath26/uttachattu">See it on GitHub</a></div>
   <div><p>The name comes from <span lang="ta">ஊட்டச்சத்து</span>, Tamil for nutrition. Made with Sarvam AI for the <a href="https://www.sarvam.ai/year-end-hackathon">Sarvam Year-End Hackathon</a>.</p>
-  <p>The drink and screens on this page are illustrations. Always check the packet itself, especially for allergies.</p></div>
+  <p>Apart from the video, the drink and screens on this page are illustrations. Always check the packet itself, especially for allergies.</p></div>
 </div></footer>
 <script>{
 const T=window.T={ta:{},te:{sugar:"మొత్తం చక్కెర",whole:"మొత్తం ప్యాక్",energy:"శక్తి",protein:"ప్రోటీన్",ing:"పదార్థాలు",list:"నీరు, పాలు, చక్కెర, ఆమ్లత నియంత్రకం (INS 330), రంగు (INS 110)",all:"అలెర్జీ సమాచారం",nut:"వేరుశెనగలు ఉండవచ్చు",listen:"వినండి",orig:"అసలు లేబుల్"},hi:{sugar:"कुल चीनी",whole:"पूरा पैक",energy:"ऊर्जा",protein:"प्रोटीन",ing:"सामग्री",list:"पानी, दूध, चीनी, अम्लता नियामक (INS 330), रंग (INS 110)",all:"एलर्जी की जानकारी",nut:"मूंगफली हो सकती है",listen:"सुनें",orig:"असली लेबल"},kn:{sugar:"ಒಟ್ಟು ಸಕ್ಕರೆ",whole:"ಇಡೀ ಪ್ಯಾಕ್",energy:"ಶಕ್ತಿ",protein:"ಪ್ರೋಟೀನ್",ing:"ಪದಾರ್ಥಗಳು",list:"ನೀರು, ಹಾಲು, ಸಕ್ಕರೆ, ಆಮ್ಲೀಯತೆ ನಿಯಂತ್ರಕ (INS 330), ಬಣ್ಣ (INS 110)",all:"ಅಲರ್ಜಿ ಮಾಹಿತಿ",nut:"ಕಡಲೆಕಾಯಿ ಇರಬಹುದು",listen:"ಕೇಳಿ",orig:"ಮೂಲ ಲೇಬಲ್"},en:{sugar:"Total sugars",whole:"Whole pack",energy:"Energy",protein:"Protein",ing:"Ingredients",list:"Water, milk, sugar, acidity regulator (INS 330), colour (INS 110)",all:"Allergen statement",nut:"May contain peanuts",listen:"Listen",orig:"Original label"}};
