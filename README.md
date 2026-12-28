@@ -60,6 +60,18 @@ The language model never writes a number or a sentence that you see.
 - **Names stay on the phone.** Only the allergies and conditions you tick are sent to our server with a question.
 - **WHO is never contacted during a scan.** The app uses a saved copy of its information.
 
+## Run with the online backend
+
+You do not need Python or a Sarvam key for this. Connect an Android phone with USB debugging on, open the repository root in VS Code with the Flutter extension, choose **Uttachathu (online backend)** under **Run and Debug**, and press **F5**. Or use a terminal:
+
+```powershell
+Set-Location mobile
+flutter pub get
+flutter run --dart-define=UTTACHATHU_API=https://uttachathu-ad4u.onrender.com
+```
+
+Open [the health page](https://uttachathu-ad4u.onrender.com/health) first and wait for `"ok":true`, because the free server sleeps when nobody is using it. The app then asks for the access code. Get it privately from the team, and never commit it.
+
 ## Run locally
 
 Use Python 3.12, Flutter 3.50.4, JDK 21 and Android SDK 36. On Windows, clone to an ASCII-only path for the Android build.

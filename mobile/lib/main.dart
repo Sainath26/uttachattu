@@ -13,11 +13,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'api.dart';
 import 'ask.dart';
 import 'copy.dart';
+import 'haptics.dart';
 import 'look.dart';
 import 'mic.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(Haptics.prepare());
   runApp(const Uttachathu());
 }
 
@@ -344,6 +346,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     } catch (error) {
       debugPrint('Photo failed: $error');
       if (mounted && generation == attempt) {
+        Haptics.failed();
         setState(() => problem = 'photo_error');
       }
     } finally {
@@ -358,6 +361,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     setState(() => taking = true);
     try {
       final photo = await active.takePicture();
+      Haptics.photoTaken();
       try {
         final original = await photo.readAsBytes();
         final clipped = await cropInBackground(original);
@@ -369,6 +373,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     } catch (error) {
       debugPrint('Photo failed: $error');
       if (mounted && generation == attempt) {
+        Haptics.failed();
         setState(() => problem = 'camera_error');
       }
     } finally {
@@ -422,10 +427,14 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         adding = false;
       });
       await poll(attempt);
+      if (mounted && generation == attempt && rows('pendingSections').isEmpty) {
+        result?['state'] == 'failed' ? Haptics.failed() : Haptics.resultReady();
+      }
     } catch (e) {
       if (mounted && generation == attempt) {
         if (e is ScanError && e.code == 'policy_changed') await connect();
         if (mounted && generation == attempt) {
+          Haptics.failed();
           setState(() => problem = failure(e));
         }
       }
@@ -577,8 +586,9 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     }
   }
 
-  Widget listenButton(String key, Record part) => ListenButton(
+  Widget listenIcon(String key, Record part) => ListenButton(
     locale: locale,
+    compact: true,
     loading: loading == key,
     playing: playing == key,
     onPressed: () => listen(key, part),
@@ -676,89 +686,126 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: false,
-    onPopInvokedWithResult: (popped, _) {
-      if (!popped) back();
-    },
-    child: AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        body: Column(
-          children: [
-            ColoredBox(
-              color: mango,
-              child: SafeArea(bottom: false, child: centred(header())),
-            ),
-            const PacketEdge(),
-            Expanded(
-              child: SafeArea(
-                top: false,
-                child: centred(
-                  Column(
-                    children: [
-                      const SizedBox(height: 12),
-                      if (config != null && problem != null)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: Semantics(
-                            liveRegion: true,
-                            child: NoticeBox(
-                              kind: NoticeKind.problem,
-                              text: tr(
-                                problem == 'expired' ? 'expired' : 'error',
+  Widget build(BuildContext context) {
+    final offline = config == null && problem != null;
+    final staged = !offline && (atCamera || crop != null || result == null);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) back();
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark.copyWith(
+          systemNavigationBarColor: staged
+              ? night
+              : canAsk
+              ? Colors.white
+              : paper,
+          systemNavigationBarIconBrightness: staged
+              ? Brightness.light
+              : Brightness.dark,
+        ),
+        child: Scaffold(
+          body: Column(
+            children: [
+              ColoredBox(
+                color: mango,
+                child: SafeArea(bottom: false, child: centred(header())),
+              ),
+              const PacketEdge(),
+              Expanded(
+                child: staged
+                    ? Theme(
+                        data: stageTheme,
+                        child: ColoredBox(
+                          color: night,
+                          child: SafeArea(
+                            top: false,
+                            child: centred(
+                              Column(
+                                children: [
+                                  const SizedBox(height: 14),
+                                  ?failureNotice(),
+                                  Expanded(
+                                    child: atCamera && !busy
+                                        ? viewfinder()
+                                        : review(),
+                                  ),
+                                ],
                               ),
-                              action: problem == 'expired' ? tr('new') : null,
-                              onAction: reset,
                             ),
                           ),
                         ),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                      )
+                    : SafeArea(
+                        top: false,
+                        bottom: !canAsk,
+                        child: centred(
+                          Column(
                             children: [
-                              if (config == null && problem != null)
-                                connection()
-                              else if (crop != null || busy && result == null)
-                                review()
-                              else if (result != null && !adding)
-                                results()
-                              else
-                                viewfinder(),
+                              const SizedBox(height: 14),
+                              if (!offline) ?failureNotice(),
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    0,
+                                    16,
+                                    20,
+                                  ),
+                                  child: offline ? connection() : results(),
+                                ),
+                              ),
                             ],
                           ),
                         ),
                       ),
-                      if (canAsk)
-                        DecoratedBox(
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            border: Border(top: BorderSide(color: line)),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                            child: AskBar(
-                              key: askBar,
-                              asking: asking,
-                              locale: locale,
-                              suggestions:
-                                  ((result?['suggestions'] as List?) ?? [])
-                                      .cast<String>(),
-                              packSize: packSize,
-                              canType: offers('questionLocales'),
-                              canSpeak: offers('voiceLocales'),
-                              onStart: () => unawaited(stop()),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
               ),
+              if (canAsk) askArea(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget? failureNotice() => problem == null
+      ? null
+      : Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Semantics(
+            liveRegion: true,
+            child: NoticeBox(
+              kind: NoticeKind.problem,
+              text: tr(problem == 'expired' ? 'expired' : 'error'),
+              action: problem == 'expired' ? tr('new') : null,
+              onAction: reset,
             ),
-          ],
+          ),
+        );
+
+  /// White to the bottom edge of the screen, behind the system buttons.
+  Widget askArea() => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(top: BorderSide(color: line)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: centred(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: AskBar(
+            key: askBar,
+            asking: asking,
+            locale: locale,
+            suggestions: ((result?['suggestions'] as List?) ?? [])
+                .cast<String>(),
+            packSize: packSize,
+            canType: offers('questionLocales'),
+            canSpeak: offers('voiceLocales'),
+            onStart: () => unawaited(stop()),
+          ),
         ),
       ),
     ),
@@ -787,7 +834,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   Widget header() {
     final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+      padding: const EdgeInsets.fromLTRB(16, 4, 4, 6),
       child: Row(
         children: [
           IconButton.filled(
@@ -825,6 +872,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 if (fixture)
                   Text(
                     tr('fixtureBadge'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(
                       context,
                     ).textTheme.bodySmall?.copyWith(color: ink),
@@ -921,9 +970,6 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             onSubmitted: (_) => submitCode(),
             decoration: InputDecoration(
               labelText: tr('access'),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
               suffixIcon: IconButton(
                 tooltip: tr(codeShown ? 'hideCode' : 'showCode'),
                 onPressed: () => setState(() => codeShown = !codeShown),
@@ -945,65 +991,145 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     );
   }
 
+  /// A picture between its heading and its buttons. The buttons stay on screen,
+  /// and the rest scrolls when large text leaves too little room.
+  Widget stage({
+    List<Widget> top = const [],
+    required Widget picture,
+    required List<Widget> bottom,
+  }) => LayoutBuilder(
+    builder: (context, box) {
+      const sides = EdgeInsets.symmetric(horizontal: 20);
+      final large = MediaQuery.textScalerOf(context).scale(10) > 13;
+      final short = box.maxHeight < 460;
+      final heading = Padding(
+        padding: sides,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: top,
+        ),
+      );
+      final buttons = Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: bottom,
+        ),
+      );
+      if (!large && !short) {
+        return Column(
+          children: [
+            heading,
+            Expanded(
+              child: Padding(padding: sides, child: picture),
+            ),
+            buttons,
+          ],
+        );
+      }
+      return Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  heading,
+                  Padding(
+                    padding: sides,
+                    child: SizedBox(
+                      height: (box.maxHeight * .6).clamp(220, 420),
+                      child: picture,
+                    ),
+                  ),
+                  if (short) buttons,
+                ],
+              ),
+            ),
+          ),
+          if (!short) buttons,
+        ],
+      );
+    },
+  );
+
   Widget viewfinder() {
     final active = camera;
-    final theme = Theme.of(context);
+    final text = Theme.of(context).textTheme;
     final ready = active != null && active.value.isInitialized;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    final denied = cameraDenied && !ready;
+    return stage(
+      top: [
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(tr('capture'), style: theme.textTheme.headlineSmall),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      tr('capture'),
+                      style: text.titleLarge?.copyWith(color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    tr('guide'),
+                    style: text.bodyMedium?.copyWith(
+                      color: const Color(0xffc3cec7),
+                    ),
+                  ),
+                ],
+              ),
             ),
             IconButton(
               onPressed: showGuide,
               tooltip: tr('howTitle'),
+              color: Colors.white,
               icon: const Icon(Icons.help_outline),
             ),
           ],
         ),
-        const SizedBox(height: 4),
-        Text(
-          tr('guide'),
-          style: theme.textTheme.bodyLarge?.copyWith(color: soft),
-        ),
-        const SizedBox(height: 14),
-        if (cameraDenied && !ready)
-          Panel(
-            children: [
-              NoticeBox(
-                kind: NoticeKind.unclear,
-                icon: Icons.no_photography_outlined,
-                text: tr('cameraError'),
+        const SizedBox(height: 12),
+      ],
+      picture: denied
+          ? Center(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    NoticeBox(
+                      kind: NoticeKind.unclear,
+                      icon: Icons.no_photography_outlined,
+                      text: tr('cameraError'),
+                    ),
+                    FilledButton(
+                      onPressed: openCamera,
+                      child: Text(tr('tryAgain')),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: taking ? null : pickPhoto,
+                      icon: const Icon(Icons.photo_library_outlined),
+                      label: Text(tr('gallery')),
+                    ),
+                  ],
+                ),
               ),
-              FilledButton(onPressed: openCamera, child: Text(tr('tryAgain'))),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: taking ? null : pickPhoto,
-                icon: const Icon(Icons.photo_library_outlined),
-                label: Text(tr('gallery')),
-              ),
-            ],
-          )
-        else ...[
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * .52,
-            ),
-            child: Align(
-              heightFactor: 1,
+            )
+          // The whole frame is shown, so the corners mark what is really kept.
+          : Center(
               child: AspectRatio(
                 aspectRatio: ready
                     ? active.value.previewSize!.height /
                           active.value.previewSize!.width
-                    : 3 / 4,
+                    : 9 / 16,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(20),
                   child: ColoredBox(
-                    color: const Color(0xff0e1311),
+                    color: const Color(0xff1b2420),
                     child: ready
                         ? Stack(
                             fit: StackFit.expand,
@@ -1025,85 +1151,97 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 ),
               ),
             ),
+      bottom: [
+        if (ready)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              stageButton(
+                icon: torch ? Icons.flash_on : Icons.flash_off,
+                label: tr(torch ? 'torchOff' : 'torchOn'),
+                on: torch,
+                onPressed: taking ? null : toggleTorch,
+              ),
+              Flexible(
+                child: ShutterButton(
+                  label: tr('captureAction'),
+                  onPressed: taking ? null : capture,
+                ),
+              ),
+              stageButton(
+                icon: Icons.photo_library_outlined,
+                label: tr('gallery'),
+                onPressed: taking ? null : pickPhoto,
+              ),
+            ],
           ),
-          const SizedBox(height: 14),
-          if (ready)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                IconButton.filledTonal(
-                  tooltip: tr(torch ? 'torchOff' : 'torchOn'),
-                  iconSize: 26,
-                  padding: const EdgeInsets.all(14),
-                  isSelected: torch,
-                  onPressed: taking ? null : toggleTorch,
-                  icon: Icon(torch ? Icons.flash_on : Icons.flash_off),
-                ),
-                Flexible(
-                  child: ShutterButton(
-                    label: tr('captureAction'),
-                    onPressed: taking ? null : capture,
-                  ),
-                ),
-                IconButton.filledTonal(
-                  tooltip: tr('gallery'),
-                  iconSize: 26,
-                  padding: const EdgeInsets.all(14),
-                  onPressed: taking ? null : pickPhoto,
-                  icon: const Icon(Icons.photo_library_outlined),
-                ),
-              ],
-            ),
-        ],
-        if (fixture && !adding) ...[
-          const SizedBox(height: 12),
-          OutlinedButton(onPressed: synthetic, child: Text(tr('fixture'))),
-        ],
+        if (fixture && !adding)
+          TextButton(onPressed: synthetic, child: Text(tr('fixture'))),
         if (adding)
           TextButton(onPressed: stopAdding, child: Text(tr('cancel'))),
       ],
     );
   }
 
-  Widget review() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (crop ?? photos.values.lastOrNull case final bytes?)
-        Container(
-          height: 260,
-          margin: const EdgeInsets.only(bottom: 14),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: const Color(0xffe3eddf),
-            borderRadius: BorderRadius.circular(24),
+  Widget stageButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback? onPressed,
+    bool on = false,
+  }) => IconButton(
+    tooltip: label,
+    iconSize: 26,
+    padding: const EdgeInsets.all(14),
+    onPressed: onPressed,
+    style: IconButton.styleFrom(
+      backgroundColor: on ? mango : const Color(0xff2a3530),
+      foregroundColor: on ? ink : Colors.white,
+      disabledBackgroundColor: const Color(0xff2a3530),
+      disabledForegroundColor: Colors.white54,
+    ),
+    icon: Icon(icon),
+  );
+
+  Widget review() => stage(
+    picture: Center(
+      child: switch (crop ?? photos.values.lastOrNull) {
+        final bytes? => ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            children: [
+              Image.memory(bytes, fit: BoxFit.contain),
+              if (busy) const Positioned.fill(child: ReadingSweep()),
+            ],
           ),
-          child: Image.memory(bytes, fit: BoxFit.contain),
         ),
-      if (busy)
-        Panel(
-          children: [
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                tr(slow ? 'waiting' : 'reading'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            const SizedBox(height: 14),
-            LinearProgressIndicator(
-              minHeight: 6,
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ],
-        )
-      else ...[
+        null => const SizedBox.shrink(),
+      },
+    ),
+    bottom: [
+      if (busy) ...[
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            tr(slow ? 'waiting' : 'reading'),
+            textAlign: TextAlign.center,
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(color: Colors.white),
+          ),
+        ),
+        const SizedBox(height: 14),
+        LinearProgressIndicator(
+          minHeight: 6,
+          borderRadius: BorderRadius.circular(3),
+        ),
+        const SizedBox(height: 24),
+      ] else ...[
         FilledButton.icon(
           onPressed: config == null ? null : send,
           icon: const Icon(Icons.arrow_forward),
           label: Text(tr('send')),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: retake,
           icon: const Icon(Icons.replay),
@@ -1115,14 +1253,22 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
 
   Widget results() {
     final all = rows('localizedSections');
+    List<Record> only(bool Function(Record row) test) =>
+        all.where(test).toList();
     // Allergens come first, because missing them matters most.
-    final sections = [
-      ...all.where((row) => row['kind'] == 'declaration'),
-      ...all.where((row) => ['date', 'diet'].contains(row['id'])),
-      ...all.where(
-        (row) => !['declaration', 'date', 'diet'].contains(row['kind']),
-      ),
-    ];
+    final allergens = only((row) => row['kind'] == 'declaration');
+    final glance = only((row) => ['date', 'diet'].contains(row['id']));
+    final who = only((row) => row['kind'] == 'who');
+    final maker = only((row) => row['kind'] == 'maker');
+    final rest = only(
+      (row) => !const {
+        'declaration',
+        'date',
+        'diet',
+        'who',
+        'maker',
+      }.contains(row['kind']),
+    );
     // A date or mark that was not seen is only a small note, at the end.
     final noDate = all.where((row) => row['id'] == 'date_missing').firstOrNull;
     final noMark = all.where((row) => row['id'] == 'diet_missing').firstOrNull;
@@ -1167,16 +1313,9 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           )
         else if (rows('issues').isNotEmpty)
           NoticeBox(kind: NoticeKind.unclear, text: tr('partial')),
-        for (final section in sections)
-          section['kind'] == 'who'
-              ? WhoPanel(
-                  title: tr('whoSays'),
-                  section: section,
-                  listen: section['playback'] == true
-                      ? listenButton('who', {'sectionId': 'who'})
-                      : null,
-                )
-              : sectionPanel(section),
+        for (final section in allergens) sectionPanel(section),
+        if (glance.isNotEmpty) shortFacts(glance),
+        for (final section in rest) sectionPanel(section),
         nutrition(),
         for (final group in (result?['conflicts'] as List? ?? []))
           Panel(
@@ -1195,6 +1334,15 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 ),
             ],
           ),
+        for (final section in who)
+          WhoPanel(
+            title: tr('whoSays'),
+            section: section,
+            listen: section['playback'] == true
+                ? listenIcon('who', {'sectionId': 'who'})
+                : null,
+          ),
+        if (maker.isNotEmpty) shortFacts(maker),
         if (settled && noDate != null)
           NoticeBox(icon: Icons.event_outlined, text: noDate['text'] as String),
         if (settled && noMark != null)
@@ -1202,12 +1350,15 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Material(
-            color: const Color(0xffe3eddf),
+            color: Colors.white,
             clipBehavior: Clip.antiAlias,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
             child: ExpansionTile(
-              leading: const Icon(Icons.image_search),
-              title: Text(tr('original')),
+              leading: const Icon(Icons.image_search, color: soft),
+              title: Text(
+                tr('original'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               shape: const Border(),
               childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
@@ -1311,10 +1462,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             children: [
               Text(
                 tr(main['nutrientId'] as String),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: soft,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: theme.textTheme.titleLarge,
               ),
               SizedBox(
                 width: double.infinity,
@@ -1327,15 +1475,15 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                     Text(
                       amount(main),
                       style: theme.textTheme.displayLarge?.copyWith(
-                        fontSize: 60,
+                        fontSize: 68,
                         fontWeight: FontWeight.w600,
                         height: 1.1,
-                        letterSpacing: -1.8,
+                        letterSpacing: -2,
                         color: ink,
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.only(bottom: 12),
                       child: Text(
                         '${tr('thisPack')} · $size',
                         style: theme.textTheme.bodyMedium?.copyWith(
@@ -1350,16 +1498,20 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           ),
         ),
         if (total != null && added != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: 10),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: ink, width: 2)),
+            ),
             child: Text(
               '${tr('ofWhichAdded')}: ${amount(added)}',
-              style: theme.textTheme.bodyLarge,
+              style: theme.textTheme.titleMedium,
             ),
           ),
         if (fact != null)
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: 4),
             child: Text(
               '${tr('calculated')}: ${fact['amount']} ${fact['unit']} × $size ÷ '
               '${fact['basisQuantity']} ${fact['basisUnit']}',
@@ -1377,6 +1529,49 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     return '${packs.single['quantity']} ${packs.single['unit']}';
   }
 
+  static IconData iconFor(Object? kind) => switch (kind) {
+    'declaration' => Icons.campaign_outlined,
+    'details' => Icons.inventory_2_outlined,
+    'date' => Icons.event_outlined,
+    'diet' => Icons.crop_square,
+    'maker' => Icons.factory_outlined,
+    _ => Icons.format_list_bulleted,
+  };
+
+  Widget? listenTo(Record section) => section['playback'] == true
+      ? listenIcon(section['id'] as String, {'sectionId': section['id']})
+      : null;
+
+  Widget? keptInEnglish(Record section) =>
+      (section['untranslated'] as List? ?? []).isEmpty
+      ? null
+      : Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            tr('englishKept'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        );
+
+  /// One-line facts, such as the date and the vegetarian mark, on one card.
+  Widget shortFacts(List<Record> sections) => Panel(
+    children: [
+      for (final (index, section) in sections.indexed) ...[
+        if (index > 0) const Divider(height: 25),
+        PanelTitle(
+          icon: iconFor(section['kind']),
+          title: tr(section['kind'] as String),
+          trailing: listenTo(section),
+        ),
+        Text(
+          section['text'] as String,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+        ?keptInEnglish(section),
+      ],
+    ],
+  );
+
   Widget sectionPanel(Record section) {
     final theme = Theme.of(context);
     final explained = [
@@ -1387,25 +1582,17 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     ];
     return Panel(
       highlight: section['kind'] == 'declaration',
-      icon: switch (section['kind']) {
-        'declaration' => Icons.campaign_outlined,
-        'details' => Icons.inventory_2_outlined,
-        'date' => Icons.event_outlined,
-        'diet' => Icons.crop_square,
-        'maker' => Icons.factory_outlined,
-        _ => Icons.format_list_bulleted,
-      },
+      icon: iconFor(section['kind']),
       title: tr(section['kind'] as String),
+      trailing: listenTo(section),
       children: [
         Text(
           section['text'] as String,
-          style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+          style: section['kind'] == 'declaration'
+              ? theme.textTheme.titleLarge
+              : theme.textTheme.bodyLarge?.copyWith(height: 1.5),
         ),
-        if ((section['untranslated'] as List? ?? []).isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(tr('englishKept'), style: theme.textTheme.bodySmall),
-          ),
+        ?keptInEnglish(section),
         if (explained.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(tr('tapIngredient'), style: theme.textTheme.bodySmall),
@@ -1420,10 +1607,6 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 ),
             ],
           ),
-        ],
-        if (section['playback'] == true) ...[
-          const SizedBox(height: 10),
-          listenButton(section['id'] as String, {'sectionId': section['id']}),
         ],
       ],
     );
@@ -1448,6 +1631,15 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     return Panel(
       icon: Icons.table_chart_outlined,
       title: tr('nutrition'),
+      trailing: offers('speechLocales')
+          ? listenIcon('nutrition', {
+              'sectionId': 'nutrition',
+              if (!printed && totals.isNotEmpty) ...{
+                'quantity': totals.first['quantity'],
+                'unit': totals.first['quantityUnit'],
+              },
+            })
+          : null,
       children: [
         Wrap(
           spacing: 8,
@@ -1458,6 +1650,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
               onSelected: busy
                   ? null
                   : (_) {
+                      Haptics.choice();
                       unawaited(stop());
                       setState(() => printed = true);
                     },
@@ -1477,6 +1670,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 onSelected: busy
                     ? null
                     : (_) async {
+                        Haptics.choice();
                         await change({
                           'quantity': pack['quantity'],
                           'unit': pack['unit'],
@@ -1488,25 +1682,39 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
               ),
           ],
         ),
-        if (shared != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 4),
-            child: Text(shared, style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 10),
+        // Ruled like the table on a pack.
+        Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: ink, width: 2),
+            borderRadius: BorderRadius.circular(4),
           ),
-        for (final (index, line) in lines.indexed) ...[
-          if (index > 0) const Divider(height: 1),
-          nutrient(line.fact, line.total, showBasis: shared == null),
-        ],
-        if (offers('speechLocales')) ...[
-          const SizedBox(height: 10),
-          listenButton('nutrition', {
-            'sectionId': 'nutrition',
-            if (!printed && totals.isNotEmpty) ...{
-              'quantity': totals.first['quantity'],
-              'unit': totals.first['quantityUnit'],
-            },
-          }),
-        ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (shared != null)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                  decoration: const BoxDecoration(
+                    border: Border(bottom: BorderSide(color: ink, width: 2)),
+                  ),
+                  child: Text(
+                    shared,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ),
+              for (final (index, line) in lines.indexed) ...[
+                if (index > 0) const Divider(height: 1),
+                nutrient(
+                  line.fact,
+                  line.total,
+                  showBasis: shared == null,
+                  part: index > 0 && isPart(nutrients, index),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -1520,7 +1728,24 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     ?(total?['quantityUnit'] ?? fact['basisUnit']),
   ].join(' ');
 
-  Widget nutrient(Record fact, Record? total, {required bool showBasis}) {
+  /// Set in under the amount it is part of, as on a pack.
+  static bool isPart(List<Record> rows, int index) =>
+      switch (rows[index]['nutrientId']) {
+        'addedSugars' => rows[index - 1]['nutrientId'] == 'totalSugars',
+        'saturatedFat' || 'transFat' => const {
+          'fat',
+          'saturatedFat',
+          'transFat',
+        }.contains(rows[index - 1]['nutrientId']),
+        _ => false,
+      };
+
+  Widget nutrient(
+    Record fact,
+    Record? total, {
+    required bool showBasis,
+    required bool part,
+  }) {
     final theme = Theme.of(context);
     final mark = switch (fact['comparison']) {
       'lessThan' => '<',
@@ -1529,7 +1754,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     };
     return MergeSemantics(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
+        padding: EdgeInsets.fromLTRB(part ? 28 : 12, 9, 12, 8),
         child: Row(
           children: [
             Expanded(
@@ -1601,6 +1826,7 @@ class WhoPanel extends StatelessWidget {
     return Panel(
       icon: Icons.public,
       title: title,
+      trailing: listen,
       children: [
         Text(section['about'] as String, style: theme.textTheme.bodySmall),
         for (final part in (section['groups'] as List).cast<Record>()) ...[
@@ -1669,7 +1895,6 @@ class WhoPanel extends StatelessWidget {
           const SizedBox(height: 14),
           Text(section['rest'] as String, style: theme.textTheme.bodySmall),
         ],
-        if (listen case final button?) ...[const SizedBox(height: 10), button],
       ],
     );
   }
@@ -1765,7 +1990,7 @@ class ScanGuide extends StatelessWidget {
     final theme = Theme.of(context);
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1787,7 +2012,7 @@ class ScanGuide extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(icon, size: 30, color: theme.colorScheme.primary),
+                    CircleAvatar(radius: 24, child: Icon(icon, size: 26)),
                     const SizedBox(width: 16),
                     Expanded(
                       child: Text(

@@ -45,14 +45,18 @@ void main() {
     await tester.pumpAndSettle();
 
     // With no camera here, the app offers the gallery once that is reported.
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 300)),
-    );
-    await tester.pumpAndSettle();
+    // A busy computer can take a while, so this waits for the button itself.
+    final gallery = find.text(wording('en-IN', 'gallery'));
+    for (var i = 0; i < 100 && gallery.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
+    }
 
     // Cropping runs in a real isolate, so it needs real time.
     await tester.runAsync(() async {
-      await tester.tap(find.text(wording('en-IN', 'gallery')));
+      await tester.tap(gallery);
       for (var i = 0; i < 100 && photo.existsSync(); i++) {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }

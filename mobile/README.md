@@ -12,6 +12,7 @@ The Flutter app opens directly to the scanner. On Android, use the Quick Setting
 | `lib/ask.dart` | Questions, voice, answers and the proof on the photo |
 | `lib/profiles.dart` | Family profiles, kept on the phone |
 | `lib/look.dart` | Colours, fonts and shared parts, matching the [product page](https://sainath26.github.io/uttachattu/) |
+| `lib/haptics.dart` | Every vibration, one name for each moment. None depends on what is in the food |
 | `lib/copy.dart` | All wording in the five languages. A test fails if a phrase is missing in one |
 | `lib/api.dart` | Calls to the backend |
 | `fonts/` | The Anek fonts, under the [SIL Open Font License](fonts/OFL.txt) |
