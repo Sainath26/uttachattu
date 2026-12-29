@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field
 import httpx
 
 from .answers import CARRIED, LOCALES, SUGGESTIONS, TEXT, agree, build, check_plan, date_lines, diet_lines, label_topic, nutrition_text, spoken_amount, suggestions, who_section
+from .dates import read_dates
 from .domain import ALLERGENS, add_mark, calculate, detail_lines, distinct_facts, ingredient_items, maker_lines, read_facts, split_items
 from .marks import find_mark
 from .providers import ProviderError, configure, local_settings
@@ -387,6 +388,10 @@ def new_app(routes=None):
             scan.sections[-1] |= {"origin": "reference", "groups": who["groups"], "about": who["about"], "rest": who["rest"]}
         lines, ids, found = date_lines(resolved, scan.locale)
         printed_section("date" if found else "date_missing", "\n".join(lines), ids)
+        dates = read_dates(resolved)
+        if dates["status"] in {"date", "counted"}:
+            # The app can set a reminder on the phone for this day.
+            scan.sections[-1]["until"] = dates["date"].isoformat()
         sentence, ids = diet_lines(resolved, scan.locale)
         printed_section("diet" if ids else "diet_missing", sentence, ids)
         # Names, addresses and phone numbers stay as printed, because a translated one could not be used.
@@ -705,7 +710,12 @@ def new_app(routes=None):
         """Only text this scan already shows can be read aloud. A section starts with its heading, so a listener knows the topic."""
         if body.answerId:
             return next((a["text"] for a in scan.answers if a["id"] == body.answerId), None)
-        if body.sectionId == "nutrition":
+        if body.sectionId == "allergens_unclear":
+            # Someone listening must also hear that no allergen statement was read.
+            if scan.state != "ready" or any(f["type"] == "declaration" for f in scan.view()["facts"]):
+                return None
+            kind, text = "declaration", TEXT[scan.locale]["allergens_unclear"]
+        elif body.sectionId == "nutrition":
             portion = None
             if body.quantity and body.unit:
                 portion = {"kind": "amount", "quantity": positive(body.quantity), "unit": body.unit}

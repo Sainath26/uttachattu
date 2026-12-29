@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,10 +11,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'ask.dart';
+import 'blur.dart';
 import 'copy.dart';
 import 'haptics.dart';
 import 'look.dart';
 import 'mic.dart';
+import 'portion.dart';
+import 'reminders.dart';
+import 'share.dart';
+import 'voice.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,16 +28,17 @@ void main() {
 }
 
 class Uttachathu extends StatelessWidget {
-  const Uttachathu({super.key, this.api, this.mic});
+  const Uttachathu({super.key, this.api, this.mic, this.voice});
   final ScanApi? api;
   final Mic? mic;
+  final Voice? voice;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Uttachathu',
     debugShowCheckedModeBanner: false,
     theme: appTheme,
-    home: Scanner(api: api, mic: mic),
+    home: Scanner(api: api, mic: mic, voice: voice),
   );
 }
 
@@ -48,7 +53,12 @@ const captureSizes = [
   ResolutionPreset.high,
 ];
 
-Uint8List cleanCrop(Uint8List bytes) {
+/// A photo ready to send, and whether its print looks too blurred to read.
+typedef Photo = ({Uint8List jpeg, bool blurry});
+
+Uint8List cleanCrop(Uint8List bytes) => preparePhoto(bytes).jpeg;
+
+Photo preparePhoto(Uint8List bytes) {
   final decoded = image.decodeImage(bytes);
   if (decoded == null) throw const ScanError('invalid_jpeg');
   final source = image.bakeOrientation(decoded);
@@ -73,22 +83,24 @@ Uint8List cleanCrop(Uint8List bytes) {
     numChannels: 3,
   );
   image.compositeImage(clean, resized);
+  final blurry = isBlurry(clean);
   for (final quality in [91, 80, 65]) {
     final jpeg = image.encodeJpg(clean, quality: quality);
-    if (jpeg.length <= 5 * 1024 * 1024) return jpeg;
+    if (jpeg.length <= 5 * 1024 * 1024) return (jpeg: jpeg, blurry: blurry);
   }
   throw const ScanError('image_too_large');
 }
 
 /// Keep this outside the screen's class. A closure made inside it can carry the
 /// whole screen along, and an isolate refuses to accept that.
-Future<Uint8List> cropInBackground(Uint8List photo) =>
-    Isolate.run(() => cleanCrop(photo));
+Future<Photo> cropInBackground(Uint8List photo) =>
+    Isolate.run(() => preparePhoto(photo));
 
 class Scanner extends StatefulWidget {
-  const Scanner({super.key, this.api, this.mic});
+  const Scanner({super.key, this.api, this.mic, this.voice});
   final ScanApi? api;
   final Mic? mic;
+  final Voice? voice;
   @override
   State<Scanner> createState() => _ScannerState();
 }
@@ -97,7 +109,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   late final api = widget.api ?? ScanApi();
   late final mic = widget.mic ?? PhoneMic();
   late final asking = Asking(api, mic, scanAccess);
-  AudioPlayer? player;
+  late final voice = widget.voice ?? PhoneVoice();
   final askBar = GlobalKey<AskBarState>();
   final newest = GlobalKey();
   int shown = 0;
@@ -106,6 +118,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   Record? config;
   Record? result;
   Uint8List? crop;
+  bool blurry = false; // whether the photo waiting to be sent looks blurred
   final Map<String, Uint8List> photos = {};
   String locale = 'en-IN';
   String? id;
@@ -117,10 +130,12 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   bool codeShown = false;
   bool busy = false;
   bool slow = false;
+  bool starting = false; // the server is taking a while to wake up
   bool opening = false;
   bool taking = false;
   bool cameraDenied = false;
   bool adding = false;
+  bool connecting = false;
   String? playing;
   String? loading;
   bool torch = false;
@@ -189,9 +204,33 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     await connect();
   }
 
-  Future<void> connect() async {
+  /// Waits for the server, which the host stops when nobody has used it for a
+  /// while. Waking it takes up to a minute, so a slow start is not an error.
+  Future<Record> reachServer() async {
+    final hint = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => starting = true);
+    });
     try {
-      final reply = await api.capabilities();
+      for (var left = 6; ; left--) {
+        try {
+          return await api.capabilities();
+        } catch (error) {
+          if (!stillStarting(error) || left == 1 || !mounted) rethrow;
+        }
+        if (mounted) setState(() => starting = true);
+        await Future<void>.delayed(const Duration(seconds: 3));
+      }
+    } finally {
+      hint.cancel();
+      if (mounted) setState(() => starting = false);
+    }
+  }
+
+  Future<void> connect() async {
+    if (connecting) return;
+    connecting = true;
+    try {
+      final reply = await reachServer();
       if (mounted) {
         setState(() {
           config = reply;
@@ -203,6 +242,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       if (mounted) {
         setState(() => problem = e is ScanError ? e.code : 'unavailable');
       }
+    } finally {
+      connecting = false;
     }
   }
 
@@ -215,11 +256,23 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       builder: (_) => ScanGuide(
         locale: locale,
         onAgreed: hasAgreed ? () => unawaited(showNotices()) : null,
+        reminders: Reminders.all(),
+        onReminders: () => unawaited(showReminders()),
       ),
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('guided', true);
     await shown;
+  }
+
+  Future<void> showReminders() async {
+    final saved = await Reminders.all();
+    if (!mounted || saved.isEmpty) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ReminderList(locale: locale, saved: saved),
+    );
   }
 
   bool get hasAgreed =>
@@ -321,6 +374,11 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     }
   }
 
+  void keep(Photo photo) => setState(() {
+    crop = photo.jpeg;
+    blurry = photo.blurry;
+  });
+
   Future<void> pickPhoto() async {
     if (taking) return;
     final attempt = generation;
@@ -336,8 +394,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       if (photo == null) return;
       try {
         final original = await photo.readAsBytes();
-        final clipped = await cropInBackground(original);
-        if (mounted && generation == attempt) setState(() => crop = clipped);
+        final ready = await cropInBackground(original);
+        if (mounted && generation == attempt) keep(ready);
       } finally {
         // This is the picker's own cached copy, not the photo in the gallery.
         await File(photo.path).delete();
@@ -364,8 +422,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       Haptics.photoTaken();
       try {
         final original = await photo.readAsBytes();
-        final clipped = await cropInBackground(original);
-        if (mounted && generation == attempt) setState(() => crop = clipped);
+        final ready = await cropInBackground(original);
+        if (mounted && generation == attempt) keep(ready);
       } finally {
         await File(photo.path).delete();
       }
@@ -384,7 +442,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   Future<void> synthetic() async {
     final sample = image.Image(width: 32, height: 32);
     image.fill(sample, color: image.ColorRgb8(232, 244, 225));
-    setState(() => crop = image.encodeJpg(sample));
+    keep((jpeg: image.encodeJpg(sample), blurry: false));
     await releaseCamera();
     await send();
   }
@@ -404,6 +462,12 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       if (mounted && generation == attempt) setState(() => slow = true);
     });
     try {
+      final last = api.lastReply;
+      if (last == null || DateTime.now().difference(last).inMinutes >= 10) {
+        // The server may have stopped since. The photo is sent once it is up.
+        await reachServer();
+        if (!mounted || generation != attempt) return;
+      }
       final reply = await api.upload(
         jpeg: photo,
         locale: locale,
@@ -543,8 +607,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   Future<void> stop() async {
     audioGeneration++;
     if (mounted && loading != null) setState(() => loading = null);
-    if (player == null) return;
-    await player!.stop();
+    await voice.stop();
     if (mounted && playing != null) setState(() => playing = null);
   }
 
@@ -561,20 +624,11 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     setState(() => loading = key);
     try {
       await stopped;
-      final voice = await api.speech(id!, token!, modelRequest(part));
+      final audio = await api.speech(id!, token!, modelRequest(part));
       if (!mounted || audioGeneration != attempt) return;
-      if (player == null) {
-        player = AudioPlayer();
-        player!.onPlayerComplete.listen((_) {
-          if (mounted) setState(() => playing = null);
-        });
-      }
-      await player!.play(BytesSource(voice, mimeType: 'audio/mpeg'));
+      await play(key, audio, attempt);
       if (mounted && audioGeneration == attempt) {
-        setState(() {
-          loading = null;
-          playing = key;
-        });
+        setState(() => playing = null);
       }
     } catch (error) {
       if (mounted && audioGeneration == attempt) {
@@ -584,6 +638,167 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         });
       }
     }
+  }
+
+  /// Completes when the audio has ended or was stopped.
+  Future<void> play(String key, Uint8List audio, int attempt) => voice.play(
+    audio,
+    onStart: () {
+      if (mounted && audioGeneration == attempt) {
+        setState(() {
+          loading = null;
+          playing = key;
+        });
+      }
+    },
+  );
+
+  /// The key facts in the order they are read. Null stands for a part that is
+  /// on screen but cannot be spoken, such as one kept in English.
+  List<Record?> get keyFacts {
+    final all = rows('localizedSections');
+    Iterable<Record?> parts(String kind) => all
+        .where((row) => row['kind'] == kind && !isMissing(row))
+        .map(
+          (row) => row['playback'] == true ? {'sectionId': row['id']} : null,
+        );
+    final packs = rows('packs');
+    return [
+      if (parts('declaration').isEmpty)
+        {'sectionId': 'allergens_unclear'}
+      else
+        ...parts('declaration'),
+      if (rows('nutrients').isNotEmpty)
+        {
+          'sectionId': 'nutrition',
+          if (packs.length == 1 && rows('packTotals').isNotEmpty) ...{
+            'quantity': packs.single['quantity'],
+            'unit': packs.single['unit'],
+          },
+        },
+      ...parts('date'),
+      ...parts('diet'),
+      ...parts('ingredients'),
+      ...parts('details'),
+    ];
+  }
+
+  static bool isMissing(Record row) =>
+      const {'date_missing', 'diet_missing'}.contains(row['id']);
+
+  /// Reads every key fact in turn, or stops. Each part is fetched while the one
+  /// before it plays, so that there is no long gap.
+  ///
+  /// A part that fails is passed over, and the screen says so at the end. A
+  /// listener must not take a skipped allergen statement for "none".
+  Future<void> readAll() async {
+    const key = 'all';
+    if (loading == key || playing == key) return stop();
+    final stopped = stop();
+    final attempt = audioGeneration;
+    bool current() => mounted && audioGeneration == attempt;
+    setState(() {
+      loading = key;
+      problem = null;
+    });
+    var skipped = false;
+    Future<Uint8List?> fetch(Record? part) async {
+      if (part == null) return null;
+      try {
+        return await api.speech(id!, token!, modelRequest(part));
+      } on ScanError catch (error) {
+        if (error.code == 'speech_unavailable') return null;
+        rethrow;
+      }
+    }
+
+    try {
+      await stopped;
+      if (!current()) return;
+      final parts = keyFacts;
+      var next = fetch(parts.first);
+      for (var i = 0; i < parts.length; i++) {
+        final audio = await next;
+        if (!current()) return;
+        if (i + 1 < parts.length) next = fetch(parts[i + 1])..ignore();
+        if (audio == null) {
+          skipped = true;
+          continue;
+        }
+        await play(key, audio, attempt);
+        if (!current()) return;
+      }
+      if (skipped) setState(() => problem = 'partSkipped');
+    } catch (error) {
+      if (current()) setState(() => problem = failure(error));
+    } finally {
+      if (current()) {
+        setState(() {
+          loading = null;
+          playing = null;
+        });
+      }
+    }
+  }
+
+  Future<void> remind(DateTime until) async {
+    final saved = await showModalBottomSheet<Reminder>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ReminderSheet(locale: locale, until: until),
+    );
+    if (saved == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          tr('remindSet').replaceAll('{date}', shortDate(saved.at)),
+        ),
+      ),
+    );
+  }
+
+  /// Label facts only. A family profile or a question is never in the picture.
+  void shareResult() {
+    unawaited(stop());
+    final sugar = packSugar;
+    final all = rows('localizedSections');
+    final kinds = ['declaration', 'date', 'diet', 'ingredients', 'details'];
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => ShareSheet(
+          locale: locale,
+          headline: sugar == null
+              ? null
+              : (
+                  title: tr(sugar['nutrientId'] as String),
+                  amount: '${sugar['displayAmount']} ${sugar['unit']}',
+                  basis:
+                      '${tr('thisPack')} · ${sugar['quantity']} ${sugar['quantityUnit']}'
+                      '${packGuessed ? '\n${tr('packGuessed')}' : ''}',
+                ),
+          lines: [
+            if (all.every((row) => row['kind'] != 'declaration'))
+              (
+                title: tr('declaration'),
+                text: tr('unknown'),
+                highlight: true,
+              ),
+            for (final kind in kinds)
+              for (final row in all)
+                if (row['kind'] == kind && !isMissing(row))
+                  (
+                    title: tr(kind),
+                    text: row['text'] as String,
+                    highlight: kind == 'declaration',
+                  ),
+            if (rows('issues').isNotEmpty)
+              (title: tr('original'), text: tr('partial'), highlight: true),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget listenIcon(String key, Record part) => ListenButton(
@@ -650,7 +865,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       ..removeListener(followAnswers)
       ..dispose();
     mic.dispose();
-    unawaited(player?.dispose());
+    voice.dispose();
     api.dispose();
     access.dispose();
     super.dispose();
@@ -726,6 +941,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                                 children: [
                                   const SizedBox(height: 14),
                                   ?failureNotice(),
+                                  if (starting && !busy) startingNotice(),
                                   Expanded(
                                     child: atCamera && !busy
                                         ? viewfinder()
@@ -777,12 +993,24 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             liveRegion: true,
             child: NoticeBox(
               kind: NoticeKind.problem,
-              text: tr(problem == 'expired' ? 'expired' : 'error'),
+              text: tr(switch (problem) {
+                'expired' => 'expired',
+                'partSkipped' => 'partSkipped',
+                _ => 'error',
+              }),
               action: problem == 'expired' ? tr('new') : null,
               onAction: reset,
             ),
           ),
         );
+
+  Widget startingNotice() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: Semantics(
+      liveRegion: true,
+      child: NoticeBox(icon: Icons.hourglass_top, text: tr('starting')),
+    ),
+  );
 
   /// White to the bottom edge of the screen, behind the system buttons.
   Widget askArea() => DecoratedBox(
@@ -952,7 +1180,9 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       icon: needsCode ? Icons.lock_outline : Icons.wifi_off,
       title: tr(needsCode ? 'access' : 'connect'),
       children: [
-        if (!needsCode || triedCode)
+        if (starting)
+          startingNotice()
+        else if (!needsCode || triedCode)
           NoticeBox(
             kind: NoticeKind.problem,
             text: tr(needsCode ? 'accessWrong' : 'offline'),
@@ -984,7 +1214,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           const SizedBox(height: 12),
         ],
         FilledButton(
-          onPressed: submitCode,
+          onPressed: starting ? null : submitCode,
           child: Text(tr(needsCode ? 'connect' : 'tryAgain')),
         ),
       ],
@@ -1203,6 +1433,17 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   );
 
   Widget review() => stage(
+    top: [
+      if (blurry && !busy)
+        Semantics(
+          liveRegion: true,
+          child: NoticeBox(
+            kind: NoticeKind.unclear,
+            icon: Icons.blur_on,
+            text: tr('blurry'),
+          ),
+        ),
+    ],
     picture: Center(
       child: switch (crop ?? photos.values.lastOrNull) {
         final bytes? => ClipRRect(
@@ -1222,7 +1463,13 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         Semantics(
           liveRegion: true,
           child: Text(
-            tr(slow ? 'waiting' : 'reading'),
+            tr(
+              starting
+                  ? 'starting'
+                  : slow
+                  ? 'waiting'
+                  : 'reading',
+            ),
             textAlign: TextAlign.center,
             style: Theme.of(
               context,
@@ -1235,6 +1482,18 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           borderRadius: BorderRadius.circular(3),
         ),
         const SizedBox(height: 24),
+      ] else if (blurry) ...[
+        FilledButton.icon(
+          onPressed: retake,
+          icon: const Icon(Icons.replay),
+          label: Text(tr('retake')),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(
+          onPressed: config == null ? null : send,
+          icon: const Icon(Icons.arrow_forward),
+          label: Text(tr('sendAnyway')),
+        ),
       ] else ...[
         FilledButton.icon(
           onPressed: config == null ? null : send,
@@ -1291,6 +1550,44 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
               ),
             ],
           ),
+        if (settled && !busy && all.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                if (offers('speechLocales'))
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: readAll,
+                      icon: loading == 'all'
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              playing == 'all' ? Icons.stop : Icons.volume_up,
+                            ),
+                      label: Text(
+                        tr(
+                          playing == 'all' || loading == 'all'
+                              ? 'stop'
+                              : 'readAll',
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                const SizedBox(width: 8),
+                IconButton.outlined(
+                  onPressed: shareResult,
+                  tooltip: tr('share'),
+                  padding: const EdgeInsets.all(12),
+                  icon: const Icon(Icons.share_outlined),
+                ),
+              ],
+            ),
+          ),
         packSummary(),
         if (settled &&
             rows('packs').isEmpty &&
@@ -1315,6 +1612,14 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           NoticeBox(kind: NoticeKind.unclear, text: tr('partial')),
         for (final section in allergens) sectionPanel(section),
         if (glance.isNotEmpty) shortFacts(glance),
+        if (rows('packs').length == 1 &&
+            PortionPanel.lines(rows('packTotals')).isNotEmpty)
+          PortionPanel(
+            key: ValueKey((id, packSize)),
+            locale: locale,
+            pack: rows('packs').single,
+            totals: rows('packTotals'),
+          ),
         for (final section in rest) sectionPanel(section),
         nutrition(),
         for (final group in (result?['conflicts'] as List? ?? []))
@@ -1433,6 +1738,16 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   static bool isSugar(Record row) =>
       const {'totalSugars', 'addedSugars'}.contains(row['nutrientId']);
 
+  bool get packGuessed => rows('packs').any((pack) => pack['inferred'] == true);
+
+  Record? get packSugar {
+    final sugars = rows('packTotals').where(isSugar);
+    return sugars
+            .where((line) => line['nutrientId'] == 'totalSugars')
+            .firstOrNull ??
+        sugars.firstOrNull;
+  }
+
   /// Sugar in the whole pack. Added sugars are part of the total, so the two
   /// are never summed.
   Widget packSummary() {
@@ -1444,17 +1759,16 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     final added = sugars
         .where((line) => line['nutrientId'] == 'addedSugars')
         .firstOrNull;
-    final main = total ?? added;
+    final main = packSugar;
     if (main == null) return const SizedBox.shrink();
     final fact = rows(
       'nutrients',
     ).where((row) => row['id'] == main['id']).firstOrNull;
     final size = '${main['quantity']} ${main['quantityUnit']}';
-    final guessed = rows('packs').any((pack) => pack['inferred'] == true);
     String amount(Record line) => '${line['displayAmount']} ${line['unit']}';
     return Panel(
       children: [
-        if (guessed)
+        if (packGuessed)
           NoticeBox(kind: NoticeKind.unclear, text: tr('packGuessed')),
         MergeSemantics(
           child: Column(
@@ -1568,9 +1882,26 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           style: Theme.of(context).textTheme.bodyLarge,
         ),
         ?keptInEnglish(section),
+        ?remindButton(section),
       ],
     ],
   );
+
+  /// Only for a date that is far enough ahead to be reminded of.
+  Widget? remindButton(Record section) {
+    final until = DateTime.tryParse(section['until'] as String? ?? '');
+    if (until == null || Reminders.open(until, DateTime.now()).isEmpty) {
+      return null;
+    }
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: () => unawaited(remind(until)),
+        icon: const Icon(Icons.notifications_outlined),
+        label: Text(tr('remind')),
+      ),
+    );
+  }
 
   Widget sectionPanel(Record section) {
     final theme = Theme.of(context);
@@ -1979,11 +2310,21 @@ class AgreeSheet extends StatelessWidget {
 
 /// Three steps for someone who has not scanned a pack before.
 class ScanGuide extends StatelessWidget {
-  const ScanGuide({super.key, required this.locale, this.onAgreed});
+  const ScanGuide({
+    super.key,
+    required this.locale,
+    this.onAgreed,
+    this.reminders,
+    this.onReminders,
+  });
   final String locale;
 
   /// Opens the notices again, once they have been agreed to.
   final VoidCallback? onAgreed;
+
+  /// The button to list these is shown only when there are some.
+  final Future<List<Reminder>>? reminders;
+  final VoidCallback? onReminders;
 
   @override
   Widget build(BuildContext context) {
@@ -2026,6 +2367,15 @@ class ScanGuide extends StatelessWidget {
             FilledButton(
               onPressed: () => Navigator.pop(context),
               child: Text(wording(locale, 'howDone')),
+            ),
+            FutureBuilder(
+              future: reminders,
+              builder: (_, found) => found.data?.isEmpty ?? true
+                  ? const SizedBox.shrink()
+                  : TextButton(
+                      onPressed: onReminders,
+                      child: Text(wording(locale, 'remindList')),
+                    ),
             ),
             if (onAgreed != null)
               TextButton(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -25,6 +26,11 @@ String failure(Object error) =>
     ? 'expired'
     : 'unavailable';
 
+/// The host stops an unused server. Until it is running again, calls time out
+/// or get the host's own error page.
+bool stillStarting(Object error) =>
+    error is TimeoutException || error is ScanError && error.code == 'starting';
+
 class ScanApi {
   ScanApi({http.Client? client}) : _client = client ?? http.Client();
 
@@ -37,6 +43,9 @@ class ScanApi {
   final clientId = newRequestId();
   String? accessKey;
 
+  /// When the server last answered. After a long gap it may have stopped.
+  DateTime? lastReply;
+
   Map<String, String> headers([String? token]) => {
     if (token != null) 'Authorization': 'Bearer $token',
     'X-Demo-Key': ?accessKey,
@@ -48,7 +57,13 @@ class ScanApi {
   }
 
   Record decode(http.Response response) {
-    final decoded = jsonDecode(utf8.decode(response.bodyBytes)) as Record;
+    final Record decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(response.bodyBytes)) as Record;
+    } catch (_) {
+      throw ScanError(response.statusCode >= 500 ? 'starting' : 'unavailable');
+    }
+    lastReply = DateTime.now();
     if (response.statusCode >= 400) {
       throw ScanError(decoded['code'] as String? ?? 'unavailable');
     }

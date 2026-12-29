@@ -17,7 +17,14 @@ It never says a food is safe or unsafe. If the label doesn't answer the question
 - **What WHO says** about additives, sugar, salt and fats, in three groups.
 - **Other label details**, for packs without an ingredients list, such as a rice bag.
 
-Each part can be read aloud. One pack can have up to six photos. A short guide explains the first scan, and the **?** button opens it again.
+After a scan you can also:
+
+- **See how much you'll eat.** Slide to half the pack, or enter the number of pieces and choose three biscuits, to see the sugar, energy and sodium in that amount.
+- **Hear everything** with one button, or play any part by itself.
+- **Set a reminder** one, three or seven days before the best before date. It stays on the phone.
+- **Share a picture** of the result. It never includes family profiles or questions.
+
+The app warns you before you send a photo that looks blurred. If the online server has been asleep, it says so and waits. One pack can have up to six photos. A short guide explains the first scan, and the **?** button opens it again.
 
 You can ask questions such as "How much sugar is in it?", "Is this vegetarian?", "Who made this?" or "How long can I use it?". You can also add family members with their allergies or health conditions, so that answers show the label facts that matter to them.
 

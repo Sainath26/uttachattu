@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import replace
+from datetime import timedelta
 from io import BytesIO
 import logging
 import wave
@@ -9,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import answers
+from app.dates import today
 from app.domain import Block, Label
 from app.main import MAX_QUESTIONS, new_app
 from app.providers import FixturePlanner, Planning, ProviderError, Saaras, configure
@@ -280,6 +282,31 @@ def test_sections_are_read_aloud_with_their_heading(start, locale):
         assert scan.post("speech", sectionId=section["id"]).status_code == 200
         assert speaker.said[-1] == f"{answers.TEXT[locale]['headings'][section['kind']]}. {section['text']}"
     assert scan.post("speech", sectionId="nutrition").status_code == 422
+
+
+@pytest.mark.parametrize("locale", answers.LOCALES)
+def test_a_missing_allergen_statement_is_said_aloud(start, locale):
+    speaker = Speaker()
+    scan = start(locale, reader=Reader(Label(("Ingredients: Water, Sugar",))), speaker=speaker)
+    assert scan.post("speech", sectionId="allergens_unclear").status_code == 200
+    text = answers.TEXT[locale]
+    assert speaker.said == [f"{text['headings']['declaration']}. {text['allergens_unclear']}"]
+    stated = start(locale, reader=Reader(Label(("Ingredients: Water", "MAY CONTAIN NUTS"))), speaker=speaker)
+    assert stated.post("speech", sectionId="allergens_unclear").status_code == 422
+
+
+@pytest.mark.parametrize("line", ["Best before 6 months from packing", "Ingredients: Water"])
+def test_no_reminder_date_without_a_clear_one(start, line):
+    scan = start(reader=Reader(Label((line,))))
+    assert not any("until" in section for section in scan.data["localizedSections"])
+
+
+def test_the_reminder_date_is_the_one_shown(start):
+    end = today() + timedelta(days=60)
+    scan = start(reader=Reader(Label((f"Best before: {end:%d/%m/%Y}",))))
+    section = next(s for s in scan.data["localizedSections"] if s["id"] == "date")
+    assert section["until"] == end.isoformat()
+    assert str(end.year) in section["text"]
 
 
 def test_pack_totals_come_without_asking(start):

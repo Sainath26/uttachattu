@@ -11,6 +11,11 @@ The Flutter app opens directly to the scanner. On Android, use the Quick Setting
 | `lib/main.dart` | Scanner, results, WHO groups, first-scan guide and agreement screen |
 | `lib/ask.dart` | Questions, voice, answers and the proof on the photo |
 | `lib/profiles.dart` | Family profiles, kept on the phone |
+| `lib/portion.dart` | "How much will you eat?", worked out on the phone from the pack totals |
+| `lib/reminders.dart` | Best before reminders, kept on the phone and shown by Android |
+| `lib/share.dart` | The summary picture and Android's share screen |
+| `lib/blur.dart` | Warns about a blurred photo before it is sent |
+| `lib/voice.dart` | Plays audio, one part or everything in turn |
 | `lib/look.dart` | Colours, fonts and shared parts, matching the [product page](https://sainath26.github.io/uttachattu/) |
 | `lib/haptics.dart` | Every vibration, one name for each moment. None depends on what is in the food |
 | `lib/copy.dart` | All wording in the five languages. A test fails if a phrase is missing in one |

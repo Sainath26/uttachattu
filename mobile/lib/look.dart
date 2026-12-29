@@ -202,7 +202,9 @@ class _Crimp extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     const dark = Color(0xffd99200), light = Color(0xffffcb57);
-    canvas.drawRect(Offset.zero & size, Paint()..color = mango);
+    canvas
+      ..clipRect(Offset.zero & size)
+      ..drawRect(Offset.zero & size, Paint()..color = mango);
     for (var x = 0.0; x < size.width; x += 9) {
       canvas
         ..drawRect(Rect.fromLTWH(x, 0, 2, size.height), Paint()..color = dark)
