@@ -4,7 +4,7 @@
 
 Uttachathu reads the small English print on a food packet and shows it in English, Tamil, Telugu, Hindi or Kannada. On Android, it also keeps a private diary of what you eat and how you move, and shows what each day and month add up to.
 
-**[See the product page](https://uttachattu-sqtr.vercel.app)**, **[scan a label in your browser](https://uttachattu-sqtr.vercel.app/app/)** or **[download the Android test version](https://github.com/Sainath26/uttachattu/releases/tag/v0.1.0)**. Scanning needs an access code from the team for now, and the first connection can take up to a minute while the free server wakes. The Android app has everything. It needs Android 7 or newer on a 64-bit (arm64) phone, and the download page has the steps.
+**[See the product page](https://uttachattu-sqtr.vercel.app)**, **[scan a label in your browser](https://uttachattu-sqtr.vercel.app/app/)** or **[download the Android test version](https://github.com/Sainath26/uttachattu/releases/tag/v0.1.1-test)**. Scanning needs an access code from the team for now, and the first connection can take up to a minute while the free server wakes. The Android app has everything. It needs Android 7 or newer on a 64-bit (arm64) phone, and the download page has the steps.
 
 | Read a label | Ask about it | See your day | Record a run |
 | --- | --- | --- | --- |
