@@ -37,7 +37,9 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> with WidgetsBindingObserver {
-  late final diary = Diary(widget.store)..scan = scan;
+  late final diary = Diary(widget.store)
+    ..scan = scan
+    ..api = widget.api;
   int tab = 0;
   String today = dayOf(DateTime.now());
   bool ready = false;

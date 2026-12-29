@@ -35,6 +35,7 @@ class Meal {
     this.amount,
     this.unit,
     this.packId,
+    this.guess = false,
   });
   Meal.of(Map<String, Object?> row)
     : id = row['id']! as int,
@@ -45,7 +46,8 @@ class Meal {
       kcal = (row['kcal'] as num?)?.toDouble(),
       amount = (row['amount'] as num?)?.toDouble(),
       unit = row['unit'] as String?,
-      packId = row['scan_id'] as int?;
+      packId = row['scan_id'] as int?,
+      guess = row['guess'] == 1;
   final int? id;
   final DateTime at;
   final String day;
@@ -60,6 +62,9 @@ class Meal {
   final String? unit;
   final int? packId;
 
+  /// The calories are an estimate by Sarvam AI that nobody has changed.
+  final bool guess;
+
   Map<String, Object?> get row => {
     'id': id,
     'at': at.millisecondsSinceEpoch,
@@ -70,6 +75,7 @@ class Meal {
     'amount': amount,
     'unit': unit,
     'scan_id': packId,
+    'guess': guess ? 1 : 0,
   };
 }
 
@@ -184,7 +190,7 @@ class Store extends ChangeNotifier {
     return engine.openDatabase(
       file ?? path.join(await engine.getDatabasesPath(), 'diary.db'),
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         // Each one in memory, as in tests, is a database of its own.
         singleInstance: file != inMemoryDatabasePath,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
@@ -193,6 +199,9 @@ class Store extends ChangeNotifier {
             await db.execute(sql);
           }
         },
+        onUpgrade: (db, _, _) => db.execute(
+          'ALTER TABLE meals ADD COLUMN guess INTEGER NOT NULL DEFAULT 0',
+        ),
       ),
     );
   }
@@ -205,7 +214,7 @@ class Store extends ChangeNotifier {
        born INTEGER NOT NULL, cm INTEGER NOT NULL, kg REAL NOT NULL)''',
     '''CREATE TABLE meals (id INTEGER PRIMARY KEY, at INTEGER NOT NULL,
        day TEXT NOT NULL, slot TEXT NOT NULL, name TEXT NOT NULL, kcal REAL,
-       amount REAL, unit TEXT,
+       amount REAL, unit TEXT, guess INTEGER NOT NULL DEFAULT 0,
        scan_id INTEGER REFERENCES scans(id) ON DELETE SET NULL)''',
     '''CREATE TABLE activities (id INTEGER PRIMARY KEY, at INTEGER NOT NULL,
        day TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
@@ -493,7 +502,7 @@ class Store extends ChangeNotifier {
       utf8.encode(
         jsonEncode({
           'app': 'uttachathu',
-          'version': 1,
+          'version': 2,
           for (final table in tables)
             table: [
               for (final row in await base.query(table))
@@ -515,7 +524,7 @@ class Store extends ChangeNotifier {
     } catch (_) {
       throw const FormatException('not a copy');
     }
-    if (data['app'] != 'uttachathu' || data['version'] != 1) {
+    if (data['app'] != 'uttachathu' || ![1, 2].contains(data['version'])) {
       throw const FormatException('not a copy');
     }
     try {

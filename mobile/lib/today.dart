@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'activity.dart';
 import 'body.dart';
 import 'diary_look.dart';
+import 'dish.dart';
 import 'energy.dart';
 import 'food.dart';
 import 'look.dart';
@@ -253,8 +254,11 @@ class DayCards extends StatelessWidget {
           detail: [
             tr(meal.slot),
             if (meal.amount case final amount?)
-              '${mealAmount(amount)} '
-                  '${meal.unit == 'serving' ? tr('servings') : meal.unit}',
+              dishUnits.contains(meal.unit)
+                  ? '${mealAmount(amount)} × ${tr('u_${meal.unit}')}'
+                  : '${mealAmount(amount)} '
+                        '${meal.unit == 'serving' ? tr('servings') : meal.unit}',
+            if (meal.guess) tr('estimated'),
           ].join(' · '),
           value: meal.kcal == null ? '– kcal' : kcalText(meal.kcal!),
           onTap: () => unawaited(openFood(context, diary, meal: meal)),

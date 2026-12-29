@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'api.dart';
 import 'diary_look.dart';
+import 'dish.dart';
 import 'energy.dart';
 import 'haptics.dart';
 import 'look.dart';
@@ -59,7 +61,7 @@ class FoodPage extends StatefulWidget {
 
 class _FoodPageState extends State<FoodPage> {
   late SavedPack? pack = widget.pack;
-  late bool typing = widget.meal != null && widget.pack == null;
+  late bool typing = widget.pack == null;
   late final name = TextEditingController(text: widget.meal?.name ?? '');
   late final kcal = TextEditingController(
     text: widget.meal?.kcal == null ? '' : '${widget.meal!.kcal!.round()}',
@@ -70,6 +72,21 @@ class _FoodPageState extends State<FoodPage> {
   bool counting = false;
   int? pieces;
   bool saving = false;
+
+  /// What Sarvam AI said about the typed dish, and how much of it was eaten.
+  late Dish? dish = switch (widget.meal) {
+    Meal(guess: true, :final kcal?, :final amount?, :final unit?)
+        when amount > 0 =>
+      Dish(unit: unit, kcal: kcal / amount),
+    _ => null,
+  };
+  late double count = widget.meal?.amount ?? 1;
+
+  /// The number in the box is still the estimate.
+  late bool guess = dish != null;
+  bool asking = false;
+  String? noDish; // why there is no estimate
+  late final api = diary.api ?? ScanApi();
 
   Diary get diary => widget.diary;
   String tr(String key) => diary.tr(key);
@@ -95,6 +112,7 @@ class _FoodPageState extends State<FoodPage> {
     name.dispose();
     kcal.dispose();
     inPack.dispose();
+    if (diary.api == null) api.dispose();
     super.dispose();
   }
 
@@ -103,6 +121,51 @@ class _FoodPageState extends State<FoodPage> {
     pieces = null;
     counting = false;
     amount = usual;
+  });
+
+  /// Fills in the calories, which can still be changed.
+  Future<void> estimate() async {
+    final text = name.text.trim();
+    if (text.isEmpty || asking) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      asking = true;
+      noDish = null;
+    });
+    Dish? found;
+    String? problem;
+    try {
+      found = await lookUp(context, diary, api, text);
+      if (found == null) problem = 'dishUnknown';
+    } catch (error) {
+      debugPrint('Dish: ${error.runtimeType}');
+      problem = 'dishFailed';
+    }
+    if (!mounted) return;
+    setState(() {
+      asking = false;
+      if (name.text.trim() != text) return; // it is about another dish now
+      noDish = problem;
+      dish = found;
+      if (found != null) {
+        count = found.count;
+        fill();
+      }
+    });
+    if (found != null) Haptics.answerReady();
+  }
+
+  void fill() {
+    kcal.text = '${(dish!.kcal * count).round()}';
+    guess = true;
+  }
+
+  void renamed() => setState(() {
+    // The old numbers belong to another dish.
+    if (guess) kcal.clear();
+    guess = false;
+    dish = null;
+    noDish = null;
   });
 
   bool get ready => typing
@@ -132,9 +195,14 @@ class _FoodPageState extends State<FoodPage> {
         slot: slot,
         name: typing ? name.text.trim() : old?.name ?? pack!.name,
         kcal: measured?.forAmount(amount) ?? double.tryParse(kcal.text),
-        amount: measured == null ? null : amount,
-        unit: measured?.unit,
+        amount: typing
+            ? (dish == null ? null : count)
+            : measured == null
+            ? null
+            : amount,
+        unit: typing ? dish?.unit : measured?.unit,
         packId: typing ? null : pack!.id,
+        guess: typing && guess,
       ),
     );
     Haptics.answerReady();
@@ -165,8 +233,13 @@ class _FoodPageState extends State<FoodPage> {
       child: Text(
         [
           tr(widget.meal == null ? 'addToDay' : 'save'),
-          if (!typing)
-            if (energy case final found?) kcalText(found.forAmount(amount)),
+          if (typing)
+            if (double.tryParse(kcal.text) case final typed?)
+              kcalText(typed)
+            else
+              ...[]
+          else if (energy case final found?)
+            kcalText(found.forAmount(amount)),
         ].join(' · '),
         textAlign: TextAlign.center,
       ),
@@ -179,8 +252,8 @@ class _FoodPageState extends State<FoodPage> {
             spacing: 8,
             children: [
               for (final (key, value) in [
-                ('fromPack', false),
                 ('typeIt', true),
+                ('fromPack', false),
               ])
                 ChoiceChip(
                   label: Text(tr(key)),
@@ -217,12 +290,20 @@ class _FoodPageState extends State<FoodPage> {
     ],
   );
 
+  /// What one of them has, such as "1 × piece · 90 g · 153 kcal".
+  String dishLine(Dish found) => [
+    '1 × ${tr('u_${found.unit}')}',
+    if (found.grams case final grams?) '$grams g',
+    kcalText(found.kcal),
+  ].join(' · ');
+
   Widget calories() => Panel(
     title: tr('calories'),
     children: [
       const SizedBox(height: 4),
       TextField(
         controller: kcal,
+        onChanged: (_) => setState(() => guess = false),
         keyboardType: TextInputType.number,
         inputFormatters: [
           FilteringTextInputFormatter.digitsOnly,
@@ -234,7 +315,25 @@ class _FoodPageState extends State<FoodPage> {
         ),
       ),
       const SizedBox(height: 8),
-      Text(tr('caloriesUnsure'), style: Theme.of(context).textTheme.bodySmall),
+      if (typing && guess)
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.auto_awesome, size: 18, color: leaf),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '${dishLine(dish!)}\n${tr('dishGuess')}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
+        )
+      else if (dish == null)
+        Text(
+          tr('caloriesUnsure'),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
     ],
   );
 
@@ -247,13 +346,74 @@ class _FoodPageState extends State<FoodPage> {
           controller: name,
           maxLength: 60,
           textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(counterText: ''),
+          textInputAction: TextInputAction.search,
+          onChanged: (_) => renamed(),
+          onSubmitted: (_) => unawaited(estimate()),
+          decoration: InputDecoration(
+            counterText: '',
+            hintText: tr('dishHint'),
+          ),
+        ),
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          onPressed: name.text.trim().isEmpty || asking
+              ? null
+              : () => unawaited(estimate()),
+          style: FilledButton.styleFrom(
+            backgroundColor: mango,
+            foregroundColor: ink,
+          ),
+          icon: asking
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 3),
+                )
+              : const Icon(Icons.auto_awesome),
+          label: Text(tr(asking ? 'dishAsking' : 'dishAsk')),
+        ),
+        const SizedBox(height: 8),
+        Semantics(
+          liveRegion: noDish != null,
+          child: Text(
+            tr(noDish ?? 'dishSent'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
       ],
     ),
+    if (dish case final found?) dishAmount(found),
     calories(),
   ];
+
+  /// Halves of a piece or a bowl, on the same ruler as a pack.
+  Widget dishAmount(Dish found) {
+    final unit = tr('u_${found.unit}');
+    void set(num next) => setState(() {
+      count = next.clamp(.5, 20).toDouble();
+      fill();
+    });
+    return Panel(
+      title: tr('howMuchHad'),
+      children: [
+        BigNumber(
+          label: tr('howMuchHad'),
+          text: shownAmount(count),
+          unit: '× $unit',
+          rest: '',
+          onTyped: set,
+        ),
+        const SizedBox(height: 8),
+        Ruler(
+          value: count * 2 - 1,
+          steps: count > 10 ? 39 : 19,
+          from: 1,
+          describe: (at) => '${shownAmount((at + 1) / 2)} × $unit',
+          mark: (at) => shownAmount((at + 1) / 2),
+          onChanged: (at) => set((at + 1) / 2),
+        ),
+      ],
+    );
+  }
 
   Widget list() => Watch(
     diary: diary,

@@ -345,7 +345,7 @@ void main() {
     await tester.ensureVisible(find.text('தமிழ்'));
     await tester.tap(find.text('தமிழ்'));
     await tester.pumpAndSettle();
-    expect(find.text(wording('ta-IN', 'tourWelcome')), findsOneWidget);
+    expect(find.text(wording('ta-IN', 'tourAll')), findsOneWidget);
     expect(
       (await SharedPreferences.getInstance()).getString('language'),
       'ta-IN',

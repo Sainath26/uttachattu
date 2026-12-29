@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +55,31 @@ void main() {
     expect(await store.packs(), isEmpty);
   });
 
+  test('a diary from before dish estimates keeps its meals', () async {
+    final folder = await Directory.systemTemp.createTemp('diary');
+    final file = '${folder.path}/diary.db';
+    final old = await databaseFactoryFfiNoIsolate.openDatabase(
+      file,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, _) async {
+          await db.execute('CREATE TABLE scans (id INTEGER PRIMARY KEY)');
+          await db.execute('''CREATE TABLE meals (id INTEGER PRIMARY KEY,
+            at INTEGER NOT NULL, day TEXT NOT NULL, slot TEXT NOT NULL,
+            name TEXT NOT NULL, kcal REAL, amount REAL, unit TEXT,
+            scan_id INTEGER REFERENCES scans(id) ON DELETE SET NULL)''');
+        },
+      ),
+    );
+    await old.insert('meals', meal().row..remove('guess'));
+    await old.close();
+    final now = Store(factory: databaseFactoryFfiNoIsolate, file: file);
+    final kept = (await now.meals('2026-12-29')).single;
+    expect((kept.name, kept.kcal, kept.guess), ('Mango milk', 100, false));
+    await (await now.db).close();
+    await folder.delete(recursive: true);
+  });
+
   test('packs are found by name or by what the label says', () async {
     await store.keepScan(scan, 'Mango 100% milk');
     expect(await store.packs(search: 'MANGO'), hasLength(1));
@@ -61,6 +87,15 @@ void main() {
     expect(await store.packs(search: '100%'), hasLength(1));
     expect(await store.packs(search: '1_0'), isEmpty);
     expect(await store.packs(search: 'biscuit'), isEmpty);
+  });
+
+  test('a copy from before dish estimates can still be restored', () async {
+    await store.saveMeal(meal());
+    final copy = jsonDecode(utf8.decode(await store.copy())) as Map;
+    copy['version'] = 1;
+    ((copy['meals'] as List).single as Map).remove('guess');
+    await store.restore(utf8.encode(jsonEncode(copy)));
+    expect((await store.meals('2026-12-29')).single.guess, isFalse);
   });
 
   test('deleting a pack keeps what was eaten from it', () async {

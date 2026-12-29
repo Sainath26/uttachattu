@@ -23,6 +23,7 @@ import httpx
 
 from .answers import CARRIED, LOCALES, SUGGESTIONS, TEXT, agree, build, check_plan, date_lines, diet_lines, label_topic, nutrition_text, spoken_amount, suggestions, who_section
 from .dates import read_dates
+from .dishes import check_dish
 from .domain import ALLERGENS, add_mark, allergens_in, calculate, detail_lines, distinct_facts, ingredient_items, maker_lines, read_facts, split_items
 from .marks import find_mark
 from .photo import clearer
@@ -87,6 +88,12 @@ class Profile(BaseModel):
     model_config = ConfigDict(extra="forbid")
     conditions: list[Literal["diabetes", "high_blood_pressure"]] = Field(default=[], max_length=2)
     allergens: list[Literal[tuple(ALLERGENS)]] = Field(default=[], max_length=len(ALLERGENS))
+
+
+class Dish(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    noticeRevision: str
+    text: str = Field(max_length=60)
 
 
 class Question(BaseModel):
@@ -208,7 +215,7 @@ def new_app(routes=None):
     creations = {}
     active_reads = 0
     uploads = 0
-    paid = dict.fromkeys(("translation", "planning", "transcription", "speech"), 0)
+    paid = dict.fromkeys(("translation", "planning", "transcription", "speech", "dishes"), 0)
     references = References()
 
     def spend(kind):
@@ -532,6 +539,7 @@ def new_app(routes=None):
                 "questionLocales": LOCALES if routes.planner else [],
                 "voiceLocales": LOCALES if routes.planner and routes.transcriber else [],
                 "questionNotice": routes.question_notice, "voiceNotice": routes.voice_notice,
+                "dishes": routes.planner is not None,
                 "noticeRevision": routes.revision, "photoNotice": routes.notice,
                 "fixture": routes.fixture, "maxBytes": MAX_BYTES, "maxPixels": MAX_PIXELS, "maxPhotos": MAX_PHOTOS}
 
@@ -807,6 +815,25 @@ def new_app(routes=None):
                 fail(429, "budget_exhausted")
             fail(503, "speech_unavailable")
         return Response(audio, media_type="audio/mpeg")
+
+    @app.post("/v1/dishes")
+    async def dish(body: Dish):
+        """Typical calories of one piece or bowl. Nothing is kept, not even the name."""
+        check_notice(body.noticeRevision)
+        text = " ".join(body.text.split())
+        if not text:
+            fail(422, "invalid_input")
+        if not routes.planner:
+            fail(422, "dish_unavailable")
+        for attempt in range(2):
+            try:
+                spend("dishes")
+                async with asyncio.timeout(6):
+                    found = check_dish(await routes.planner.dish(text))
+                return {"known": found is not None, **(found or {})}
+            except (*PROCESSING_ERRORS, ValueError):
+                continue
+        fail(503, "dish_unavailable")
 
     @app.delete("/v1/scans/{scan_id}", status_code=204)
     async def delete(scan_id: str, authorization: str | None = Header(default=None)):

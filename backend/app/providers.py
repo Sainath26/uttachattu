@@ -16,6 +16,7 @@ from uuid import UUID
 import httpx
 
 from .answers import plan_schema, spoken_amount
+from .dishes import PROMPT as DISH_PROMPT, SCHEMA as DISH_SCHEMA
 from .domain import Block, Label, Table, allergens_in
 
 
@@ -128,6 +129,14 @@ class FixturePlanner:
             plan |= {"intent": "nutrient_amount", "nutrients": nutrients}
         plan["portion"] = "half_pack" if has(self.HALF) else "amount" if spoken_amount(question) else "not_stated"
         return plan
+
+    DISHES = {("dosa", "தோசை", "దోశ", "डोसा", "ದೋಸೆ"): (90, 170), ("idli", "இட்லி", "ఇడ్లీ", "इडली", "ಇಡ್ಲಿ"): (40, 130)}
+
+    async def dish(self, text):
+        found = next((made for words, made in self.DISHES.items() if any(word in text.lower() for word in words)), None)
+        number = re.search(r"\d+", text)
+        return {"kind": "food" if found else "neither", "unit": "piece", "count": int(number[0]) if number else 1,
+                "grams": found[0] if found else 0, "kcalPer100g": found[1] if found else 0}
 
 
 class FixtureTranscriber:
@@ -321,11 +330,18 @@ portion: not_stated unless the question gives one. half, आधा, आधी, �
 target: the id of the ingredient or allergen asked about. not_listed if they name a substance that has no id. none if they name nothing."""
     async def plan(self, question, items):
         data = {"ingredients": {i["id"]: i["text"][:80] for i in items}, "question": question}
+        return await self.call("plan", self.PROMPT, data, plan_schema(items))
+
+    async def dish(self, text):
+        return await self.call("dish", DISH_PROMPT, {"dish": text}, DISH_SCHEMA)
+
+    async def call(self, name, prompt, data, schema):
+        """The model fills in one form and writes nothing else."""
         body = {"model": "sarvam-105b", "temperature": 0, "max_tokens": 300, "reasoning_effort": None,
-                "messages": [{"role": "system", "content": self.PROMPT},
+                "messages": [{"role": "system", "content": prompt},
                              {"role": "user", "content": json.dumps(data, ensure_ascii=False)}],
-                "tools": [{"type": "function", "function": {"name": "plan", "parameters": plan_schema(items)}}],
-                "tool_choice": {"type": "function", "function": {"name": "plan"}}}
+                "tools": [{"type": "function", "function": {"name": name, "parameters": schema}}],
+                "tool_choice": {"type": "function", "function": {"name": name}}}
         async with self.client() as client:
             reply = self.json(await client.post("/v2/chat/completions", json=body))
         try:

@@ -20,6 +20,7 @@ class Tour extends StatefulWidget {
     required this.onQuick,
     this.overview = false,
     this.onlyOverview = false,
+    this.start = 0,
   });
   final String locale;
   final void Function(String locale) onLanguage;
@@ -33,6 +34,9 @@ class Tour extends StatefulWidget {
   /// For someone who saw the other pages before the diary existed.
   final bool onlyOverview;
 
+  /// The page to open on.
+  final int start;
+
   @override
   State<Tour> createState() => _TourState();
 }
@@ -41,12 +45,12 @@ class _TourState extends State<Tour> {
   int get pages => widget.onlyOverview
       ? 1
       : widget.overview
-      ? 6
+      ? 7
       : 5;
   bool get atOverview => widget.overview && at == pages - 1;
-  final screens = PageController();
+  late final screens = PageController(initialPage: widget.start);
   late String locale = widget.locale;
-  int at = 0;
+  late int at = widget.start;
 
   String tr(String key) => wording(locale, key);
 
@@ -84,55 +88,22 @@ class _TourState extends State<Tour> {
                 Haptics.choice();
                 setState(() => at = page);
               },
-              children: [
-                if (!widget.onlyOverview) ...[
-                  page(
-                    const _Scanned(),
-                    tr('tourWelcome'),
-                    tr('tourWelcomeText'),
-                    extra: languageChoice(),
-                  ),
-                  page(_Pack(tr: tr), tr('tourWhat'), tr('tourWhatText')),
-                  page(
-                    _GoodPhoto(tr: tr),
-                    tr('tourPhoto'),
-                    tr('tourPhotoText'),
-                  ),
-                  page(_Example(tr: tr), tr('tourGet'), tr('tourGetText')),
-                  page(
-                    const _Family(),
-                    tr('tourYours'),
-                    tr('tourYoursText'),
-                    extra: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: widget.onFamily,
-                          icon: const Icon(Icons.group_outlined),
-                          label: Text(tr('tourFamily')),
+              children: widget.onlyOverview
+                  ? [
+                      page(
+                        _Overview(tr: tr),
+                        tr('overview'),
+                        tr('overviewText'),
+                        extra: Text(
+                          tr('tourKeptText'),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyLarge,
                         ),
-                        const SizedBox(height: 10),
-                        OutlinedButton.icon(
-                          onPressed: widget.onQuick,
-                          icon: const Icon(Icons.bolt),
-                          label: Text(tr('quickTitle')),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                if (widget.overview)
-                  page(
-                    _Overview(tr: tr),
-                    tr('overview'),
-                    tr('overviewText'),
-                    extra: Text(
-                      tr('overviewPrivate'),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  ),
-              ],
+                      ),
+                    ]
+                  : widget.overview
+                  ? wholeApp()
+                  : scanning(),
             ),
           ),
           SafeArea(
@@ -187,6 +158,65 @@ class _TourState extends State<Tour> {
       ),
     ),
   );
+
+  /// Everything the app does: one page for all of it, then one for each part.
+  List<Widget> wholeApp() => [
+    page(
+      _Overview(tr: tr),
+      tr('tourAll'),
+      tr('tourAllText'),
+      extra: languageChoice(),
+    ),
+    page(_Example(tr: tr), tr('tourWelcome'), tr('tourPackText')),
+    page(_GoodPhoto(tr: tr), tr('tourWhat'), tr('tourPhotoText')),
+    page(_Plate(tr: tr), tr('tourFood'), tr('tourFoodText')),
+    page(_Route(tr: tr), tr('tourMove'), tr('tourMoveText')),
+    page(_Days(tr: tr), tr('tourDay'), tr('tourDayText')),
+    page(
+      const _Kept(),
+      tr('tourKept'),
+      tr('tourKeptText'),
+      extra: OutlinedButton.icon(
+        onPressed: widget.onFamily,
+        icon: const Icon(Icons.group_outlined),
+        label: Text(tr('tourFamily')),
+      ),
+    ),
+  ];
+
+  /// Only how to scan, as opened from the scanner.
+  List<Widget> scanning() => [
+    page(
+      const _Scanned(),
+      tr('tourWelcome'),
+      tr('tourWelcomeText'),
+      extra: languageChoice(),
+    ),
+    page(_Pack(tr: tr), tr('tourWhat'), tr('tourWhatText')),
+    page(_GoodPhoto(tr: tr), tr('tourPhoto'), tr('tourPhotoText')),
+    page(_Example(tr: tr), tr('tourGet'), tr('tourGetText')),
+    page(
+      const _Family(),
+      tr('tourYours'),
+      tr('tourYoursText'),
+      extra: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OutlinedButton.icon(
+            onPressed: widget.onFamily,
+            icon: const Icon(Icons.group_outlined),
+            label: Text(tr('tourFamily')),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: widget.onQuick,
+            icon: const Icon(Icons.bolt),
+            label: Text(tr('quickTitle')),
+          ),
+        ],
+      ),
+    ),
+  ];
 
   void setLanguage(String next) {
     setState(() => locale = next);
@@ -890,4 +920,300 @@ class HelpPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A white card for a made-up example.
+class _Card extends StatelessWidget {
+  const _Card({required this.children, this.dark = false});
+  final List<Widget> children;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 310,
+    padding: const EdgeInsets.all(18),
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: dark ? night : Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x33000000),
+          blurRadius: 18,
+          offset: Offset(0, 8),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
+}
+
+Widget _big(BuildContext context, String number, String unit, {Color? color}) =>
+    Text.rich(
+      TextSpan(
+        text: number,
+        children: [
+          TextSpan(
+            text: ' $unit',
+            style: const TextStyle(fontSize: 20, letterSpacing: 0),
+          ),
+        ],
+      ),
+      style: Theme.of(context).textTheme.displayLarge?.copyWith(
+        fontSize: 50,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -2,
+        height: 1.15,
+        color: color ?? ink,
+      ),
+    );
+
+/// A dish with its amount and calories.
+class _Plate extends StatelessWidget {
+  const _Plate({required this.tr});
+  final String Function(String key) tr;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return _Card(
+      children: [
+        Text(tr('exampleDish'), style: text.titleLarge?.copyWith(color: ink)),
+        Text(
+          '2 × ${tr('u_piece')}',
+          style: text.bodyMedium?.copyWith(color: soft),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 44,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              for (var at = 0; at < 13; at++)
+                Container(
+                  width: at == 6 ? 7 : 2.5,
+                  height: at == 6
+                      ? 44
+                      : at % 3 == 0
+                      ? 28
+                      : 16,
+                  decoration: BoxDecoration(
+                    color: at == 6 ? mango : line,
+                    borderRadius: BorderRadius.circular(4),
+                    border: at == 6 ? Border.all(color: ink) : null,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        _big(context, '306', 'kcal'),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            const Icon(Icons.auto_awesome, size: 18, color: leaf),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Sarvam AI · ${tr('estimated')}',
+                style: text.bodyMedium?.copyWith(
+                  color: ink,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A run being recorded.
+class _Route extends StatelessWidget {
+  const _Route({required this.tr});
+  final String Function(String key) tr;
+
+  @override
+  Widget build(BuildContext context) => _Card(
+    dark: true,
+    children: [
+      const SizedBox(
+        height: 150,
+        child: CustomPaint(painter: _RouteLine(), size: Size.infinite),
+      ),
+      const SizedBox(height: 10),
+      _big(context, '3.20', 'km', color: Colors.white),
+      Text(
+        '21:40 · ${tr('k_run')}',
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(color: const Color(0xffc3cec7)),
+      ),
+    ],
+  );
+}
+
+class _RouteLine extends CustomPainter {
+  const _RouteLine();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    Offset at(double x, double y) => Offset(x * size.width, y * size.height);
+    final start = at(.06, .9), end = at(.94, .2);
+    final path = Path()
+      ..moveTo(start.dx, start.dy)
+      ..cubicTo(
+        size.width * .3,
+        size.height * .95,
+        size.width * .12,
+        size.height * .25,
+        size.width * .4,
+        size.height * .2,
+      )
+      ..cubicTo(
+        size.width * .68,
+        size.height * .15,
+        size.width * .5,
+        size.height * .85,
+        size.width * .74,
+        size.height * .8,
+      )
+      ..quadraticBezierTo(size.width * .92, size.height * .75, end.dx, end.dy);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6
+        ..strokeCap = StrokeCap.round
+        ..color = mango,
+    );
+    for (final (spot, color) in [(start, Colors.white), (end, mango)]) {
+      canvas
+        ..drawCircle(spot, 9, Paint()..color = Colors.white)
+        ..drawCircle(spot, 6, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RouteLine old) => false;
+}
+
+/// A day's deficit over some days of its month.
+class _Days extends StatelessWidget {
+  const _Days({required this.tr});
+  final String Function(String key) tr;
+
+  @override
+  Widget build(BuildContext context) => _Card(
+    children: [
+      Text(
+        tr('deficit'),
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(color: soft, height: 1.2),
+      ),
+      _big(context, '420', 'kcal'),
+      const SizedBox(height: 10),
+      for (final week in const ['ddsdns', 'sddsdd', 'dnddsd'])
+        Padding(
+          padding: const EdgeInsets.only(top: 7),
+          child: Row(
+            children: [
+              for (final (at, day) in week.split('').indexed) ...[
+                if (at > 0) const SizedBox(width: 7),
+                Expanded(
+                  child: Container(
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: switch (day) {
+                        'd' => leaf,
+                        's' => mango,
+                        _ => Colors.white,
+                      },
+                      border: day == 'n' ? Border.all(color: line) : null,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
+/// The diary locked inside a phone.
+class _Kept extends StatelessWidget {
+  const _Kept();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 230,
+    height: 300,
+    child: Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        Container(
+          width: 170,
+          height: 270,
+          padding: const EdgeInsets.fromLTRB(14, 30, 14, 14),
+          decoration: BoxDecoration(
+            color: paper,
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: ink, width: 7),
+          ),
+          child: Column(
+            children: [
+              for (final icon in [
+                Icons.inventory_2_outlined,
+                Icons.restaurant,
+                Icons.directions_run,
+              ])
+                Container(
+                  margin: const EdgeInsets.only(bottom: 9),
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(icon, color: leaf),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Container(
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: line,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const Positioned(
+          bottom: 0,
+          child: CircleAvatar(
+            radius: 38,
+            backgroundColor: mango,
+            child: CircleAvatar(
+              radius: 33,
+              backgroundColor: leaf,
+              child: Icon(Icons.lock, size: 34, color: mango),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

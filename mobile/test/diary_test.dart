@@ -20,6 +20,7 @@ import 'package:uttachathu/month.dart';
 import 'package:uttachathu/packs.dart';
 import 'package:uttachathu/record.dart';
 import 'package:uttachathu/route_map.dart';
+import 'package:uttachathu/ruler.dart';
 import 'package:uttachathu/store.dart';
 import 'package:uttachathu/today.dart';
 import 'package:uttachathu/tour.dart';
@@ -230,10 +231,10 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({'language': 'en-IN'});
     await open(tester);
-    for (var page = 0; page < 5; page++) {
+    for (var page = 0; page < 6; page++) {
       await tap(tester, find.text('Next'));
     }
-    expect(find.text('Your food and your activity, in one place'), findsOne);
+    expect(find.text('Your diary stays on this phone'), findsOne);
     await tap(tester, find.text('Not now, just scan labels'));
     expect(find.byType(Tour), findsNothing);
     expect(find.text('What’s in your packet?'), findsOne);
@@ -394,6 +395,7 @@ void main() {
     await store.keepScan(packed(), 'Mango milk');
     await open(tester);
     await tap(tester, find.text('Add what you ate'));
+    await tap(tester, find.text('Saved pack'));
     await tap(tester, find.text('Mango milk'));
     expect(find.textContaining('100 kcal', findRichText: true), findsWidgets);
     await tap(tester, find.text('Half the pack'));
@@ -408,10 +410,111 @@ void main() {
     expect(await store.meals(today), isEmpty);
   });
 
+  testWidgets('a typed dish gets its calories, which can be changed', (
+    tester,
+  ) async {
+    final server = Server();
+    await open(tester, server);
+    await tap(tester, find.text('Add what you ate'));
+    await tester.enterText(find.byType(TextField).first, '2 dosa');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    // Nothing but the name of the dish is sent.
+    expect(server.dishes.single, {'text': '2 dosa', 'noticeRevision': 'n'});
+    expect(find.text('306'), findsOne);
+    expect(find.textContaining('An estimate from Sarvam AI'), findsOne);
+    tester.widget<Ruler>(find.byType(Ruler)).onChanged(5); // three of them
+    await tester.pumpAndSettle();
+    expect(find.text('459'), findsOne);
+    await tap(tester, find.textContaining('Add to this day · 459 kcal'));
+    var meal = (await store.meals(today)).single;
+    expect((meal.kcal, meal.amount, meal.unit), (459, 3, 'piece'));
+    expect(meal.guess, isTrue);
+    expect(find.textContaining('3 × piece · estimate'), findsOne);
+
+    // It opens again as an estimate. A number typed over it is the person's.
+    await tap(tester, find.text('459 kcal'));
+    expect(find.byType(Ruler), findsOne);
+    await tester.enterText(find.text('459'), '400');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('An estimate from Sarvam AI'), findsNothing);
+    await tap(tester, find.textContaining('Save'));
+    meal = (await store.meals(today)).single;
+    expect((meal.kcal, meal.guess), (400, false));
+    expect(server.dishes, hasLength(1));
+  });
+
+  testWidgets('another dish drops the old estimate', (tester) async {
+    await open(tester);
+    await tap(tester, find.text('Add what you ate'));
+    await tester.enterText(find.byType(TextField).first, 'dosa');
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Fill in the calories'));
+    expect(find.text('306'), findsOne);
+    await tester.enterText(find.byType(TextField).first, 'idli');
+    await tester.pumpAndSettle();
+    expect(find.text('306'), findsNothing);
+    expect(find.byType(Ruler), findsNothing);
+  });
+
+  testWidgets('without an estimate the calories are typed', (tester) async {
+    final server = Server()..dish = {'known': false};
+    await open(tester, server);
+    await tap(tester, find.text('Add what you ate'));
+    await tester.enterText(find.byType(TextField).first, 'table');
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Fill in the calories'));
+    expect(find.textContaining('No estimate for this'), findsOne);
+    for (final broken in [
+      () => server.status = 503,
+      () => server.dish = null, // a server from before this feature
+    ]) {
+      broken();
+      await tap(tester, find.text('Fill in the calories'));
+      expect(find.textContaining('Could not get an estimate'), findsOne);
+    }
+    await tester.enterText(find.byType(TextField).at(1), '250');
+    await tap(tester, find.textContaining('Add to this day'));
+    final meal = (await store.meals(today)).single;
+    expect((meal.kcal, meal.unit, meal.guess), (250, null, false));
+  });
+
+  testWidgets('the first dish asks for the access code once', (tester) async {
+    final server = Server()..code = 'right';
+    await open(tester, server);
+    await tap(tester, find.text('Add what you ate'));
+    await tester.enterText(find.byType(TextField).first, 'dosa');
+    await tester.pumpAndSettle();
+    // The button keeps turning behind the question, so nothing ever settles.
+    Future<void> wait() async {
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    await tester.tap(find.text('Fill in the calories'));
+    await wait();
+    for (final typed in ['wrong', 'right']) {
+      expect(find.byType(AlertDialog), findsOne);
+      await tester.enterText(find.byType(TextField).last, typed);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      await wait();
+    }
+    expect(find.text('306'), findsOne);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('code'), 'right');
+  });
+
   testWidgets('a label without energy never counts as nothing', (tester) async {
     await store.keepScan(Server().scan('en-IN'), 'Plain');
     await open(tester);
     await tap(tester, find.text('Add what you ate'));
+    await tap(tester, find.text('Saved pack'));
     await tap(tester, find.text('Plain').last);
     expect(find.textContaining('No usable energy value'), findsOne);
     await tap(tester, find.textContaining('Add to this day'));
@@ -628,6 +731,29 @@ void main() {
             onQuick: () {},
             overview: true,
             onlyOverview: true,
+          ),
+          for (var page = 0; page < 7; page++)
+            Tour(
+              locale: locale,
+              onLanguage: (_) {},
+              onFamily: () {},
+              onQuick: () {},
+              overview: true,
+              start: page,
+            ),
+          FoodPage(
+            diary: diary,
+            day: today,
+            meal: Meal(
+              at: DateTime.now(),
+              day: today,
+              slot: 'lunch',
+              name: 'Dosa',
+              kcal: 306,
+              amount: 2,
+              unit: 'piece',
+              guess: true,
+            ),
           ),
           BodyPage(diary: diary),
           DayPage(diary: diary, day: today),

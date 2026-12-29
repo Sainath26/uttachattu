@@ -64,6 +64,17 @@ class Server {
   bool plain = false;
   bool extras = false;
   bool who = false;
+
+  /// What it knows about a dish. Null for a server without that feature.
+  Record? dish = {
+    'known': true,
+    'unit': 'piece',
+    'count': 2,
+    'grams': 90,
+    'kcal': 153,
+  };
+  final List<Record> dishes = [];
+  String? code; // the access code it wants
   int photos = 1;
   Completer<void>? speechHold;
 
@@ -199,6 +210,13 @@ class Server {
       status,
       headers: {'content-type': 'application/json'},
     );
+    if (code != null && request.headers['X-Demo-Key'] != code) {
+      return json({'code': 'access_required'}, 401);
+    }
+    if (path.endsWith('/dishes')) {
+      dishes.add(jsonDecode(request.body) as Record);
+      return status == 200 ? json(dish!) : json(failure, status);
+    }
     if (path.endsWith('/capabilities')) {
       final all = languages.keys.toList();
       return json({
@@ -207,6 +225,7 @@ class Server {
         'questionLocales': all,
         'voiceLocales': voice ? all : <String>[],
         'noticeRevision': 'n',
+        if (dish != null) 'dishes': true,
         'photoNotice': 'Photo notice',
         'questionNotice': 'Question notice',
         'voiceNotice': 'Audio goes to the test server.',

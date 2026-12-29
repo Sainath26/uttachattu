@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'api.dart';
 import 'copy.dart';
 import 'energy.dart';
 import 'look.dart';
@@ -24,6 +25,9 @@ class Diary extends ChangeNotifier {
 
   /// Opens the scanner. Set by the home screen, which knows how to build it.
   Future<void> Function() scan = () async {};
+
+  /// Only for looking up a dish. Null makes one for that.
+  ScanApi? api;
 
   String tr(String key) => wording(_locale, key);
 

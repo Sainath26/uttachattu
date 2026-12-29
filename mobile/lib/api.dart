@@ -74,6 +74,15 @@ class ScanApi {
     _client.get(Uri.parse('$base/v1/capabilities'), headers: headers()),
   );
 
+  /// Typical calories of one piece or bowl. Only the dish's name is sent.
+  Future<Record> dish(String text, String notice) => _record(
+    _client.post(
+      Uri.parse('$base/v1/dishes'),
+      headers: {...headers(), 'Content-Type': 'application/json'},
+      body: jsonEncode({'text': text, 'noticeRevision': notice}),
+    ),
+  );
+
   Future<Record> upload({
     required Uint8List jpeg,
     required String locale,
