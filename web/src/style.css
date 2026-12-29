@@ -164,6 +164,11 @@ td { text-align: right; font-weight: 700; white-space: nowrap; }
 .panel .notice { margin-bottom: 14px; }
 .progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 10px; }
 .progress::after { content: ''; display: block; width: 40%; height: 100%; border-radius: 3px; background: var(--leaf); animation: slide 1.3s ease-in-out infinite; }
+.progress.minute::after { width: 96%; transform-origin: 0 50%; animation: fill 60s cubic-bezier(.2, .6, .4, 1) both; }
+@keyframes fill { from { transform: scaleX(.02); } }
+.waking { width: 100%; max-width: 440px; margin: 0 auto 14px; }
+.waking .notice { margin-bottom: 0; }
+.staged .waking .notice { background: #26322c; color: #fff; }
 .spin { animation: turn .9s linear infinite; }
 
 /* Camera */

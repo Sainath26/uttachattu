@@ -4,7 +4,7 @@ import {
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Failure } from './App';
 import { feel } from './feel';
-import { Notice, Progress, Spinner, type View } from './ui';
+import { Notice, Progress, Spinner, type View, Waking } from './ui';
 
 /** The dark screen with the camera, and then with the photo waiting to be sent. */
 export function Stage({ s }: View) {
@@ -26,6 +26,7 @@ export function Stage({ s }: View) {
       onDrop={drop}
     >
       <Failure s={s} />
+      {s.starting && !s.busy && <Waking text={s.tr('starting')} />}
       {s.atCamera && !s.busy ? <Viewfinder s={s} /> : <Review s={s} />}
       {over && <div className="drop"><Images size={40} aria-hidden />{s.tr('dropHere')}</div>}
     </main>

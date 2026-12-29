@@ -171,7 +171,7 @@ export class Session {
    * while. Waking it takes up to a minute, so a slow start is not an error.
    */
   private async reachServer(): Promise<Rec> {
-    const hint = setTimeout(() => this.show({ starting: true }), 4000);
+    const hint = setTimeout(() => this.show({ starting: true }), 1500);
     try {
       for (const until = Date.now() + 100_000; ; ) {
         try {

@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, Eye, EyeOff, Hourglass, Lock, ScanLine, WifiOff } from 'lucide-react';
+import { BookOpen, ChevronDown, Eye, EyeOff, Lock, ScanLine, WifiOff } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AskBar } from './Ask';
 import { Results } from './Results';
@@ -6,7 +6,7 @@ import type { Session } from './session';
 import { Sheets } from './Sheets';
 import { Stage } from './Stage';
 import { Help, Tour } from './Tour';
-import { Notice, Panel, Progress, type View } from './ui';
+import { Notice, Panel, Waking, type View } from './ui';
 import { languages, letters } from './words';
 
 export function App({ s }: View) {
@@ -102,7 +102,7 @@ function Connection({ s }: View) {
     return (
       <main className="page narrow waiting" aria-busy={!s.config}>
         <div className={s.config ? 'mark' : 'mark turning'}><ScanLine size={34} aria-hidden /></div>
-        {s.starting && <Notice icon={Hourglass} text={s.tr('starting')} />}
+        {s.starting && <Waking text={s.tr('starting')} />}
       </main>
     );
   }
@@ -111,7 +111,7 @@ function Connection({ s }: View) {
     <main className="page narrow">
       <Panel icon={needsCode ? Lock : WifiOff} title={s.tr(needsCode ? 'access' : 'connect')}>
         {s.starting ? (
-          <><Notice icon={Hourglass} text={s.tr('starting')} /><Progress /></>
+          <Waking text={s.tr('starting')} />
         ) : !needsCode || s.triedCode ? (
           <Notice kind="problem" text={s.tr(needsCode ? 'accessWrong' : 'offline')} />
         ) : (

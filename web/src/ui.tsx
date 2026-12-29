@@ -1,4 +1,4 @@
-import { CircleAlert, CircleHelp, Info, LoaderCircle, Square, Volume2, type LucideIcon } from 'lucide-react';
+import { CircleAlert, CircleHelp, Hourglass, Info, LoaderCircle, Square, Volume2, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Rec } from './api';
 import type { Session } from './session';
@@ -60,6 +60,14 @@ export function Notice(props: {
 
 export const Spinner = ({ size = 20 }: { size?: number }) => (
   <LoaderCircle className="spin" size={size} aria-hidden />
+);
+
+/** While the server wakes. The bar takes a minute to fill, which is about how long that takes. */
+export const Waking = ({ text }: { text: string }) => (
+  <div className="waking" role="status">
+    <Notice icon={Hourglass} text={text} />
+    <div className="progress minute" aria-hidden />
+  </div>
 );
 
 export const Progress = () => <div className="progress" aria-hidden />;
