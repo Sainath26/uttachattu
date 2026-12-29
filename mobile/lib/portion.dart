@@ -84,9 +84,10 @@ class _PortionPanelState extends State<PortionPanel> {
   }
 
   double total(Record line) => double.parse(
-    (line['amount'] ?? line['displayAmount'] as String)
-        .toString()
-        .replaceAll(RegExp('[<≤]'), ''),
+    (line['amount'] ?? line['displayAmount'] as String).toString().replaceAll(
+      RegExp('[<≤]'),
+      '',
+    ),
   );
 
   @override

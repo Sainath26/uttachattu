@@ -20,7 +20,7 @@ import org.json.JSONObject
 /** Lets the app chosen on the share screen read the shared picture, and nothing else. */
 class SharedFiles : FileProvider()
 
-class MainActivity : FlutterActivity() {
+open class MainActivity : FlutterActivity() {
     private val sharedFolder get() = File(cacheDir, "shared")
     private var waiting: MethodChannel.Result? = null
 
@@ -38,6 +38,12 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     "androidVersion" -> result.success(Build.VERSION.SDK_INT)
+                    "vibrate" -> result.success(
+                        Touch.play(this, call.argument("times")!!, call.argument("strengths")!!))
+                    "stopVibration" -> {
+                        Touch.stop(this)
+                        result.success(null)
+                    }
                     "allowNotifications" -> allowNotifications(result)
                     "addReminder" -> {
                         Reminders.add(this, JSONObject()
@@ -56,6 +62,9 @@ class MainActivity : FlutterActivity() {
                             "body" to it.getString("body"), "at" to it.getLong("at"))
                     })
                     "shareImage" -> shareImage(call, result)
+                    "powerButton" -> result.success(QuickAccess.openAssistantSettings(this))
+                    "addWidget" -> result.success(QuickAccess.addWidget(this))
+                    "addTile" -> result.success(QuickAccess.addTile(this))
                     else -> result.notImplemented()
                 }
             }

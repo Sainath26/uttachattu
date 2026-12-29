@@ -48,6 +48,22 @@ class Person {
   Record get saved => {'id': id, 'name': name, ...codes};
 }
 
+/// Which of a person's allergens the label names. "Nuts" with no kind given
+/// counts for peanuts and tree nuts, and the other way round.
+List<String> allergensSeen(List<String> cared, Set<String> seen) {
+  const kinds = {'a_peanut', 'a_tree_nut'};
+  const anyNut = 'a_nut_unspecified';
+  return <String>{
+    for (final code in cared)
+      if (seen.contains(code))
+        code
+      else if (kinds.contains(code) && seen.contains(anyNut))
+        anyNut
+      else if (code == anyNut)
+        ...kinds.where(seen.contains),
+  }.toList();
+}
+
 class People {
   static const key = 'people';
 

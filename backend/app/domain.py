@@ -1,6 +1,6 @@
 """Extract source-linked facts from normalized label text, and do arithmetic on them. No network calls."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal, ROUND_CEILING, ROUND_HALF_UP
 import re
 
@@ -73,6 +73,10 @@ ADDRESS = re.compile(
     r"\b(?:pvt|private)\b\.?\s*(?:ltd|limited)\b|[-–]\s*\d{3}\s?\d{3}\b|\bpin\s*(?:code)?\s*[:.–-]?\s*\d{3}\s?\d{3}\b|\S@\S+\.\w|\bwww\.|\bhttps?:"
     r"|\b(?:plot|survey|sy|door|shed|gat|khasra)\s*\.?\s*nos?\b|\b(?:industrial|indl)\.?\s+(?:area|estate)\b|\b(?:toll\s*free|e-?mail|tel|phone|mobile)\s*(?:no)?\.?\s*:", re.I)
 
+# "Nutrition information (per 100 g)" printed over a table instead of inside it.
+OVER_TABLE = re.compile(r"^\W*(?:nutrition|per\b|approx|typical|average|amount|values?\b)", re.I)
+# An allergen statement that follows the ingredients on the same line. "Contains permitted colours" is still an ingredient.
+AFTER_LIST = re.compile(r"(?<=[.;)\]])\s*(?=(?:allerg\w*\s|may\s+(?:also\s+)?contain\b|contains?\b(?!\s*:?\s*(?:permitted|added|no\b|less\b|not\b|approved|class)))(.*))", re.I | re.S)
 ALLERGEN_START = re.compile(r"(?=\b(?:allerg\w*|may\s+(?:also\s+)?contain|contains)\b)", re.I)
 
 NAMES = {
@@ -417,6 +421,11 @@ def read_facts(label: Label, panel: str) -> list[dict]:
                     pieces = [piece.strip() for piece in ALLERGEN_START.split(rest, maxsplit=1) if piece.strip()]
                     lines[line_index:line_index + 1] = [kept, *pieces] if kept else pieces
                     line = lines[line_index]
+            if ingredients is not None or re.match(heading, line, re.I):
+                warning = AFTER_LIST.search(line)
+                if warning and allergens_in(warning[1]) and not _open(line[:warning.start()]):
+                    lines[line_index:line_index + 1] = [line[:warning.start()], line[warning.end():]]
+                    line = lines[line_index]
             lone = _bare_pack(lines, line_index)
             start = re.match(heading, line, re.I)
             if start:
@@ -454,13 +463,38 @@ def read_facts(label: Label, panel: str) -> list[dict]:
     close()
 
     for table_index, table in enumerate(label.tables):
-        _read_table(table, f"{panel}:t{table_index}", serve_size, add)
+        over = None if table.title else _over_table(label, table)
+        if over is not None:
+            table = replace(table, title=" ".join(label.blocks[over].text.split()))
+        _read_table(table, f"{panel}:t{table_index}", serve_size, add, None if over is None else f"{panel}:b{over}")
     for fact in facts:
         if fact["type"] == "other" and (size := _pack(fact["original"].replace(" · ", " "))):
             fact.update(type="pack", quantity=plain_number(size[0]), unit=size[1])
     _infer_pack(facts, bare, serve_size)
     _reject_disagreements(facts)
     return facts
+
+
+def _over_table(label, table):
+    """The block printed over a table that says what its amounts are for, or None if that is not certain."""
+    found = []
+    for index, block in enumerate(label.blocks):
+        text = " ".join(block.text.split())
+        if len(text) > 90 or not OVER_TABLE.match(text) or _prepared(text):
+            continue
+        if len(BASIS.findall(text)) + len(SERVE.findall(text)) != 1 and not re.search(r"\bper\s+serv\w*\s*\(", text, re.I):
+            continue  # two bases, so it is not clear which one a column has
+        if len(BASIS.findall(text)) > 1:
+            continue
+        if block.region and table.region:
+            left, top, right, bottom = table.region
+            gap = top - block.region[3]
+            if not (-.02 <= gap <= .06 and min(right, block.region[2]) > max(left, block.region[0])):
+                continue
+        elif len(label.tables) != 1:
+            continue
+        found.append(index)
+    return found[0] if len(found) == 1 else None
 
 
 def _read_inline(block, source, add):
@@ -508,7 +542,7 @@ def _union(a, b):
     return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])) if a and b else a or b
 
 
-def _read_table(table, prefix, serve_size, add):
+def _read_table(table, prefix, serve_size, add, title_source=None):
     headings, percent = {}, set()  # percent also holds columns for the food made up with milk or water
     unsure = dict(table.merged)
     title_basis = _heading(table.title, serve_size) if table.title else None
@@ -536,7 +570,7 @@ def _read_table(table, prefix, serve_size, add):
         if not headings and title_basis:
             columns = [c for c in range(1, len(cells)) if c not in percent]
             if len(columns) == 1:
-                headings[columns[0]] = title_basis | {"cell": f"{prefix}title", "text": table.title}
+                headings[columns[0]] = title_basis | {"cell": title_source or f"{prefix}title", "text": table.title}
         if not nutrient:
             add("other", text, [f"{row}c0"], table.region)
             continue

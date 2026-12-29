@@ -10,6 +10,27 @@ const blurLimit = 5.8;
 
 bool isBlurry(image.Image photo) => edgeWidth(photo) > blurLimit;
 
+/// Below this average light, a blurred photo is better taken again with the
+/// phone's light on than with a steadier hand.
+const dimLimit = 70.0;
+
+/// Below this, small print is lost even in a sharp photo. Synthetic labels were
+/// read in full at 26 and not at 14.
+const darkLimit = 20.0;
+
+/// The average light in a photo, from 0 to 255.
+double lightIn(image.Image photo) {
+  var total = 0, count = 0;
+  for (var y = 0; y < photo.height; y += 16) {
+    for (var x = 0; x < photo.width; x += 16) {
+      final pixel = photo.getPixel(x, y);
+      total += (pixel.r * 299 + pixel.g * 587 + pixel.b * 114) ~/ 1000;
+      count++;
+    }
+  }
+  return count == 0 ? 255 : total / count;
+}
+
 /// How many pixels a typical edge takes to go from light to dark, in the worse
 /// of the two directions, because a shaken photo is blurred in only one.
 ///

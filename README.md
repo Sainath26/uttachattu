@@ -22,9 +22,11 @@ After a scan you can also:
 - **See how much you'll eat.** Slide to half the pack, or enter the number of pieces and choose three biscuits, to see the sugar, energy and sodium in that amount.
 - **Hear everything** with one button, or play any part by itself.
 - **Set a reminder** one, three or seven days before the best before date. It stays on the phone.
+- **Scan from a small panel** over whatever is on screen. Open it by holding the power button (once Uttachathu is chosen as the digital assistant app), from a home screen button or from quick settings.
+- **Check for your family.** The result says which saved allergens the label mentions. This happens on the phone.
 - **Share a picture** of the result. It never includes family profiles or questions.
 
-The app warns you before you send a photo that looks blurred. If the online server has been asleep, it says so and waits. One pack can have up to six photos. A short guide explains the first scan, and the **?** button opens it again.
+The app takes two photos in a row and keeps the sharper one. It warns you before you send one that looks blurred or too dark. If a photo cannot be read, or some amounts are unclear, the backend evens out its light and reads it once more. A result from such a copy says to check the pack. If the online server has been asleep, it says so and waits. One pack can have up to six photos. A short guide explains the first scan, and the **?** button opens it again.
 
 You can ask questions such as "How much sugar is in it?", "Is this vegetarian?", "Who made this?" or "How long can I use it?". You can also add family members with their allergies or health conditions, so that answers show the label facts that matter to them.
 
@@ -61,7 +63,7 @@ The language model never writes a number or a sentence that you see.
 ## Privacy
 
 - **You agree once.** Before the first photo is sent, one screen explains what goes to Sarvam: photos, questions, voice recordings and text to be read aloud. It covers later scans too. The app asks again only if these notices change. To read them again, tap **?** and then **What you agreed to**.
-- **You choose each photo.** A photo leaves the phone only when you tap **Send photo**.
+- **You choose each photo.** A photo leaves the phone only when you tap **Send photo**, or **Scan** in the small panel.
 - **Our server keeps little.** A scan is held in memory and deleted after ten minutes, or sooner if you start another.
 - **Sarvam may keep data.** It documents a [45-day default](https://docs.sarvam.ai/doc-ai/resources/data-retention) for Document AI photos and results. The period for its other services depends on your Sarvam workspace.
 - **Names stay on the phone.** Only the allergies and conditions you tick are sent to our server with a question.

@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from app import answers
 from app.dates import today
-from app.domain import Block, Label
+from app.domain import ALLERGENS, Block, Label
 from app.main import MAX_QUESTIONS, new_app
 from app.providers import FixturePlanner, Planning, ProviderError, Saaras, configure
 from tests import labels
@@ -326,7 +326,8 @@ def test_explanations_by_item_and_suggestions(start):
     scan = start()
     items = {i["text"]: i for i in scan.data["ingredientItems"]}
     regulator = items["Acidity regulators (INS 330, 331(iii))"]
-    assert regulator["explained"] is True
+    assert regulator["explained"] is True and regulator["allergens"] == []
+    assert all(set(item["allergens"]) <= set(ALLERGENS) for item in items.values())
     reply = scan.post("explanations", itemId=regulator["id"]).json()
     assert [r["id"] for r in reply["references"]] == ["ins-330", "ins-331"] and all(r["url"] for r in reply["references"])
     assert scan.post("explanations", itemId="i99").json() == {"available": False}
@@ -335,7 +336,7 @@ def test_explanations_by_item_and_suggestions(start):
 
 
 def test_later_photo_can_complete_the_label(start):
-    scan = start(reader=Reader(labels.l4(), labels.l1()))
+    scan = start(reader=Reader(labels.l4(), labels.l4(), labels.l1()))  # an unclear photo is read twice
     assert scan.data["state"] == "partial"
     assert scan.ask("How much sugar?").json()["sentences"][0]["template"] == "unclear_amount"
     from tests.test_scans import picture

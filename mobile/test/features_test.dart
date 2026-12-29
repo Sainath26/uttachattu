@@ -227,7 +227,10 @@ void main() {
     testWidgets('an allergen line that cannot be spoken is pointed out', (
       tester,
     ) async {
-      final player = await openAloud(tester, Pack(english: true)..speech = true);
+      final player = await openAloud(
+        tester,
+        Pack(english: true)..speech = true,
+      );
       await tapOn(tester, find.text('Read everything aloud'));
       for (var part = 0; part < 3; part++) {
         player.finish();
@@ -292,10 +295,7 @@ void main() {
       api.lastReply = DateTime.now().subtract(const Duration(minutes: 20));
       server.paths.clear();
       await tapOn(tester, find.text('Open synthetic example'));
-      expect(server.paths.take(2), [
-        'GET /v1/capabilities',
-        'POST /v1/scans',
-      ]);
+      expect(server.paths.take(2), ['GET /v1/capabilities', 'POST /v1/scans']);
     });
   });
 
@@ -347,10 +347,7 @@ void main() {
       expect(Reminders.open(DateTime(2027, 1, 13), now), [1]);
       expect(Reminders.open(DateTime(2027, 1, 11), now), isEmpty);
       expect(Reminders.open(DateTime(2026, 1, 1), now), isEmpty);
-      expect(
-        Reminders.time(DateTime(2027, 3, 1), 3),
-        DateTime(2027, 2, 26, 9),
-      );
+      expect(Reminders.time(DateTime(2027, 3, 1), 3), DateTime(2027, 2, 26, 9));
     });
 
     testWidgets('is set on the phone, and nothing is sent', (tester) async {
@@ -421,7 +418,10 @@ void main() {
     ) async {
       await openScan(tester, Pack(allergens: false), FakeMic());
       await tapOn(tester, find.byTooltip('Share'));
-      expect(find.text('Allergen information unclear. Check the pack.'), findsNWidgets(2));
+      expect(
+        find.text('Allergen information unclear. Check the pack.'),
+        findsNWidgets(2),
+      );
     });
   });
 
@@ -458,7 +458,9 @@ void main() {
   }
 
   test('error pages from the host are told apart from real replies', () {
-    final api = ScanApi(client: MockClient((_) async => http.Response('', 200)));
+    final api = ScanApi(
+      client: MockClient((_) async => http.Response('', 200)),
+    );
     ScanError error(int status, String body) {
       try {
         api.decode(http.Response(body, status));

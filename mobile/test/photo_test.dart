@@ -23,7 +23,12 @@ void main() {
     final folder = Directory.systemTemp.createTempSync('uttachathu_photo');
     addTearDown(() => folder.deleteSync(recursive: true));
     final photo = File('${folder.path}/photo.jpg')
-      ..writeAsBytesSync(image.encodeJpg(image.Image(width: 200, height: 300)));
+      ..writeAsBytesSync(
+        image.encodeJpg(
+          image.Image(width: 200, height: 300)
+            ..clear(image.ColorRgb8(200, 200, 200)),
+        ),
+      );
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       picker,
       (_) async => photo.path,

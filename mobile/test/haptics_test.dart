@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uttachathu/haptics.dart';
+import 'package:uttachathu/look.dart';
 
 import 'ask_test.dart' show FakeMic, Server, micButton, openScan;
 
+const landed = 'resultReady';
 const done = 'HapticFeedbackType.successNotification';
 const error = 'HapticFeedbackType.errorNotification';
 const tick = 'HapticFeedbackType.selectionClick';
@@ -39,7 +41,15 @@ void main() {
 
   void android(int? version) => messenger.setMockMethodCallHandler(
     host,
-    version == null ? null : (_) async => version,
+    version == null
+        ? null
+        : (call) async {
+            if (call.method != 'vibrate') return version;
+            final pattern = call.arguments as Map;
+            expect(pattern['times'], hasLength(pattern['strengths'].length));
+            felt.add(pattern['name'] as String);
+            return true;
+          },
   );
 
   setUp(() async {
@@ -75,9 +85,9 @@ void main() {
     tester,
   ) async {
     await openScan(tester, Server(), FakeMic());
-    expect(felt, [done]);
+    expect(felt.where((name) => name != 'scanning'), [landed]);
     await type(tester);
-    expect(felt, [done, done]);
+    expect(felt.where((name) => name != 'scanning'), [landed, done]);
   });
 
   testWidgets('a failed question feels different', (tester) async {
@@ -150,16 +160,53 @@ void main() {
       felt.clear();
       await tester.pumpWidget(const SizedBox());
       await openScan(tester, server, FakeMic());
-      expect(felt, [done]);
+      expect(felt.where((name) => name != 'scanning'), [landed]);
     }
   });
 
-  test('Android before 11 gets signals that it has', () async {
-    android(29);
+  test('each row crossed is a click, and the turn is the strongest', () {
+    final beats = Haptics.passBeats(1);
+    final length = beats.fold(0, (sum, beat) => sum + beat.$1);
+    expect(length, Haptics.pass.inMilliseconds);
+    expect(beats.where((beat) => beat.$2 > 0), hasLength(16));
+    expect(beats.last.$2, 255);
+    expect(beats.every((beat) => beat.$1 > 0 && beat.$2 <= 255), isTrue);
+    expect(Haptics.passBeats(.6).last.$2, 153);
+  });
+
+  testWidgets('the clicks follow the line and end with it', (tester) async {
+    final host = <String>[];
+    messenger.setMockMethodCallHandler(const MethodChannel('uttachathu/host'), (
+      call,
+    ) async {
+      host.add(call.method);
+      return call.method == 'vibrate' ? true : null;
+    });
+    await tester.pumpWidget(const MaterialApp(home: ReadingSweep()));
+    expect(host, ['vibrate']);
+    await tester.pump(const Duration(milliseconds: 10));
+    await tester.pump(Haptics.pass);
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(host, ['vibrate', 'vibrate']);
+    await tester.pumpWidget(const SizedBox());
+    expect(host.last, 'stopVibration');
+  });
+
+  testWidgets('a waking server is not felt as reading', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: ReadingSweep(felt: false)));
+    await tester.pump(const Duration(seconds: 2));
+    expect(felt, isEmpty);
+  });
+
+  test('a phone without patterns gets the signals that Android has', () async {
+    messenger.setMockMethodCallHandler(
+      host,
+      (call) async => call.method == 'vibrate' ? false : 29,
+    );
     await Haptics.prepare();
     Haptics.resultReady();
     Haptics.failed();
     await Future<void>.delayed(Duration.zero);
-    expect(felt, [heavy, 'vibrate']);
+    expect(felt, unorderedEquals([heavy, 'vibrate']));
   });
 }

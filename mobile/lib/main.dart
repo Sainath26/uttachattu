@@ -17,28 +17,40 @@ import 'haptics.dart';
 import 'look.dart';
 import 'mic.dart';
 import 'portion.dart';
+import 'profiles.dart';
+import 'quick.dart';
 import 'reminders.dart';
 import 'share.dart';
 import 'voice.dart';
 
-void main() {
+/// Android passes "quick" when the scanner is opened as a small panel.
+void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
   unawaited(Haptics.prepare());
-  runApp(const Uttachathu());
+  runApp(Uttachathu(quick: args.contains('quick')));
 }
 
 class Uttachathu extends StatelessWidget {
-  const Uttachathu({super.key, this.api, this.mic, this.voice});
+  const Uttachathu({
+    super.key,
+    this.api,
+    this.mic,
+    this.voice,
+    this.quick = false,
+  });
   final ScanApi? api;
   final Mic? mic;
   final Voice? voice;
+
+  /// A panel over the app behind, showing only the key facts at first.
+  final bool quick;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Uttachathu',
     debugShowCheckedModeBanner: false,
     theme: appTheme,
-    home: Scanner(api: api, mic: mic, voice: voice),
+    home: Scanner(api: api, mic: mic, voice: voice, quick: quick),
   );
 }
 
@@ -53,8 +65,16 @@ const captureSizes = [
   ResolutionPreset.high,
 ];
 
-/// A photo ready to send, and whether its print looks too blurred to read.
-typedef Photo = ({Uint8List jpeg, bool blurry});
+/// A photo ready to send. [edge] is how soft its print is, where 0 means that
+/// too little print was found to tell, and [light] its average light.
+typedef Photo = ({Uint8List jpeg, double edge, double light});
+
+/// The photo with the sharpest print. One without any print never wins against
+/// one that has some.
+Photo sharpest(List<Photo> photos) => photos.reduce((best, next) {
+  if (next.edge == 0) return best;
+  return best.edge == 0 || next.edge < best.edge ? next : best;
+});
 
 Uint8List cleanCrop(Uint8List bytes) => preparePhoto(bytes).jpeg;
 
@@ -83,10 +103,12 @@ Photo preparePhoto(Uint8List bytes) {
     numChannels: 3,
   );
   image.compositeImage(clean, resized);
-  final blurry = isBlurry(clean);
+  final edge = edgeWidth(clean), light = lightIn(clean);
   for (final quality in [91, 80, 65]) {
     final jpeg = image.encodeJpg(clean, quality: quality);
-    if (jpeg.length <= 5 * 1024 * 1024) return (jpeg: jpeg, blurry: blurry);
+    if (jpeg.length <= 5 * 1024 * 1024) {
+      return (jpeg: jpeg, edge: edge, light: light);
+    }
   }
   throw const ScanError('image_too_large');
 }
@@ -97,10 +119,17 @@ Future<Photo> cropInBackground(Uint8List photo) =>
     Isolate.run(() => preparePhoto(photo));
 
 class Scanner extends StatefulWidget {
-  const Scanner({super.key, this.api, this.mic, this.voice});
+  const Scanner({
+    super.key,
+    this.api,
+    this.mic,
+    this.voice,
+    this.quick = false,
+  });
   final ScanApi? api;
   final Mic? mic;
   final Voice? voice;
+  final bool quick;
   @override
   State<Scanner> createState() => _ScannerState();
 }
@@ -118,7 +147,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   Record? config;
   Record? result;
   Uint8List? crop;
-  bool blurry = false; // whether the photo waiting to be sent looks blurred
+  bool unclear = false; // the photo waiting to be sent looks blurred or dark
   final Map<String, Uint8List> photos = {};
   String locale = 'en-IN';
   String? id;
@@ -136,6 +165,10 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   bool cameraDenied = false;
   bool adding = false;
   bool connecting = false;
+  bool dark = false; // the photo was taken in too little light
+  bool lightNext = false; // open the camera with its light on
+  bool whole = false; // whether the small panel shows the whole result
+  List<Person> people = [];
   String? playing;
   String? loading;
   bool torch = false;
@@ -174,6 +207,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       shown = asking.exchanges.length;
       if (asking.problem == 'expired') problem = 'expired';
     });
+    unawaited(loadPeople()); // a profile may have been added or changed
     if (!more) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (newest.currentContext case final spot?) {
@@ -189,6 +223,11 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     });
   }
 
+  Future<void> loadPeople() async {
+    final saved = await People.load();
+    if (mounted) setState(() => people = saved);
+  }
+
   Future<void> settings() async {
     final prefs = await SharedPreferences.getInstance();
     final language =
@@ -201,6 +240,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     setState(
       () => locale = languages.containsKey(selected) ? selected : 'en-IN',
     );
+    unawaited(loadPeople());
     await connect();
   }
 
@@ -258,6 +298,13 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         onAgreed: hasAgreed ? () => unawaited(showNotices()) : null,
         reminders: Reminders.all(),
         onReminders: () => unawaited(showReminders()),
+        onQuick: () => unawaited(
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) => QuickAccessSheet(locale: locale),
+          ),
+        ),
       ),
     );
     final prefs = await SharedPreferences.getInstance();
@@ -327,6 +374,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         torch = false;
         cameraDenied = false;
       });
+      if (lightNext) unawaited(toggleTorch());
+      lightNext = false;
       pending = null;
     } catch (_) {
       if (mounted && attempt == cameraGeneration) {
@@ -357,9 +406,28 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       if (crop == null && (result == null || adding)) unawaited(openCamera());
     } else {
+      Haptics.stopScanning();
       unawaited(releaseCamera());
       unawaited(stop());
       if (asking.phase == AskPhase.listening) asking.stopWaiting();
+    }
+  }
+
+  final preview = GlobalKey();
+
+  /// Focuses and sets the light for the place that was tapped.
+  Future<void> focus(TapDownDetails tap) async {
+    final active = camera, size = preview.currentContext?.size;
+    if (active == null || size == null || taking) return;
+    final place = Offset(
+      (tap.localPosition.dx / size.width).clamp(0, 1),
+      (tap.localPosition.dy / size.height).clamp(0, 1),
+    );
+    try {
+      await active.setFocusPoint(place);
+      await active.setExposurePoint(place);
+    } catch (_) {
+      // Some phones choose for themselves.
     }
   }
 
@@ -376,7 +444,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
 
   void keep(Photo photo) => setState(() {
     crop = photo.jpeg;
-    blurry = photo.blurry;
+    dark = photo.light < dimLimit;
+    unclear = photo.edge > blurLimit || photo.light < darkLimit;
   });
 
   Future<void> pickPhoto() async {
@@ -404,7 +473,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     } catch (error) {
       debugPrint('Photo failed: $error');
       if (mounted && generation == attempt) {
-        Haptics.failed();
+        Haptics.scanFailed();
         setState(() => problem = 'photo_error');
       }
     } finally {
@@ -418,31 +487,50 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     final attempt = generation;
     setState(() => taking = true);
     try {
-      final photo = await active.takePicture();
-      Haptics.photoTaken();
+      // Two photos in a row, because a hand rarely shakes the same way twice.
+      final files = [await active.takePicture()];
       try {
-        final original = await photo.readAsBytes();
-        final ready = await cropInBackground(original);
+        try {
+          files.add(await active.takePicture());
+        } catch (_) {
+          // One is enough.
+        }
+        Haptics.photoTaken(); // both are taken, so the pack can move
+        final ready = sharpest(
+          await Future.wait([
+            for (final file in files) file.readAsBytes().then(cropInBackground),
+          ]),
+        );
         if (mounted && generation == attempt) keep(ready);
       } finally {
-        await File(photo.path).delete();
+        for (final file in files) {
+          await File(file.path).delete();
+        }
       }
       await releaseCamera();
     } catch (error) {
       debugPrint('Photo failed: $error');
       if (mounted && generation == attempt) {
-        Haptics.failed();
+        Haptics.scanFailed();
         setState(() => problem = 'camera_error');
       }
     } finally {
       if (mounted) setState(() => taking = false);
     }
+    // One tap is enough in the small panel, once the shopper has agreed. The
+    // button then says Scan. A blurred photo still waits for a decision.
+    if (mounted && generation == attempt && oneTap && !unclear) await send();
   }
+
+  bool get oneTap => widget.quick && hasAgreed;
+
+  /// The photo stays on screen until the server has read its text.
+  bool get beingRead => busy && result?['state'] == 'reading';
 
   Future<void> synthetic() async {
     final sample = image.Image(width: 32, height: 32);
     image.fill(sample, color: image.ColorRgb8(232, 244, 225));
-    keep((jpeg: image.encodeJpg(sample), blurry: false));
+    keep((jpeg: image.encodeJpg(sample), edge: 0, light: 255));
     await releaseCamera();
     await send();
   }
@@ -492,13 +580,15 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       });
       await poll(attempt);
       if (mounted && generation == attempt && rows('pendingSections').isEmpty) {
-        result?['state'] == 'failed' ? Haptics.failed() : Haptics.resultReady();
+        result?['state'] == 'failed'
+            ? Haptics.scanFailed()
+            : Haptics.resultReady();
       }
     } catch (e) {
       if (mounted && generation == attempt) {
         if (e is ScanError && e.code == 'policy_changed') await connect();
         if (mounted && generation == attempt) {
-          Haptics.failed();
+          Haptics.scanFailed();
           setState(() => problem = failure(e));
         }
       }
@@ -519,6 +609,11 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       if (!mounted || generation != attempt) return;
       if (result == null ||
           (reply['revision'] as int) >= (result!['revision'] as int)) {
+        // Felt once, when the text is back and is still to be translated.
+        final read = reply['state'] == 'translating';
+        if (busy && read && result?['state'] != 'translating') {
+          Haptics.labelRead();
+        }
         setState(() => result = reply);
       }
       if ((reply['pendingSections'] as List).isEmpty) return;
@@ -780,11 +875,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 ),
           lines: [
             if (all.every((row) => row['kind'] != 'declaration'))
-              (
-                title: tr('declaration'),
-                text: tr('unknown'),
-                highlight: true,
-              ),
+              (title: tr('declaration'), text: tr('unknown'), highlight: true),
             for (final kind in kinds)
               for (final row in all)
                 if (row['kind'] == kind && !isMissing(row))
@@ -836,6 +927,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       busy = false;
       adding = false;
       printed = true;
+      whole = false;
       problem = null;
     });
     asking.clear(everyone: true);
@@ -877,6 +969,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       retake();
     } else if (adding && !busy) {
       stopAdding();
+    } else if (whole && !busy) {
+      setState(() => whole = false);
     } else if (busy || result != null) {
       unawaited(reset());
     } else {
@@ -884,7 +978,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     }
   }
 
-  void retake() {
+  void retake({bool light = false}) {
+    lightNext = light;
     setState(() {
       crop = null;
       problem = null;
@@ -903,7 +998,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final offline = config == null && problem != null;
-    final staged = !offline && (atCamera || crop != null || result == null);
+    final staged =
+        !offline && (atCamera || crop != null || result == null || beingRead);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (popped, _) {
@@ -911,6 +1007,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.dark.copyWith(
+          statusBarIconBrightness: widget.quick ? Brightness.light : null,
           systemNavigationBarColor: staged
               ? night
               : canAsk
@@ -920,68 +1017,371 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
               ? Brightness.light
               : Brightness.dark,
         ),
-        child: Scaffold(
-          body: Column(
+        child: widget.quick
+            ? Scaffold(
+                backgroundColor: Colors.transparent,
+                body: panel(staged: staged, offline: offline),
+              )
+            : Scaffold(
+                body: Column(
+                  children: [
+                    ColoredBox(
+                      color: mango,
+                      child: SafeArea(bottom: false, child: centred(header())),
+                    ),
+                    const PacketEdge(),
+                    Expanded(
+                      child: staged ? cameraPage() : resultPage(offline),
+                    ),
+                    if (canAsk) askArea(),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget cameraPage() => Theme(
+    data: stageTheme,
+    child: ColoredBox(
+      color: night,
+      child: SafeArea(
+        top: false,
+        child: centred(
+          Column(
             children: [
-              ColoredBox(
-                color: mango,
-                child: SafeArea(bottom: false, child: centred(header())),
-              ),
-              const PacketEdge(),
-              Expanded(
-                child: staged
-                    ? Theme(
-                        data: stageTheme,
-                        child: ColoredBox(
-                          color: night,
-                          child: SafeArea(
-                            top: false,
-                            child: centred(
-                              Column(
-                                children: [
-                                  const SizedBox(height: 14),
-                                  ?failureNotice(),
-                                  if (starting && !busy) startingNotice(),
-                                  Expanded(
-                                    child: atCamera && !busy
-                                        ? viewfinder()
-                                        : review(),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      )
-                    : SafeArea(
-                        top: false,
-                        bottom: !canAsk,
-                        child: centred(
-                          Column(
-                            children: [
-                              const SizedBox(height: 14),
-                              if (!offline) ?failureNotice(),
-                              Expanded(
-                                child: SingleChildScrollView(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    0,
-                                    16,
-                                    20,
-                                  ),
-                                  child: offline ? connection() : results(),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-              ),
-              if (canAsk) askArea(),
+              const SizedBox(height: 14),
+              ?failureNotice(),
+              if (starting && !busy) startingNotice(),
+              Expanded(child: atCamera && !busy ? viewfinder() : review()),
             ],
           ),
         ),
       ),
+    ),
+  );
+
+  Widget resultPage(bool offline) => SafeArea(
+    top: false,
+    bottom: !canAsk,
+    child: centred(
+      Column(
+        children: [
+          const SizedBox(height: 14),
+          if (!offline) ?failureNotice(),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+              child: offline ? connection() : results(),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// Readings that disagree, or a label with nothing on it, need a decision
+  /// that only the whole result offers.
+  bool get needsWhole =>
+      whole || nothingFound || (result?['conflicts'] as List? ?? []).isNotEmpty;
+
+  /// The small panel. The app behind stays visible above it, and a tap there
+  /// closes it.
+  Widget panel({required bool staged, required bool offline}) {
+    final brief = !staged && !offline && !needsWhole;
+    return LayoutBuilder(
+      builder: (context, box) => Stack(
+        children: [
+          Positioned.fill(
+            child: Semantics(
+              label: tr('close'),
+              button: true,
+              child: GestureDetector(
+                onTap: close,
+                child: const ColoredBox(color: Color(0x59000000)),
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SlideUp(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 560,
+                  maxHeight: staged || brief
+                      ? box.maxHeight * .84
+                      : box.maxHeight - MediaQuery.paddingOf(context).top - 8,
+                ),
+                child: Material(
+                  color: staged ? night : paper,
+                  clipBehavior: Clip.antiAlias,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(28),
+                  ),
+                  child: Column(
+                    mainAxisSize: brief ? MainAxisSize.min : MainAxisSize.max,
+                    children: [
+                      panelHeader(brief: brief),
+                      const PacketEdge(),
+                      if (brief)
+                        Flexible(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+                            child: SafeArea(
+                              top: false,
+                              bottom: !canAsk,
+                              child: keyFactsCard(),
+                            ),
+                          ),
+                        )
+                      else
+                        Expanded(
+                          child: staged ? cameraPage() : resultPage(offline),
+                        ),
+                      if (canAsk) askArea(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// A handle and three small buttons. Dragging down closes the panel, and
+  /// dragging up shows the whole result.
+  Widget panelHeader({required bool brief}) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragEnd: (drag) {
+        final speed = drag.primaryVelocity ?? 0;
+        if (speed > 300) {
+          whole ? setState(() => whole = false) : unawaited(close());
+        } else if (speed < -300 && brief) {
+          setState(() => whole = true);
+        }
+      },
+      child: Container(
+        color: mango,
+        padding: const EdgeInsets.fromLTRB(20, 8, 6, 0),
+        child: Column(
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0x5515211c),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    fixture
+                        ? 'Uttachathu · ${tr('fixtureBadge')}'
+                        : 'Uttachathu',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.titleMedium?.copyWith(color: ink),
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  enabled: !busy,
+                  initialValue: locale,
+                  tooltip: languages[locale],
+                  icon: Icon(Icons.translate, size: 22, color: ink),
+                  onSelected: (value) => unawaited(choose(value)),
+                  itemBuilder: (_) => languageItems,
+                ),
+                IconButton(
+                  onPressed: close,
+                  tooltip: tr('close'),
+                  color: ink,
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<PopupMenuEntry<String>> get languageItems => [
+    for (final entry in languages.entries)
+      PopupMenuItem(value: entry.key, child: Text(entry.value)),
+  ];
+
+  /// What most people want to know, small enough to take in at once.
+  Widget keyFactsCard() {
+    final text = Theme.of(context).textTheme;
+    final all = rows('localizedSections');
+    final settled = rows('pendingSections').isEmpty;
+    final pack = packSugar;
+    final printedSugar = mainRows(rows('nutrients')).where(isSugar).firstOrNull;
+    final sugar = pack ?? printedSugar;
+    final stated = all.where((row) => row['kind'] == 'declaration').toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (busy)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: LinearProgressIndicator(
+              minHeight: 6,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        if (problem != null) ?failureNotice(),
+        if (sugar != null)
+          MergeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Stamp(
+                  done: !busy,
+                  child: Text(
+                    pack == null
+                        ? '${printedAmount(sugar)} ${sugar['unit']}'
+                        : '${sugar['displayAmount']} ${sugar['unit']}',
+                    style: text.displayLarge?.copyWith(
+                      fontSize: 60,
+                      fontWeight: FontWeight.w600,
+                      height: 1.1,
+                      letterSpacing: -2,
+                      color: ink,
+                    ),
+                  ),
+                ),
+                Text(
+                  tr(sugar['nutrientId'] as String),
+                  style: text.titleMedium,
+                ),
+                Text(
+                  pack == null
+                      ? basis(sugar, null)
+                      : '${tr('thisPack')} · ${sugar['quantity']} ${sugar['quantityUnit']}',
+                  style: text.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        if (packGuessed) Text(tr('packGuessed'), style: text.bodySmall),
+        const SizedBox(height: 14),
+        if (settled && stated.isEmpty)
+          factStrip(Icons.help_outline, tr('unknown'), strong: true),
+        for (final row in stated)
+          factStrip(
+            Icons.campaign_outlined,
+            row['text'] as String,
+            strong: true,
+          ),
+        ?familyCheck(),
+        for (final row in all)
+          if (row['id'] == 'date') ...[
+            factStrip(Icons.event_outlined, row['text'] as String),
+            ?remindButton(row),
+          ],
+        if (rows('issues').isNotEmpty) ...[
+          factStrip(Icons.help_outline, tr(issueText)),
+          if (canAdd && issueText == 'partial')
+            TextButton.icon(
+              onPressed: busy ? null : addSide,
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: Text(tr('add')),
+            ),
+        ],
+        const SizedBox(height: 4),
+        if (settled && !busy && all.isNotEmpty) quickActions(),
+        ...conversation(),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: TextButton.icon(
+                onPressed: () => setState(() => whole = true),
+                icon: const Icon(Icons.expand_less),
+                label: Text(tr('seeAll')),
+              ),
+            ),
+            IconButton(
+              onPressed: busy ? null : reset,
+              tooltip: tr('new'),
+              icon: const Icon(Icons.document_scanner_outlined),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Everything was read, but only after the photo was cleared up.
+  String get issueText =>
+      rows('issues').every((issue) => issue['code'] == 'hard_to_read')
+      ? 'hardPhoto'
+      : 'partial';
+
+  Widget factStrip(IconData icon, String words, {bool strong = false}) {
+    final style = Theme.of(context).textTheme.bodyLarge;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: strong
+          ? const EdgeInsets.all(14)
+          : const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: strong ? amber : null,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 22, color: strong ? amberInk : soft),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              words,
+              style: strong
+                  ? style?.copyWith(fontWeight: FontWeight.w600)
+                  : style,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Allergens saved for the family, looked up in the label on this phone.
+  /// Nothing about them is sent. It says only what was or was not seen, because
+  /// a label that does not name an allergen does not make the food free of it.
+  Widget? familyCheck() {
+    final cared = people.where((person) => person.allergens.isNotEmpty);
+    if (cared.isEmpty || rows('pendingSections').isNotEmpty) return null;
+    final seen = {
+      for (final row in [...rows('declarations'), ...rows('ingredientItems')])
+        ...((row['allergens'] as List?) ?? []).cast<String>(),
+    };
+    String names(Iterable<String> codes) => codes.map(tr).join(', ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final person in cared)
+          if (allergensSeen(person.allergens, seen) case final found)
+            factStrip(
+              Icons.person_outline,
+              tr(found.isEmpty ? 'familyUnseen' : 'familySeen')
+                  .replaceAll('{name}', person.name)
+                  .replaceAll(
+                    '{x}',
+                    names(found.isEmpty ? person.allergens : found),
+                  ),
+              strong: found.isNotEmpty,
+            ),
+      ],
     );
   }
 
@@ -1114,10 +1514,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             initialValue: locale,
             tooltip: languages[locale],
             onSelected: (value) => unawaited(choose(value)),
-            itemBuilder: (_) => [
-              for (final entry in languages.entries)
-                PopupMenuItem(value: entry.key, child: Text(entry.value)),
-            ],
+            itemBuilder: (_) => languageItems,
             child: Container(
               constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
               padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1364,7 +1761,10 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                         ? Stack(
                             fit: StackFit.expand,
                             children: [
-                              CameraPreview(active),
+                              GestureDetector(
+                                onTapDown: (tap) => unawaited(focus(tap)),
+                                child: CameraPreview(active, key: preview),
+                              ),
                               const FractionallySizedBox(
                                 widthFactor: .9,
                                 heightFactor: .9,
@@ -1394,7 +1794,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
               ),
               Flexible(
                 child: ShutterButton(
-                  label: tr('captureAction'),
+                  label: tr(oneTap ? 'scanNow' : 'captureAction'),
                   onPressed: taking ? null : capture,
                 ),
               ),
@@ -1434,13 +1834,13 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
 
   Widget review() => stage(
     top: [
-      if (blurry && !busy)
+      if (unclear && !busy)
         Semantics(
           liveRegion: true,
           child: NoticeBox(
             kind: NoticeKind.unclear,
-            icon: Icons.blur_on,
-            text: tr('blurry'),
+            icon: dark ? Icons.dark_mode_outlined : Icons.blur_on,
+            text: tr(dark ? 'dark' : 'blurry'),
           ),
         ),
     ],
@@ -1451,7 +1851,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           child: Stack(
             children: [
               Image.memory(bytes, fit: BoxFit.contain),
-              if (busy) const Positioned.fill(child: ReadingSweep()),
+              if (busy) Positioned.fill(child: ReadingSweep(felt: !starting)),
             ],
           ),
         ),
@@ -1482,11 +1882,11 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           borderRadius: BorderRadius.circular(3),
         ),
         const SizedBox(height: 24),
-      ] else if (blurry) ...[
+      ] else if (unclear) ...[
         FilledButton.icon(
-          onPressed: retake,
-          icon: const Icon(Icons.replay),
-          label: Text(tr('retake')),
+          onPressed: () => retake(light: dark),
+          icon: Icon(dark ? Icons.flashlight_on_outlined : Icons.replay),
+          label: Text(tr(dark ? 'retakeLight' : 'retake')),
         ),
         const SizedBox(height: 10),
         OutlinedButton.icon(
@@ -1550,44 +1950,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
               ),
             ],
           ),
-        if (settled && !busy && all.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Row(
-              children: [
-                if (offers('speechLocales'))
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: readAll,
-                      icon: loading == 'all'
-                          ? const SizedBox.square(
-                              dimension: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Icon(
-                              playing == 'all' ? Icons.stop : Icons.volume_up,
-                            ),
-                      label: Text(
-                        tr(
-                          playing == 'all' || loading == 'all'
-                              ? 'stop'
-                              : 'readAll',
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  const Spacer(),
-                const SizedBox(width: 8),
-                IconButton.outlined(
-                  onPressed: shareResult,
-                  tooltip: tr('share'),
-                  padding: const EdgeInsets.all(12),
-                  icon: const Icon(Icons.share_outlined),
-                ),
-              ],
-            ),
-          ),
+        if (settled && !busy && all.isNotEmpty) quickActions(),
         packSummary(),
         if (settled &&
             rows('packs').isEmpty &&
@@ -1609,8 +1972,9 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             onAction: busy ? null : addSide,
           )
         else if (rows('issues').isNotEmpty)
-          NoticeBox(kind: NoticeKind.unclear, text: tr('partial')),
+          NoticeBox(kind: NoticeKind.unclear, text: tr(issueText)),
         for (final section in allergens) sectionPanel(section),
+        ?familyCheck(),
         if (glance.isNotEmpty) shortFacts(glance),
         if (rows('packs').length == 1 &&
             PortionPanel.lines(rows('packTotals')).isNotEmpty)
@@ -1695,29 +2059,67 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           icon: const Icon(Icons.document_scanner_outlined),
           label: Text(tr('new')),
         ),
-        for (final (index, exchange) in asking.exchanges.indexed)
-          KeyedSubtree(
-            key: index == asking.exchanges.length - 1 ? newest : null,
-            child: AnswerCard(
-              exchange: exchange,
-              locale: locale,
-              newest: index == asking.exchanges.length - 1,
-              loading: loading == exchange.answer['answerId'],
-              playing: playing == exchange.answer['answerId'],
-              onEdit: () => askBar.currentState?.edit(exchange.question),
-              onProof: showProof,
-              onListen: () => listen(exchange.answer['answerId'] as String, {
-                'answerId': exchange.answer['answerId'],
-              }),
-            ),
-          ),
-        if (asking.pending case final question?)
-          QuestionBubble(
-            question: question,
-            editLabel: tr('editQuestion'),
-            onEdit: () => askBar.currentState?.edit(question),
-          ),
+        ...conversation(),
       ],
+    );
+  }
+
+  List<Widget> conversation() => [
+    for (final (index, exchange) in asking.exchanges.indexed)
+      KeyedSubtree(
+        key: index == asking.exchanges.length - 1 ? newest : null,
+        child: AnswerCard(
+          exchange: exchange,
+          locale: locale,
+          newest: index == asking.exchanges.length - 1,
+          loading: loading == exchange.answer['answerId'],
+          playing: playing == exchange.answer['answerId'],
+          onEdit: () => askBar.currentState?.edit(exchange.question),
+          onProof: showProof,
+          onListen: () => listen(exchange.answer['answerId'] as String, {
+            'answerId': exchange.answer['answerId'],
+          }),
+        ),
+      ),
+    if (asking.pending case final question?)
+      QuestionBubble(
+        question: question,
+        editLabel: tr('editQuestion'),
+        onEdit: () => askBar.currentState?.edit(question),
+      ),
+  ];
+
+  /// Read everything aloud, and share.
+  Widget quickActions() {
+    final reading = playing == 'all' || loading == 'all';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          if (offers('speechLocales'))
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: readAll,
+                icon: loading == 'all'
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(playing == 'all' ? Icons.stop : Icons.volume_up),
+                label: Text(tr(reading ? 'stop' : 'readAll')),
+              ),
+            )
+          else
+            const Spacer(),
+          const SizedBox(width: 8),
+          IconButton.outlined(
+            onPressed: shareResult,
+            tooltip: tr('share'),
+            padding: const EdgeInsets.all(12),
+            icon: const Icon(Icons.share_outlined),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1786,14 +2188,17 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                   crossAxisAlignment: WrapCrossAlignment.end,
                   spacing: 16,
                   children: [
-                    Text(
-                      amount(main),
-                      style: theme.textTheme.displayLarge?.copyWith(
-                        fontSize: 68,
-                        fontWeight: FontWeight.w600,
-                        height: 1.1,
-                        letterSpacing: -2,
-                        color: ink,
+                    Stamp(
+                      done: !busy,
+                      child: Text(
+                        amount(main),
+                        style: theme.textTheme.displayLarge?.copyWith(
+                          fontSize: 68,
+                          fontWeight: FontWeight.w600,
+                          height: 1.1,
+                          letterSpacing: -2,
+                          color: ink,
+                        ),
                       ),
                     ),
                     Padding(
@@ -2078,11 +2483,6 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     required bool part,
   }) {
     final theme = Theme.of(context);
-    final mark = switch (fact['comparison']) {
-      'lessThan' => '<',
-      'atMost' => '≤',
-      _ => '',
-    };
     return MergeSemantics(
       child: Padding(
         padding: EdgeInsets.fromLTRB(part ? 28 : 12, 9, 12, 8),
@@ -2104,7 +2504,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
             const SizedBox(width: 12),
             Text(
               [
-                total?['displayAmount'] ?? '$mark${fact['amount']}',
+                total?['displayAmount'] ?? printedAmount(fact),
                 fact['unit'],
               ].join(' '),
               style: theme.textTheme.titleMedium?.copyWith(
@@ -2116,6 +2516,16 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+/// The amount with its < or ≤ sign, as it is on the label.
+String printedAmount(Record fact) {
+  final mark = switch (fact['comparison']) {
+    'lessThan' => '<',
+    'atMost' => '≤',
+    _ => '',
+  };
+  return '$mark${fact['amount']}';
 }
 
 /// One row per nutrient. Per 100 g or ml is shown when printed, and the
@@ -2316,6 +2726,7 @@ class ScanGuide extends StatelessWidget {
     this.onAgreed,
     this.reminders,
     this.onReminders,
+    this.onQuick,
   });
   final String locale;
 
@@ -2325,6 +2736,9 @@ class ScanGuide extends StatelessWidget {
   /// The button to list these is shown only when there are some.
   final Future<List<Reminder>>? reminders;
   final VoidCallback? onReminders;
+
+  /// Shows how to open the small panel without going to the app.
+  final VoidCallback? onQuick;
 
   @override
   Widget build(BuildContext context) {
@@ -2368,6 +2782,12 @@ class ScanGuide extends StatelessWidget {
               onPressed: () => Navigator.pop(context),
               child: Text(wording(locale, 'howDone')),
             ),
+            if (onQuick != null)
+              TextButton.icon(
+                onPressed: onQuick,
+                icon: const Icon(Icons.bolt),
+                label: Text(wording(locale, 'quickTitle')),
+              ),
             FutureBuilder(
               future: reminders,
               builder: (_, found) => found.data?.isEmpty ?? true

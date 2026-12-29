@@ -23,8 +23,9 @@ import httpx
 
 from .answers import CARRIED, LOCALES, SUGGESTIONS, TEXT, agree, build, check_plan, date_lines, diet_lines, label_topic, nutrition_text, spoken_amount, suggestions, who_section
 from .dates import read_dates
-from .domain import ALLERGENS, add_mark, calculate, detail_lines, distinct_facts, ingredient_items, maker_lines, read_facts, split_items
+from .domain import ALLERGENS, add_mark, allergens_in, calculate, detail_lines, distinct_facts, ingredient_items, maker_lines, read_facts, split_items
 from .marks import find_mark
+from .photo import clearer
 from .providers import ProviderError, configure, local_settings
 from .reference import References
 
@@ -44,6 +45,8 @@ QUALIFIERS = {
     "kn-IN": {"contains": "{x} ಇದೆ", "mayContain": "{x} ಇರಬಹುದು"},
 }
 LOG = logging.getLogger("uvicorn.error")
+SECOND_LOOK_SECONDS = 20
+RETRY_PAUSE = 1  # seconds before a photo is sent again after a fault on the way
 READ_SECONDS = 35  # large, busy photos such as a rice bag take longer
 PROCESSING_ERRORS = (ProviderError, httpx.HTTPError, TimeoutError)
 
@@ -108,6 +111,25 @@ def positive(text):
     return amount
 
 
+def unread(facts):
+    """Nutrients that are on the label but whose amount could not be read."""
+    return {f["nutrientId"] for f in facts if f["type"] == "nutrient_fragment"} - {f["nutrientId"] for f in facts if f["type"] == "nutrient"}
+
+
+def worth(facts):
+    """How much of a label was read: amounts first, then allergens and ingredients."""
+    kinds = [f["type"] for f in facts]
+    return kinds.count("nutrient"), -len(unread(facts)), sum(k in {"declaration", "ingredients", "pack"} for k in kinds)
+
+
+def differs(first, second):
+    """Whether two readings of one photo disagree on an amount. Then neither can be preferred."""
+    def amounts(facts):
+        return {(f["nutrientId"], f["unit"], f["basisKind"], f["basisQuantity"]): f["amount"] for f in facts if f["type"] == "nutrient"}
+    one, two = amounts(first), amounts(second)
+    return any(one[key] != two[key] for key in one.keys() & two.keys())
+
+
 @dataclass
 class Scan:
     id: str
@@ -125,6 +147,7 @@ class Scan:
     quantity: tuple | None = None
     job: asyncio.Task | None = None
     deleted: bool = False
+    hard: bool = False  # some photo was readable only after clearing it up, so its amounts need checking
     cut_off: bool = False  # the reader reported a partial result for some photo
     translations: dict = field(default_factory=dict)
     answers: list = field(default_factory=list)
@@ -172,7 +195,8 @@ class Scan:
                 "declarations": [f for f in facts if f["type"] == "declaration"],
                 "nutrients": [f for f in facts if f["type"] == "nutrient"],
                 "packs": packs, "packTotals": pack_totals, "derived": derived,
-                "ingredientItems": [item | {"translation": self.translations.get(item["text"])} for item in ingredient_items(facts)],
+                "ingredientItems": [item | {"translation": self.translations.get(item["text"]), "allergens": list(allergens_in(item["text"]))}
+                                    for item in ingredient_items(facts)],
                 "suggestions": suggestions(facts) if self.state == "ready" else [],
                 "localizedSections": self.sections, "issues": self.issues,
                 "conflicts": conflicts, "pollAfterMs": 600}
@@ -400,13 +424,48 @@ def new_app(routes=None):
         scan.state = "ready"
         scan.bump()
 
+    async def read_photo(data, panel):
+        """Read a photo, and look a second time if that failed or left amounts unread.
+
+        Returns the label, its facts, and whether they come from a cleared-up copy.
+        """
+        nonlocal uploads
+        label, facts, problem = None, [], None
+        try:
+            async with asyncio.timeout(READ_SECONDS):
+                label = await routes.reader.read(data)
+            facts = read_facts(label, panel)
+        except PROCESSING_ERRORS as exc:
+            problem = exc
+        if facts and not label.partial and not unread(facts):
+            return label, facts, False
+        if uploads < routes.limit:
+            uploads += 1
+            # After a fault on the way there, the same photo is worth sending again. Otherwise a clearer copy is.
+            busy = getattr(problem, "code", None) in {"throttled", "unavailable"} or isinstance(problem, httpx.HTTPError)
+            try:
+                async with asyncio.timeout(SECOND_LOOK_SECONDS):
+                    if busy:
+                        await asyncio.sleep(RETRY_PAUSE)
+                    copy = data if busy else await asyncio.to_thread(clearer, data)
+                    again = await routes.reader.read(copy)
+                more = read_facts(again, panel)
+                better = more and (not facts or (worth(more) > worth(facts) and not differs(facts, more)))
+                LOG.info("Second look: %d facts, %s", len(more), "used" if better else "not used")
+                if better:
+                    return again, more, not busy
+            except (*PROCESSING_ERRORS, OSError, ValueError) as exc:
+                LOG.info("Second look failed: %s", type(exc).__name__)
+        if problem:
+            raise problem
+        return label, facts, False
+
     async def process(scan, data, panel):
         nonlocal active_reads
         began = monotonic()
         try:
-            async with asyncio.timeout(READ_SECONDS):
-                label = await routes.reader.read(data)
-            scanned = read_facts(label, panel)
+            label, scanned, hard = await read_photo(data, panel)
+            scan.hard = scan.hard or hard
             # Counts only: what the label says is never logged.
             LOG.info("Photo read in %.1f s: %d text blocks, %d tables, %d facts", monotonic() - began, len(label.blocks), len(label.tables), len(scanned))
             try:
@@ -425,6 +484,8 @@ def new_app(routes=None):
             if scan.cut_off or not readable or any(
                     f["status"] == "unreadable" and f.get("nutrientId") not in readable for f in scan.facts):
                 issue(scan, "label", "partial_label")
+            elif scan.hard:
+                issue(scan, "label", "hard_to_read")
             scan.picks.clear()
         except PROCESSING_ERRORS as exc:
             code = "timeout" if isinstance(exc, TimeoutError) else getattr(exc, "code", "unavailable")

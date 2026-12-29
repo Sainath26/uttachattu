@@ -83,27 +83,40 @@ class ScanApi {
     int? revision,
   }) async {
     final path = scanId == null ? 'scans' : 'scans/$scanId/panels';
-    final request = http.MultipartRequest('POST', Uri.parse('$base/v1/$path'))
-      ..headers.addAll(headers(token))
-      ..fields.addAll({
-        'locale': locale,
-        'noticeRevision': notice,
-        'requestId': newRequestId(),
-        'clientId': clientId,
-        if (revision != null) 'revision': '$revision',
-      })
-      ..files.add(
-        http.MultipartFile.fromBytes(
-          'photo',
-          jpeg,
-          filename: 'label.jpg',
-          contentType: MediaType('image', 'jpeg'),
-        ),
-      );
-    final response = await _client
-        .send(request)
-        .timeout(const Duration(seconds: 15));
-    return _record(http.Response.fromStream(response));
+    // The same ID each time, so that a photo which did arrive counts once.
+    final requestId = newRequestId();
+    http.MultipartRequest build() =>
+        http.MultipartRequest('POST', Uri.parse('$base/v1/$path'))
+          ..headers.addAll(headers(token))
+          ..fields.addAll({
+            'locale': locale,
+            'noticeRevision': notice,
+            'requestId': requestId,
+            'clientId': clientId,
+            if (revision != null) 'revision': '$revision',
+          })
+          ..files.add(
+            http.MultipartFile.fromBytes(
+              'photo',
+              jpeg,
+              filename: 'label.jpg',
+              contentType: MediaType('image', 'jpeg'),
+            ),
+          );
+    Future<Record> send() async {
+      final response = await _client
+          .send(build())
+          .timeout(const Duration(seconds: 25));
+      return _record(http.Response.fromStream(response));
+    }
+
+    try {
+      return await send();
+    } on http.ClientException {
+      // The signal is often weak inside a shop.
+      await Future<void>.delayed(const Duration(seconds: 1));
+      return send();
+    }
   }
 
   Future<Record> snapshot(String id, String token) => _record(

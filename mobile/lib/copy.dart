@@ -11,17 +11,45 @@ const languages = {
 const words = {
   'en-IN': {
     'starting': 'Starting up. This can take about a minute.',
-    'blurry': 'The print looks blurry, so it may be read wrongly. Hold the phone still and take the photo again.',
+    'blurry':
+        'The print looks blurry, so it may be read wrongly. Hold the phone still and take the photo again.',
     'sendAnyway': 'Send anyway',
     'howMuch': 'How much will you eat?',
     'pieces': 'pieces',
     'countPieces': 'Count in pieces',
     'piecesInPack': 'Pieces in the pack',
-    'piecesHelp': 'Count them, or look on the pack. This takes every piece as the same size.',
+    'piecesHelp':
+        'Count them, or look on the pack. This takes every piece as the same size.',
+    'quickTitle': 'Scan without opening the app',
+    'quickWhy':
+        'A small panel opens over whatever is on your screen. Choose how to open it.',
+    'quickPower': 'Hold the power button',
+    'quickPowerHow':
+        'In the settings, choose Uttachathu as the digital assistant app. Holding the power button then opens it instead of your present assistant. Some phones also need this turned on in their power button settings.',
+    'quickWidget': 'Home screen',
+    'quickWidgetHow': 'Puts a scan button on your home screen.',
+    'quickWidgetHand':
+        'Hold an empty part of your home screen, choose Widgets, then Uttachathu.',
+    'quickTile': 'Quick settings',
+    'quickTileHow':
+        'Adds a scan button to the menu you pull down from the top.',
+    'quickTileHand':
+        'Pull down the menu from the top, tap edit, then add the Uttachathu button.',
+    'setUp': 'Set up',
+    'seeAll': 'See everything',
+    'scanNow': 'Scan',
+    'familySeen': '{name}: the label mentions {x}.',
+    'familyUnseen':
+        '{name}: {x} not seen in the text that was read. This does not mean the food is free of it. Check the pack.',
+    'dark': 'It is too dark to read this photo well.',
+    'retakeLight': 'Turn on the light and retake',
+    'hardPhoto': 'This photo was hard to read. Check the amounts on the pack.',
     'readAll': 'Read everything aloud',
-    'partSkipped': 'One part could not be read aloud. Please look at the screen or ask someone to read it.',
+    'partSkipped':
+        'One part could not be read aloud. Please look at the screen or ask someone to read it.',
     'remind': 'Remind me before the date',
-    'remindCheck': 'The date read from the label is {date}. Check that it matches the pack.',
+    'remindCheck':
+        'The date read from the label is {date}. Check that it matches the pack.',
     'dayBefore': '1 day before',
     'daysBefore': '{n} days before',
     'remindName': 'What is it? (optional)',
@@ -30,11 +58,14 @@ const words = {
     'remindSet': 'Reminder set for {date}.',
     'remindPack': 'A pack you scanned',
     'remindBody': 'The date read from its label is {date}. Check the pack.',
-    'remindRefused': 'Notifications are off for this app. Turn them on to get reminders.',
+    'remindRefused':
+        'Notifications are off for this app. Turn them on to get reminders.',
     'remindList': 'Your reminders',
     'share': 'Share',
-    'sharePrivate': 'The picture has only what is shown here. Family profiles and questions are not in it.',
-    'shareCheck': 'Read from the label by the Uttachathu app. Readings can be wrong, so check the pack, especially for allergies.',
+    'sharePrivate':
+        'The picture has only what is shown here. Family profiles and questions are not in it.',
+    'shareCheck':
+        'Read from the label by the Uttachathu app. Readings can be wrong, so check the pack, especially for allergies.',
     'agreeTitle': 'Before your first scan',
     'agreeWhy':
         'What you choose to send goes to Sarvam AI, an outside service, to be read and answered. You agree once, for this and later scans.',
@@ -188,17 +219,46 @@ const words = {
   },
   'ta-IN': {
     'starting': 'தொடங்குகிறது. ஏறக்குறைய ஒரு நிமிடம் ஆகலாம்.',
-    'blurry': 'எழுத்துகள் மங்கலாகத் தெரிகின்றன, அதனால் தவறாகப் படிக்கப்படலாம். ஃபோனை அசையாமல் பிடித்து மீண்டும் படம் எடுக்கவும்.',
+    'blurry':
+        'எழுத்துகள் மங்கலாகத் தெரிகின்றன, அதனால் தவறாகப் படிக்கப்படலாம். ஃபோனை அசையாமல் பிடித்து மீண்டும் படம் எடுக்கவும்.',
     'sendAnyway': 'அப்படியே அனுப்பு',
     'howMuch': 'எவ்வளவு சாப்பிடுவீர்கள்?',
     'pieces': 'துண்டுகள்',
     'countPieces': 'துண்டுகளாகக் கணக்கிடு',
     'piecesInPack': 'பொட்டலத்தில் உள்ள துண்டுகள்',
-    'piecesHelp': 'எண்ணிப் பார்க்கவும் அல்லது பொட்டலத்தில் பார்க்கவும். எல்லாத் துண்டுகளும் ஒரே அளவு என்று கணக்கிடப்படும்.',
+    'piecesHelp':
+        'எண்ணிப் பார்க்கவும் அல்லது பொட்டலத்தில் பார்க்கவும். எல்லாத் துண்டுகளும் ஒரே அளவு என்று கணக்கிடப்படும்.',
+    'quickTitle': 'செயலியைத் திறக்காமலே ஸ்கேன் செய்யுங்கள்',
+    'quickWhy':
+        'திரையில் எது இருந்தாலும் அதன் மேல் ஒரு சிறிய பலகை திறக்கும். எப்படித் திறப்பது என்று தேர்வு செய்யுங்கள்.',
+    'quickPower': 'பவர் பட்டனை அழுத்திப் பிடித்தல்',
+    'quickPowerHow':
+        'அமைப்புகளில் டிஜிட்டல் அசிஸ்டன்ட் செயலியாக Uttachathu-ஐத் தேர்வு செய்யுங்கள். பிறகு பவர் பட்டனை அழுத்திப் பிடித்தால், இப்போதுள்ள அசிஸ்டன்ட்டுக்குப் பதில் இது திறக்கும். சில போன்களில் பவர் பட்டன் அமைப்பிலும் இதை இயக்க வேண்டும்.',
+    'quickWidget': 'முகப்புத் திரை',
+    'quickWidgetHow': 'முகப்புத் திரையில் ஒரு ஸ்கேன் பட்டனை வைக்கும்.',
+    'quickWidgetHand':
+        'முகப்புத் திரையின் காலி இடத்தை அழுத்திப் பிடித்து, Widgets, பிறகு Uttachathu என்பதைத் தேர்வு செய்யுங்கள்.',
+    'quickTile': 'விரைவு அமைப்புகள்',
+    'quickTileHow':
+        'மேலிருந்து இழுக்கும் மெனுவில் ஒரு ஸ்கேன் பட்டனைச் சேர்க்கும்.',
+    'quickTileHand':
+        'மேலிருந்து மெனுவை இழுத்து, திருத்து என்பதைத் தட்டி, Uttachathu பட்டனைச் சேருங்கள்.',
+    'setUp': 'அமைக்கவும்',
+    'seeAll': 'எல்லாவற்றையும் பார்',
+    'scanNow': 'ஸ்கேன் செய்',
+    'familySeen': '{name}: லேபிளில் {x} குறிப்பிடப்பட்டுள்ளது.',
+    'familyUnseen':
+        '{name}: படித்த எழுத்தில் {x} காணப்படவில்லை. உணவில் அது இல்லை என்று இதற்குப் பொருள் இல்லை. பொட்டலத்தைச் சரிபாருங்கள்.',
+    'dark': 'இந்தப் படத்தை நன்றாகப் படிக்க வெளிச்சம் போதவில்லை.',
+    'retakeLight': 'விளக்கை இயக்கி மீண்டும் படம் எடு',
+    'hardPhoto':
+        'இந்தப் படத்தைப் படிப்பது கடினமாக இருந்தது. அளவுகளைப் பொட்டலத்தில் சரிபாருங்கள்.',
     'readAll': 'எல்லாவற்றையும் வாசி',
-    'partSkipped': 'ஒரு பகுதியை வாசிக்க முடியவில்லை. திரையில் பார்க்கவும் அல்லது யாரையாவது படிக்கச் சொல்லவும்.',
+    'partSkipped':
+        'ஒரு பகுதியை வாசிக்க முடியவில்லை. திரையில் பார்க்கவும் அல்லது யாரையாவது படிக்கச் சொல்லவும்.',
     'remind': 'தேதிக்கு முன் நினைவூட்டு',
-    'remindCheck': 'லேபிளில் படித்த தேதி {date}. பொட்டலத்துடன் ஒப்பிட்டுப் பார்க்கவும்.',
+    'remindCheck':
+        'லேபிளில் படித்த தேதி {date}. பொட்டலத்துடன் ஒப்பிட்டுப் பார்க்கவும்.',
     'dayBefore': '1 நாள் முன்பு',
     'daysBefore': '{n} நாட்கள் முன்பு',
     'remindName': 'இது என்ன? (விரும்பினால்)',
@@ -207,11 +267,14 @@ const words = {
     'remindSet': '{date} அன்று நினைவூட்டப்படும்.',
     'remindPack': 'நீங்கள் ஸ்கேன் செய்த பொட்டலம்',
     'remindBody': 'லேபிளில் படித்த தேதி {date}. பொட்டலத்தைப் பார்க்கவும்.',
-    'remindRefused': 'இந்த ஆப்புக்கு அறிவிப்புகள் முடக்கப்பட்டுள்ளன. நினைவூட்டல்களைப் பெற அவற்றை இயக்கவும்.',
+    'remindRefused':
+        'இந்த ஆப்புக்கு அறிவிப்புகள் முடக்கப்பட்டுள்ளன. நினைவூட்டல்களைப் பெற அவற்றை இயக்கவும்.',
     'remindList': 'உங்கள் நினைவூட்டல்கள்',
     'share': 'பகிர்',
-    'sharePrivate': 'இங்கே தெரிவது மட்டுமே படத்தில் இருக்கும். குடும்ப விவரங்களும் கேள்விகளும் இருக்காது.',
-    'shareCheck': 'Uttachathu ஆப் லேபிளில் படித்தது. தவறு இருக்கலாம், அதனால் பொட்டலத்தைப் பார்க்கவும், குறிப்பாக ஒவ்வாமை இருந்தால்.',
+    'sharePrivate':
+        'இங்கே தெரிவது மட்டுமே படத்தில் இருக்கும். குடும்ப விவரங்களும் கேள்விகளும் இருக்காது.',
+    'shareCheck':
+        'Uttachathu ஆப் லேபிளில் படித்தது. தவறு இருக்கலாம், அதனால் பொட்டலத்தைப் பார்க்கவும், குறிப்பாக ஒவ்வாமை இருந்தால்.',
     'agreeTitle': 'முதல் ஸ்கேனுக்கு முன்',
     'agreeWhy':
         'நீங்கள் அனுப்பத் தேர்வு செய்பவை, படிக்கவும் பதில் தரவும் Sarvam AI என்ற வெளிச் சேவைக்குச் செல்லும். இந்த ஸ்கேனுக்கும் அடுத்த ஸ்கேன்களுக்கும் ஒருமுறை ஒப்புக்கொண்டால் போதும்.',
@@ -371,15 +434,41 @@ const words = {
   },
   'te-IN': {
     'starting': 'ప్రారంభమవుతోంది. సుమారు ఒక నిమిషం పట్టవచ్చు.',
-    'blurry': 'అక్షరాలు మసకగా కనిపిస్తున్నాయి, కాబట్టి తప్పుగా చదవవచ్చు. ఫోన్‌ను కదలకుండా పట్టుకుని మళ్లీ ఫోటో తీయండి.',
+    'blurry':
+        'అక్షరాలు మసకగా కనిపిస్తున్నాయి, కాబట్టి తప్పుగా చదవవచ్చు. ఫోన్‌ను కదలకుండా పట్టుకుని మళ్లీ ఫోటో తీయండి.',
     'sendAnyway': 'అయినా పంపండి',
     'howMuch': 'మీరు ఎంత తింటారు?',
     'pieces': 'ముక్కలు',
     'countPieces': 'ముక్కలుగా లెక్కించండి',
     'piecesInPack': 'ప్యాక్‌లోని ముక్కలు',
-    'piecesHelp': 'లెక్కపెట్టండి లేదా ప్యాక్‌పై చూడండి. అన్ని ముక్కలు ఒకే పరిమాణం అని లెక్కిస్తుంది.',
+    'piecesHelp':
+        'లెక్కపెట్టండి లేదా ప్యాక్‌పై చూడండి. అన్ని ముక్కలు ఒకే పరిమాణం అని లెక్కిస్తుంది.',
+    'quickTitle': 'యాప్ తెరవకుండానే స్కాన్ చేయండి',
+    'quickWhy':
+        'స్క్రీన్‌పై ఏది ఉన్నా దాని మీద ఒక చిన్న ప్యానెల్ తెరుచుకుంటుంది. ఎలా తెరవాలో ఎంచుకోండి.',
+    'quickPower': 'పవర్ బటన్‌ను నొక్కి పట్టుకోవడం',
+    'quickPowerHow':
+        'సెట్టింగ్‌లలో డిజిటల్ అసిస్టెంట్ యాప్‌గా Uttachathu ఎంచుకోండి. ఆ తర్వాత పవర్ బటన్‌ను నొక్కి పట్టుకుంటే ప్రస్తుత అసిస్టెంట్‌కు బదులుగా ఇది తెరుచుకుంటుంది. కొన్ని ఫోన్లలో పవర్ బటన్ సెట్టింగ్‌లలో కూడా దీన్ని ఆన్ చేయాలి.',
+    'quickWidget': 'హోమ్ స్క్రీన్',
+    'quickWidgetHow': 'మీ హోమ్ స్క్రీన్‌పై స్కాన్ బటన్‌ను ఉంచుతుంది.',
+    'quickWidgetHand':
+        'హోమ్ స్క్రీన్‌లో ఖాళీ చోట నొక్కి పట్టుకుని, Widgets, తర్వాత Uttachathu ఎంచుకోండి.',
+    'quickTile': 'క్విక్ సెట్టింగ్‌లు',
+    'quickTileHow': 'పై నుంచి లాగే మెనూలో స్కాన్ బటన్‌ను చేరుస్తుంది.',
+    'quickTileHand':
+        'పై నుంచి మెనూను లాగి, ఎడిట్ నొక్కి, Uttachathu బటన్‌ను చేర్చండి.',
+    'setUp': 'సెటప్ చేయండి',
+    'seeAll': 'అన్నీ చూడండి',
+    'scanNow': 'స్కాన్ చేయండి',
+    'familySeen': '{name}: లేబుల్‌పై {x} ప్రస్తావన ఉంది.',
+    'familyUnseen':
+        '{name}: చదివిన వచనంలో {x} కనిపించలేదు. అంటే ఆహారంలో అది లేదని కాదు. ప్యాక్‌ను చూడండి.',
+    'dark': 'ఈ ఫోటోను సరిగ్గా చదవడానికి వెలుతురు సరిపోలేదు.',
+    'retakeLight': 'లైట్ ఆన్ చేసి మళ్లీ ఫోటో తీయండి',
+    'hardPhoto': 'ఈ ఫోటోను చదవడం కష్టమైంది. పరిమాణాలను ప్యాక్‌పై సరిచూసుకోండి.',
     'readAll': 'అన్నీ చదివి వినిపించు',
-    'partSkipped': 'ఒక భాగాన్ని చదివి వినిపించలేకపోయాము. స్క్రీన్‌పై చూడండి లేదా ఎవరినైనా చదవమని అడగండి.',
+    'partSkipped':
+        'ఒక భాగాన్ని చదివి వినిపించలేకపోయాము. స్క్రీన్‌పై చూడండి లేదా ఎవరినైనా చదవమని అడగండి.',
     'remind': 'తేదీకి ముందు గుర్తు చేయి',
     'remindCheck': 'లేబుల్‌పై చదివిన తేదీ {date}. ప్యాక్‌తో సరిచూసుకోండి.',
     'dayBefore': '1 రోజు ముందు',
@@ -390,11 +479,14 @@ const words = {
     'remindSet': '{date}న గుర్తు చేస్తాము.',
     'remindPack': 'మీరు స్కాన్ చేసిన ప్యాక్',
     'remindBody': 'లేబుల్‌పై చదివిన తేదీ {date}. ప్యాక్ చూడండి.',
-    'remindRefused': 'ఈ యాప్‌కు నోటిఫికేషన్లు ఆఫ్‌లో ఉన్నాయి. రిమైండర్ల కోసం వాటిని ఆన్ చేయండి.',
+    'remindRefused':
+        'ఈ యాప్‌కు నోటిఫికేషన్లు ఆఫ్‌లో ఉన్నాయి. రిమైండర్ల కోసం వాటిని ఆన్ చేయండి.',
     'remindList': 'మీ రిమైండర్లు',
     'share': 'షేర్ చేయండి',
-    'sharePrivate': 'ఇక్కడ కనిపించేది మాత్రమే చిత్రంలో ఉంటుంది. కుటుంబ వివరాలు, ప్రశ్నలు ఉండవు.',
-    'shareCheck': 'Uttachathu యాప్ లేబుల్ నుంచి చదివినది. తప్పులు ఉండవచ్చు, కాబట్టి ప్యాక్ చూడండి, ముఖ్యంగా అలెర్జీలు ఉంటే.',
+    'sharePrivate':
+        'ఇక్కడ కనిపించేది మాత్రమే చిత్రంలో ఉంటుంది. కుటుంబ వివరాలు, ప్రశ్నలు ఉండవు.',
+    'shareCheck':
+        'Uttachathu యాప్ లేబుల్ నుంచి చదివినది. తప్పులు ఉండవచ్చు, కాబట్టి ప్యాక్ చూడండి, ముఖ్యంగా అలెర్జీలు ఉంటే.',
     'agreeTitle': 'మొదటి స్కాన్‌కు ముందు',
     'agreeWhy':
         'మీరు పంపాలని ఎంచుకున్నవి చదవడానికి, జవాబు ఇవ్వడానికి Sarvam AI అనే బయటి సేవకు వెళ్తాయి. ఈ స్కాన్‌కు, తర్వాతి స్కాన్‌లకు ఒక్కసారి అంగీకరిస్తే చాలు.',
@@ -547,15 +639,41 @@ const words = {
   },
   'hi-IN': {
     'starting': 'शुरू हो रहा है। करीब एक मिनट लग सकता है।',
-    'blurry': 'लिखावट धुंधली दिख रही है, इसलिए ग़लत पढ़ी जा सकती है। फ़ोन को स्थिर रखकर फिर से फ़ोटो लें।',
+    'blurry':
+        'लिखावट धुंधली दिख रही है, इसलिए ग़लत पढ़ी जा सकती है। फ़ोन को स्थिर रखकर फिर से फ़ोटो लें।',
     'sendAnyway': 'फिर भी भेजें',
     'howMuch': 'आप कितना खाएँगे?',
     'pieces': 'टुकड़े',
     'countPieces': 'टुकड़ों में गिनें',
     'piecesInPack': 'पैकेट में कितने टुकड़े हैं',
-    'piecesHelp': 'गिन लें या पैकेट पर देखें। हिसाब में सभी टुकड़े एक बराबर माने जाते हैं।',
+    'piecesHelp':
+        'गिन लें या पैकेट पर देखें। हिसाब में सभी टुकड़े एक बराबर माने जाते हैं।',
+    'quickTitle': 'ऐप खोले बिना स्कैन करें',
+    'quickWhy':
+        'स्क्रीन पर जो भी हो, उसके ऊपर एक छोटा पैनल खुलता है। चुनें कि इसे कैसे खोलना है।',
+    'quickPower': 'पावर बटन दबाकर रखें',
+    'quickPowerHow':
+        'सेटिंग में डिजिटल असिस्टेंट ऐप के रूप में Uttachathu चुनें। फिर पावर बटन दबाकर रखने पर मौजूदा असिस्टेंट की जगह यह खुलेगा। कुछ फ़ोन में इसे पावर बटन की सेटिंग में भी चालू करना पड़ता है।',
+    'quickWidget': 'होम स्क्रीन',
+    'quickWidgetHow': 'आपकी होम स्क्रीन पर स्कैन बटन रखता है।',
+    'quickWidgetHand':
+        'होम स्क्रीन की खाली जगह दबाकर रखें, Widgets चुनें, फिर Uttachathu चुनें।',
+    'quickTile': 'क्विक सेटिंग',
+    'quickTileHow': 'ऊपर से खींचे जाने वाले मेन्यू में स्कैन बटन जोड़ता है।',
+    'quickTileHand':
+        'ऊपर से मेन्यू खींचें, एडिट पर टैप करें, फिर Uttachathu बटन जोड़ें।',
+    'setUp': 'सेट करें',
+    'seeAll': 'सब कुछ देखें',
+    'scanNow': 'स्कैन करें',
+    'familySeen': '{name}: लेबल पर {x} का ज़िक्र है।',
+    'familyUnseen':
+        '{name}: पढ़े गए टेक्स्ट में {x} नहीं दिखा। इसका मतलब यह नहीं कि खाने में यह नहीं है। पैक देख लें।',
+    'dark': 'इस फ़ोटो को ठीक से पढ़ने के लिए रोशनी कम है।',
+    'retakeLight': 'लाइट जलाकर दोबारा फ़ोटो लें',
+    'hardPhoto': 'इस फ़ोटो को पढ़ना मुश्किल था। मात्राएँ पैक पर देख लें।',
     'readAll': 'सब कुछ पढ़कर सुनाएँ',
-    'partSkipped': 'एक हिस्सा पढ़कर नहीं सुनाया जा सका। स्क्रीन पर देखें या किसी से पढ़वा लें।',
+    'partSkipped':
+        'एक हिस्सा पढ़कर नहीं सुनाया जा सका। स्क्रीन पर देखें या किसी से पढ़वा लें।',
     'remind': 'तारीख से पहले याद दिलाएँ',
     'remindCheck': 'लेबल पर पढ़ी गई तारीख {date} है। पैकेट से मिला लें।',
     'dayBefore': '1 दिन पहले',
@@ -566,11 +684,14 @@ const words = {
     'remindSet': '{date} को याद दिलाया जाएगा।',
     'remindPack': 'आपका स्कैन किया हुआ पैकेट',
     'remindBody': 'लेबल पर पढ़ी गई तारीख {date} है। पैकेट देखें।',
-    'remindRefused': 'इस ऐप के नोटिफ़िकेशन बंद हैं। रिमाइंडर पाने के लिए उन्हें चालू करें।',
+    'remindRefused':
+        'इस ऐप के नोटिफ़िकेशन बंद हैं। रिमाइंडर पाने के लिए उन्हें चालू करें।',
     'remindList': 'आपके रिमाइंडर',
     'share': 'शेयर करें',
-    'sharePrivate': 'तस्वीर में सिर्फ़ वही है जो यहाँ दिख रहा है। परिवार की जानकारी और सवाल इसमें नहीं हैं।',
-    'shareCheck': 'Uttachathu ऐप ने लेबल से पढ़ा है। ग़लती हो सकती है, इसलिए पैकेट देखें, ख़ासकर एलर्जी हो तो।',
+    'sharePrivate':
+        'तस्वीर में सिर्फ़ वही है जो यहाँ दिख रहा है। परिवार की जानकारी और सवाल इसमें नहीं हैं।',
+    'shareCheck':
+        'Uttachathu ऐप ने लेबल से पढ़ा है। ग़लती हो सकती है, इसलिए पैकेट देखें, ख़ासकर एलर्जी हो तो।',
     'agreeTitle': 'पहले स्कैन से पहले',
     'agreeWhy':
         'आप जो भेजना चुनते हैं, वह पढ़ने और जवाब देने के लिए Sarvam AI नाम की बाहरी सेवा को जाता है। इस स्कैन और आगे के स्कैन के लिए एक बार सहमति देना काफ़ी है।',
@@ -723,15 +844,42 @@ const words = {
   },
   'kn-IN': {
     'starting': 'ಪ್ರಾರಂಭವಾಗುತ್ತಿದೆ. ಸುಮಾರು ಒಂದು ನಿಮಿಷ ಬೇಕಾಗಬಹುದು.',
-    'blurry': 'ಅಕ್ಷರಗಳು ಮಸುಕಾಗಿ ಕಾಣುತ್ತಿವೆ, ಆದ್ದರಿಂದ ತಪ್ಪಾಗಿ ಓದಬಹುದು. ಫೋನ್ ಅಲುಗಾಡದಂತೆ ಹಿಡಿದು ಮತ್ತೆ ಫೋಟೋ ತೆಗೆಯಿರಿ.',
+    'blurry':
+        'ಅಕ್ಷರಗಳು ಮಸುಕಾಗಿ ಕಾಣುತ್ತಿವೆ, ಆದ್ದರಿಂದ ತಪ್ಪಾಗಿ ಓದಬಹುದು. ಫೋನ್ ಅಲುಗಾಡದಂತೆ ಹಿಡಿದು ಮತ್ತೆ ಫೋಟೋ ತೆಗೆಯಿರಿ.',
     'sendAnyway': 'ಆದರೂ ಕಳುಹಿಸಿ',
     'howMuch': 'ನೀವು ಎಷ್ಟು ತಿನ್ನುತ್ತೀರಿ?',
     'pieces': 'ತುಂಡುಗಳು',
     'countPieces': 'ತುಂಡುಗಳಲ್ಲಿ ಎಣಿಸಿ',
     'piecesInPack': 'ಪ್ಯಾಕ್‌ನಲ್ಲಿರುವ ತುಂಡುಗಳು',
-    'piecesHelp': 'ಎಣಿಸಿ ಅಥವಾ ಪ್ಯಾಕ್ ಮೇಲೆ ನೋಡಿ. ಎಲ್ಲಾ ತುಂಡುಗಳು ಒಂದೇ ಗಾತ್ರ ಎಂದು ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ.',
+    'piecesHelp':
+        'ಎಣಿಸಿ ಅಥವಾ ಪ್ಯಾಕ್ ಮೇಲೆ ನೋಡಿ. ಎಲ್ಲಾ ತುಂಡುಗಳು ಒಂದೇ ಗಾತ್ರ ಎಂದು ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ.',
+    'quickTitle': 'ಆ್ಯಪ್ ತೆರೆಯದೆಯೇ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
+    'quickWhy':
+        'ಪರದೆಯಲ್ಲಿ ಏನೇ ಇದ್ದರೂ ಅದರ ಮೇಲೆ ಒಂದು ಸಣ್ಣ ಫಲಕ ತೆರೆಯುತ್ತದೆ. ಹೇಗೆ ತೆರೆಯಬೇಕೆಂದು ಆರಿಸಿ.',
+    'quickPower': 'ಪವರ್ ಬಟನ್ ಒತ್ತಿ ಹಿಡಿಯುವುದು',
+    'quickPowerHow':
+        'ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಡಿಜಿಟಲ್ ಅಸಿಸ್ಟೆಂಟ್ ಆ್ಯಪ್ ಆಗಿ Uttachathu ಆರಿಸಿ. ನಂತರ ಪವರ್ ಬಟನ್ ಒತ್ತಿ ಹಿಡಿದರೆ ಈಗಿನ ಅಸಿಸ್ಟೆಂಟ್ ಬದಲು ಇದು ತೆರೆಯುತ್ತದೆ. ಕೆಲವು ಫೋನ್‌ಗಳಲ್ಲಿ ಪವರ್ ಬಟನ್ ಸೆಟ್ಟಿಂಗ್‌ನಲ್ಲೂ ಇದನ್ನು ಆನ್ ಮಾಡಬೇಕು.',
+    'quickWidget': 'ಹೋಮ್ ಪರದೆ',
+    'quickWidgetHow': 'ನಿಮ್ಮ ಹೋಮ್ ಪರದೆಯಲ್ಲಿ ಸ್ಕ್ಯಾನ್ ಬಟನ್ ಇಡುತ್ತದೆ.',
+    'quickWidgetHand':
+        'ಹೋಮ್ ಪರದೆಯ ಖಾಲಿ ಜಾಗವನ್ನು ಒತ್ತಿ ಹಿಡಿದು, Widgets, ನಂತರ Uttachathu ಆರಿಸಿ.',
+    'quickTile': 'ತ್ವರಿತ ಸೆಟ್ಟಿಂಗ್‌ಗಳು',
+    'quickTileHow': 'ಮೇಲಿನಿಂದ ಎಳೆಯುವ ಮೆನುವಿಗೆ ಸ್ಕ್ಯಾನ್ ಬಟನ್ ಸೇರಿಸುತ್ತದೆ.',
+    'quickTileHand':
+        'ಮೇಲಿನಿಂದ ಮೆನು ಎಳೆದು, ಎಡಿಟ್ ಒತ್ತಿ, Uttachathu ಬಟನ್ ಸೇರಿಸಿ.',
+    'setUp': 'ಹೊಂದಿಸಿ',
+    'seeAll': 'ಎಲ್ಲವನ್ನೂ ನೋಡಿ',
+    'scanNow': 'ಸ್ಕ್ಯಾನ್ ಮಾಡಿ',
+    'familySeen': '{name}: ಲೇಬಲ್‌ನಲ್ಲಿ {x} ಉಲ್ಲೇಖವಿದೆ.',
+    'familyUnseen':
+        '{name}: ಓದಿದ ಪಠ್ಯದಲ್ಲಿ {x} ಕಾಣಲಿಲ್ಲ. ಆಹಾರದಲ್ಲಿ ಅದು ಇಲ್ಲ ಎಂದು ಇದರ ಅರ್ಥವಲ್ಲ. ಪ್ಯಾಕ್ ನೋಡಿ.',
+    'dark': 'ಈ ಫೋಟೋವನ್ನು ಸರಿಯಾಗಿ ಓದಲು ಬೆಳಕು ಸಾಲದು.',
+    'retakeLight': 'ಲೈಟ್ ಆನ್ ಮಾಡಿ ಮತ್ತೆ ಫೋಟೋ ತೆಗೆಯಿರಿ',
+    'hardPhoto':
+        'ಈ ಫೋಟೋ ಓದುವುದು ಕಷ್ಟವಾಗಿತ್ತು. ಪ್ರಮಾಣಗಳನ್ನು ಪ್ಯಾಕ್‌ನಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.',
     'readAll': 'ಎಲ್ಲವನ್ನೂ ಓದಿ ಹೇಳಿ',
-    'partSkipped': 'ಒಂದು ಭಾಗವನ್ನು ಓದಿ ಹೇಳಲು ಆಗಲಿಲ್ಲ. ಪರದೆ ನೋಡಿ ಅಥವಾ ಯಾರನ್ನಾದರೂ ಓದಲು ಕೇಳಿ.',
+    'partSkipped':
+        'ಒಂದು ಭಾಗವನ್ನು ಓದಿ ಹೇಳಲು ಆಗಲಿಲ್ಲ. ಪರದೆ ನೋಡಿ ಅಥವಾ ಯಾರನ್ನಾದರೂ ಓದಲು ಕೇಳಿ.',
     'remind': 'ದಿನಾಂಕಕ್ಕೆ ಮುನ್ನ ನೆನಪಿಸಿ',
     'remindCheck': 'ಲೇಬಲ್‌ನಲ್ಲಿ ಓದಿದ ದಿನಾಂಕ {date}. ಪ್ಯಾಕ್ ಜೊತೆ ಹೋಲಿಸಿ ನೋಡಿ.',
     'dayBefore': '1 ದಿನ ಮುಂಚೆ',
@@ -742,11 +890,14 @@ const words = {
     'remindSet': '{date} ರಂದು ನೆನಪಿಸಲಾಗುತ್ತದೆ.',
     'remindPack': 'ನೀವು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪ್ಯಾಕ್',
     'remindBody': 'ಲೇಬಲ್‌ನಲ್ಲಿ ಓದಿದ ದಿನಾಂಕ {date}. ಪ್ಯಾಕ್ ನೋಡಿ.',
-    'remindRefused': 'ಈ ಆ್ಯಪ್‌ಗೆ ಅಧಿಸೂಚನೆಗಳು ಆಫ್ ಆಗಿವೆ. ಜ್ಞಾಪನೆಗಳನ್ನು ಪಡೆಯಲು ಅವನ್ನು ಆನ್ ಮಾಡಿ.',
+    'remindRefused':
+        'ಈ ಆ್ಯಪ್‌ಗೆ ಅಧಿಸೂಚನೆಗಳು ಆಫ್ ಆಗಿವೆ. ಜ್ಞಾಪನೆಗಳನ್ನು ಪಡೆಯಲು ಅವನ್ನು ಆನ್ ಮಾಡಿ.',
     'remindList': 'ನಿಮ್ಮ ಜ್ಞಾಪನೆಗಳು',
     'share': 'ಹಂಚಿಕೊಳ್ಳಿ',
-    'sharePrivate': 'ಇಲ್ಲಿ ಕಾಣುವುದು ಮಾತ್ರ ಚಿತ್ರದಲ್ಲಿರುತ್ತದೆ. ಕುಟುಂಬದ ವಿವರಗಳು ಮತ್ತು ಪ್ರಶ್ನೆಗಳು ಇರುವುದಿಲ್ಲ.',
-    'shareCheck': 'Uttachathu ಆ್ಯಪ್ ಲೇಬಲ್‌ನಿಂದ ಓದಿದ್ದು. ತಪ್ಪುಗಳಿರಬಹುದು, ಆದ್ದರಿಂದ ಪ್ಯಾಕ್ ನೋಡಿ, ವಿಶೇಷವಾಗಿ ಅಲರ್ಜಿ ಇದ್ದರೆ.',
+    'sharePrivate':
+        'ಇಲ್ಲಿ ಕಾಣುವುದು ಮಾತ್ರ ಚಿತ್ರದಲ್ಲಿರುತ್ತದೆ. ಕುಟುಂಬದ ವಿವರಗಳು ಮತ್ತು ಪ್ರಶ್ನೆಗಳು ಇರುವುದಿಲ್ಲ.',
+    'shareCheck':
+        'Uttachathu ಆ್ಯಪ್ ಲೇಬಲ್‌ನಿಂದ ಓದಿದ್ದು. ತಪ್ಪುಗಳಿರಬಹುದು, ಆದ್ದರಿಂದ ಪ್ಯಾಕ್ ನೋಡಿ, ವಿಶೇಷವಾಗಿ ಅಲರ್ಜಿ ಇದ್ದರೆ.',
     'agreeTitle': 'ಮೊದಲ ಸ್ಕ್ಯಾನ್‌ಗೆ ಮುನ್ನ',
     'agreeWhy':
         'ನೀವು ಕಳುಹಿಸಲು ಆಯ್ಕೆ ಮಾಡಿದ್ದು ಓದಲು ಮತ್ತು ಉತ್ತರಿಸಲು Sarvam AI ಎಂಬ ಹೊರಗಿನ ಸೇವೆಗೆ ಹೋಗುತ್ತದೆ. ಈ ಸ್ಕ್ಯಾನ್ ಮತ್ತು ಮುಂದಿನ ಸ್ಕ್ಯಾನ್‌ಗಳಿಗೆ ಒಮ್ಮೆ ಒಪ್ಪಿದರೆ ಸಾಕು.',

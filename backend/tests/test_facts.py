@@ -253,3 +253,40 @@ def test_a_label_without_ingredients_still_gives_its_details():
     assert [line for _, line in detail_lines(read_facts(RICE_BAG, "p1"))] == [
         "SONA MASOORI RICE", "COMMODITY : RAW RICE", "NET WEIGHT : 26 KG", "M.R.P. Rs. 1650.00", "BEST BEFORE : 12 MONTHS"]
     assert detail_lines(read_facts(labels.l2(), "p1")) == []
+
+
+ROWS = (("Energy", "482 kcal"), ("Total Sugars", "24.6 g"))
+
+
+def over(*blocks, regions=None, tables=1):
+    regions = regions or [None] * len(blocks)
+    table = [Table(ROWS, (.05, .4, .95, .8) if regions[0] else None)] * tables
+    return {k: v[0] for k, v in nutrients(Label(tuple(Block(t, r) for t, r in zip(blocks, regions)), tuple(table))).items()}
+
+
+def test_a_heading_printed_over_the_table_gives_its_basis():
+    assert over("NUTRITION INFORMATION (per 100 g)") == {"energy": "482", "totalSugars": "24.6"}
+    assert over("Nutrition Facts", "Approx. values per 100 g") == {"energy": "482", "totalSugars": "24.6"}
+    fact = next(f for f in read_facts(Label((Block("Nutrition per 100 ml"),), (Table(ROWS),)), "p1") if f["type"] == "nutrient")
+    assert fact["basisUnit"] == "ml" and "p1:b0" in fact["sourceIds"]
+
+
+@pytest.mark.parametrize("blocks,regions,tables", [
+    (("Nutrition per serving (30 g) and per 100 g",), None, 1),  # which column is it?
+    (("Nutrition per 100 g", "Per 30 g"), None, 1),
+    (("Sugar 5 g per 100 g of product",), None, 1),
+    (("Nutrition per 100 g with 200 ml milk",), None, 1),
+    (("Nutrition per 100 g",), None, 2),
+    (("Nutrition per 100 g",), [(.05, .85, .95, .88)], 1),  # under the table
+    (("Nutrition per 100 g",), [(.05, .05, .95, .08)], 1),  # far above it
+])
+def test_an_uncertain_heading_over_the_table_is_not_used(blocks, regions, tables):
+    assert over(*blocks, regions=regions, tables=tables) == {}
+
+
+def test_allergens_after_the_ingredients_on_the_same_line_are_kept():
+    facts = read_facts(Label(("INGREDIENTS: Wheat flour, sugar, emulsifier (INS 322). CONTAINS WHEAT AND SOY. MAY CONTAIN NUTS",)), "p1")
+    assert [(f["type"], f.get("qualifier")) for f in facts] == [("ingredients", None), ("declaration", "contains"), ("declaration", "mayContain")]
+    assert facts[0]["value"] == "Wheat flour, sugar, emulsifier (INS 322)"
+    colours = read_facts(Label(("INGREDIENTS: Sugar, milk. CONTAINS PERMITTED NATURAL COLOUR (INS 160c), MILK SOLIDS",)), "p1")
+    assert [f["type"] for f in colours] == ["ingredients"]

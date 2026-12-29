@@ -2,7 +2,7 @@
 
 The [project README](../README.md) has the backend setup and Android launch commands.
 
-The Flutter app opens directly to the scanner. On Android, use the Quick Settings editor to add the **Scan food label** tile. The launcher icon opens the same scanner.
+The Flutter app opens directly to the scanner. The **?** button leads to the ways to open a small panel instead: holding the power button (as the digital assistant app), a home screen button, or a Quick Settings tile. These start `QuickActivity` with the argument `quick`. In the panel, one tap on **Scan** takes and sends the photo, unless it looks blurred or dark.
 
 ## Where things are
 
@@ -14,10 +14,11 @@ The Flutter app opens directly to the scanner. On Android, use the Quick Setting
 | `lib/portion.dart` | "How much will you eat?", worked out on the phone from the pack totals |
 | `lib/reminders.dart` | Best before reminders, kept on the phone and shown by Android |
 | `lib/share.dart` | The summary picture and Android's share screen |
-| `lib/blur.dart` | Warns about a blurred photo before it is sent |
+| `lib/blur.dart` | Finds blurred and dark photos before they are sent |
+| `lib/quick.dart` | The ways to open the small panel |
 | `lib/voice.dart` | Plays audio, one part or everything in turn |
 | `lib/look.dart` | Colours, fonts and shared parts, matching the [product page](https://sainath26.github.io/uttachattu/) |
-| `lib/haptics.dart` | Every vibration, one name for each moment. None depends on what is in the food |
+| `lib/haptics.dart` | Every vibration, one name for each moment. A scan has its own patterns, played by `Touch.kt`. None depends on what is in the food |
 | `lib/copy.dart` | All wording in the five languages. A test fails if a phrase is missing in one |
 | `lib/api.dart` | Calls to the backend |
 | `fonts/` | The Anek fonts, under the [SIL Open Font License](fonts/OFL.txt) |

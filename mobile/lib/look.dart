@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'haptics.dart';
+
 /// Shared look of the app, matching the product page in `docs/index.html`.
 /// Colours never rate a food: green and mango are only the brand, and pale
 /// amber only draws attention to allergens and to what the label left unclear.
@@ -388,6 +390,7 @@ class ShutterButton extends StatelessWidget {
       enabled: onPressed != null,
       child: InkWell(
         onTap: onPressed,
+        onTapDown: onPressed == null ? null : (_) => Haptics.pressed(),
         borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -486,9 +489,11 @@ class _Corners extends CustomPainter {
 }
 
 /// A bright line passing over the photo while its label is read. It stays
-/// still when the phone asks for less movement.
+/// still when the phone asks for less movement. The rows it crosses are felt
+/// as clicks when [felt] is true.
 class ReadingSweep extends StatefulWidget {
-  const ReadingSweep({super.key});
+  const ReadingSweep({super.key, this.felt = true});
+  final bool felt;
 
   @override
   State<ReadingSweep> createState() => _ReadingSweepState();
@@ -496,10 +501,14 @@ class ReadingSweep extends StatefulWidget {
 
 class _ReadingSweepState extends State<ReadingSweep>
     with SingleTickerProviderStateMixin {
-  late final sweep = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1800),
-  );
+  late final sweep = AnimationController(vsync: this, duration: Haptics.pass)
+    ..addStatusListener(feel);
+  int passes = 0;
+
+  /// The direction changes each time the line turns.
+  void feel(AnimationStatus status) {
+    if (status.isAnimating && widget.felt) Haptics.scanning(passes++);
+  }
 
   @override
   void didChangeDependencies() {
@@ -514,6 +523,7 @@ class _ReadingSweepState extends State<ReadingSweep>
   @override
   void dispose() {
     sweep.dispose();
+    Haptics.stopScanning();
     super.dispose();
   }
 
@@ -524,7 +534,7 @@ class _ReadingSweepState extends State<ReadingSweep>
       builder: (_, child) => Align(
         alignment: Alignment(
           0,
-          Curves.easeInOut.transform(sweep.value) * 2 - 1,
+          Haptics.passCurve.transform(sweep.value) * 2 - 1,
         ),
         child: child,
       ),
@@ -542,6 +552,61 @@ class _ReadingSweepState extends State<ReadingSweep>
         ),
       ),
     ),
+  );
+}
+
+/// Swells and then lands once [done], together with [Haptics.resultReady].
+class Stamp extends StatefulWidget {
+  const Stamp({super.key, required this.done, required this.child});
+  final bool done;
+  final Widget child;
+
+  @override
+  State<Stamp> createState() => _StampState();
+}
+
+class _StampState extends State<Stamp> with SingleTickerProviderStateMixin {
+  static const landing = Duration(milliseconds: 90);
+  late final move = AnimationController(
+    vsync: this,
+    duration: Haptics.buildUp + landing,
+  );
+  late final size = TweenSequence([
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.0,
+        end: 1.14,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: Haptics.buildUp.inMilliseconds.toDouble(),
+    ),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.14,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.easeIn)),
+      weight: landing.inMilliseconds.toDouble(),
+    ),
+  ]).animate(move);
+
+  @override
+  void didUpdateWidget(Stamp old) {
+    super.didUpdateWidget(old);
+    if (widget.done && !old.done && !MediaQuery.disableAnimationsOf(context)) {
+      move.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    move.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScaleTransition(
+    scale: size,
+    alignment: Alignment.centerLeft,
+    child: widget.child,
   );
 }
 
