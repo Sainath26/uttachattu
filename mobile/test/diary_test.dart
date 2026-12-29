@@ -251,6 +251,45 @@ void main() {
     expect(find.byType(BodyPage), findsOne);
   });
 
+  testWidgets('the language can be changed on the page after an update', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'language': 'te-IN',
+      'toured': true,
+    });
+    await open(tester);
+    await tap(tester, find.byType(LanguageButton));
+    await tap(tester, find.text('English').last);
+    expect(find.text('Set up my profile'), findsOne);
+    await tap(tester, find.text('Not now, just scan labels'));
+    expect(find.text('What’s in your packet?'), findsOne);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('language'), 'en-IN');
+  });
+
+  testWidgets('the language can be changed on every main screen', (
+    tester,
+  ) async {
+    await open(tester);
+    final names = ['தமிழ்', 'తెలుగు', 'हिन्दी', 'English'];
+    final icons = [
+      Icons.home_outlined,
+      Icons.inventory_2_outlined,
+      Icons.directions_run,
+      Icons.calendar_month_outlined,
+    ];
+    for (var at = 0; at < 4; at++) {
+      await tap(tester, find.byIcon(icons[at]).last);
+      await tap(tester, find.byType(LanguageButton));
+      await tap(tester, find.text(names[at]).last);
+      expect(
+        tester.widget<LanguageButton>(find.byType(LanguageButton)).locale,
+        ['ta-IN', 'te-IN', 'hi-IN', 'en-IN'][at],
+      );
+    }
+  });
+
   testWidgets('a scan is saved by itself and opens without the server', (
     tester,
   ) async {

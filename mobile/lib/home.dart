@@ -10,6 +10,7 @@ import 'diary_look.dart';
 import 'energy.dart';
 import 'food.dart';
 import 'haptics.dart';
+import 'language.dart';
 import 'look.dart';
 import 'month.dart';
 import 'packs.dart';
@@ -111,6 +112,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     await (await SharedPreferences.getInstance()).setString('language', next);
   }
 
+  Future<void> chooseLanguage() async {
+    final next = await pickLanguage(context, diary.locale);
+    if (next != null && mounted) await setLanguage(next);
+  }
+
   Future<void> scan() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -172,7 +178,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     return ListenableBuilder(
       listenable: diary,
       builder: (context, _) {
+        // The name helps someone who cannot read the language in use. Narrow
+        // screens and large text have room for the letter only.
+        final roomy =
+            MediaQuery.sizeOf(context).width >= 380 &&
+            MediaQuery.textScalerOf(context).scale(1) <= 1.2;
         final you = [
+          LanguageButton(
+            locale: diary.locale,
+            small: !roomy,
+            onPressed: () => unawaited(chooseLanguage()),
+          ),
+          const SizedBox(width: 4),
           IconButton.filled(
             onPressed: openYou,
             tooltip: tr('you'),

@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
 import 'copy.dart';
 import 'haptics.dart';
+import 'language.dart';
 import 'look.dart';
 import 'reminders.dart';
 
@@ -186,6 +188,16 @@ class _TourState extends State<Tour> {
     ),
   );
 
+  void setLanguage(String next) {
+    setState(() => locale = next);
+    widget.onLanguage(next);
+  }
+
+  Future<void> chooseLanguage() async {
+    final next = await pickLanguage(context, locale);
+    if (next != null && mounted) setLanguage(next);
+  }
+
   Widget languageChoice() => Wrap(
     alignment: WrapAlignment.center,
     spacing: 8,
@@ -197,8 +209,7 @@ class _TourState extends State<Tour> {
           selected: entry.key == locale,
           onSelected: (_) {
             Haptics.choice();
-            setState(() => locale = entry.key);
-            widget.onLanguage(entry.key);
+            setLanguage(entry.key);
           },
         ),
     ],
@@ -218,15 +229,28 @@ class _TourState extends State<Tour> {
                 bottom: false,
                 child: Column(
                   children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 10, top: 4),
-                        child: TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          style: TextButton.styleFrom(foregroundColor: ink),
-                          child: Text(tr('tourSkip')),
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 10, 0),
+                      child: Row(
+                        children: [
+                          LanguageButton(
+                            locale: locale,
+                            onPressed: () => unawaited(chooseLanguage()),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: ink,
+                                ),
+                                child: Text(tr('tourSkip')),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     SizedBox(
