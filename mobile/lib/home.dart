@@ -192,21 +192,26 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             body: Column(
               children: [
                 Expanded(
-                  child: IndexedStack(
-                    index: tab,
-                    children: [
-                      DiaryPage(
-                        diary: diary,
-                        back: false,
-                        title: tr('today'),
-                        detail: diary.longDay(today),
-                        actions: you,
-                        children: [DayCards(diary: diary, day: today)],
-                      ),
-                      PacksPage(diary: diary, actions: you),
-                      ActivitiesPage(diary: diary, actions: you),
-                      MonthPage(diary: diary, actions: you),
-                    ],
+                  // The bar below already keeps clear of Android's buttons.
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeBottom: true,
+                    child: IndexedStack(
+                      index: tab,
+                      children: [
+                        DiaryPage(
+                          diary: diary,
+                          back: false,
+                          title: tr('today'),
+                          detail: diary.longDay(today),
+                          actions: you,
+                          children: [DayCards(diary: diary, day: today)],
+                        ),
+                        PacksPage(diary: diary, actions: you),
+                        ActivitiesPage(diary: diary, actions: you),
+                        MonthPage(diary: diary, actions: you),
+                      ],
+                    ),
                   ),
                 ),
                 ValueListenableBuilder(

@@ -101,7 +101,9 @@ class DayCards extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: LayoutBuilder(
         builder: (context, box) =>
-            box.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 330
+            // Only English is short enough to stand side by side.
+            diary.locale != 'en-IN' ||
+                box.maxWidth / MediaQuery.textScalerOf(context).scale(1) < 330
             ? Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

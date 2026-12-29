@@ -162,7 +162,14 @@ class _FoodPageState extends State<FoodPage> {
     ],
     bottom: FilledButton(
       onPressed: ready ? save : null,
-      child: Text(tr(widget.meal == null ? 'addToDay' : 'save')),
+      child: Text(
+        [
+          tr(widget.meal == null ? 'addToDay' : 'save'),
+          if (!typing)
+            if (energy case final found?) kcalText(found.forAmount(amount)),
+        ].join(' · '),
+        textAlign: TextAlign.center,
+      ),
     ),
     children: [
       if (widget.meal == null)

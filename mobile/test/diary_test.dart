@@ -322,7 +322,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Masala dosa');
     await tester.enterText(find.byType(TextField).last, '350');
     await tester.pumpAndSettle();
-    await tap(tester, find.text('Add to this day'));
+    await tap(tester, find.textContaining('Add to this day'));
     expect(find.text('Deficit'), findsOne);
     expect(find.text('1,650 used − 350 eaten'), findsOne);
     expect(find.textContaining('1,300', findRichText: true), findsOne);
@@ -356,9 +356,9 @@ void main() {
     await open(tester);
     await tap(tester, find.text('Add what you ate'));
     await tap(tester, find.text('Mango milk'));
-    expect(find.textContaining('100 kcal', findRichText: true), findsOne);
+    expect(find.textContaining('100 kcal', findRichText: true), findsWidgets);
     await tap(tester, find.text('Half the pack'));
-    await tap(tester, find.text('Add to this day'));
+    await tap(tester, find.textContaining('Add to this day'));
     final meal = (await store.meals(today)).single;
     expect((meal.kcal, meal.amount, meal.unit), (50, 125, 'ml'));
 
@@ -375,7 +375,7 @@ void main() {
     await tap(tester, find.text('Add what you ate'));
     await tap(tester, find.text('Plain').last);
     expect(find.textContaining('No usable energy value'), findsOne);
-    await tap(tester, find.text('Add to this day'));
+    await tap(tester, find.textContaining('Add to this day'));
     expect((await store.meals(today)).single.kcal, isNull);
   });
 
@@ -507,7 +507,7 @@ void main() {
     await tap(tester, find.byTooltip('Earlier month'));
     expect(find.textContaining('Fully logged days: 1.'), findsOne);
     expect(find.text('−${grouped(rest - 1000)}'), findsOne);
-    expect(find.text('−${grouped(rest)}?'), findsOne);
+    expect(find.text('?'), findsOne);
     await tap(tester, find.text('−${grouped(rest - 1000)}'));
     expect(find.byType(DayPage), findsOne);
   });

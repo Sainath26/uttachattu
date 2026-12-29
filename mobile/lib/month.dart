@@ -242,8 +242,9 @@ class _MonthPageState extends State<MonthPage> {
               : ''
         : deficit == null
         ? tr('notLogged')
-        : '${tr(deficit < 0 ? 'surplus' : 'deficit')} ${kcalText(deficit.abs())}'
-              '${day.complete ? '' : ', ${tr('incomplete')}'}';
+        : !day.complete
+        ? tr('incomplete')
+        : '${tr(deficit < 0 ? 'surplus' : 'deficit')} ${kcalText(deficit.abs())}';
     return Semantics(
       button: !future,
       label: '${diary.longDay(day.day)}${said.isEmpty ? '' : ', $said'}',
@@ -277,8 +278,10 @@ class _MonthPageState extends State<MonthPage> {
               if (counted)
                 FittedBox(
                   child: Text(
-                    '${deficit < 0 ? '+' : '−'}${grouped(deficit.abs())}'
-                    '${day.complete ? '' : '?'}',
+                    // The food that is missing would make the number wrong.
+                    day.complete
+                        ? '${deficit < 0 ? '+' : '−'}${grouped(deficit.abs())}'
+                        : '?',
                     style: text.labelLarge?.copyWith(
                       fontSize: 13,
                       height: 1.1,

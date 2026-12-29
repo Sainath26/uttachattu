@@ -270,7 +270,8 @@ class Server {
     }
     if (request.method == 'DELETE') return http.Response('', 204);
     if (request.method == 'PATCH') {
-      locale = (jsonDecode(request.body) as Record)['locale'] as String? ?? locale;
+      locale =
+          (jsonDecode(request.body) as Record)['locale'] as String? ?? locale;
     }
     return json(scan(locale));
   }

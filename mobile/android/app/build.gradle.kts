@@ -38,6 +38,11 @@ android {
     }
 }
 
+// The map comes with its library for every processor. A build for one processor carries only that one.
+if (project.findProperty("target-platform") == "android-arm64") {
+    android.packaging.jniLibs.excludes += listOf("lib/x86/**", "lib/x86_64/**", "lib/armeabi-v7a/**")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
