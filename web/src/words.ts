@@ -33,6 +33,7 @@ export const webWords: Record<string, Record<string, string>> = {
     micBlocked: 'The microphone is off for this website. Allow it in the browser, or type instead.',
     cameraError: 'The camera is not available. Allow it for this website in the browser, or choose a photo.',
     dayName: 'Best before date',
+    getApp: 'Download the Android app',
   },
   'ta-IN': {
     hostNotice: 'இந்த இணையதளம் Vercel-இல் இயங்குகிறது. நீங்கள் அனுப்புவது அதன் வழியாக எங்கள் சேவையகத்துக்குச் செல்லும்.',
@@ -45,6 +46,7 @@ export const webWords: Record<string, Record<string, string>> = {
     micBlocked: 'இந்த இணையதளத்துக்கு மைக் அனுமதி இல்லை. உலாவியில் அனுமதிக்கவும், அல்லது தட்டச்சு செய்யவும்.',
     cameraError: 'கேமரா கிடைக்கவில்லை. உலாவியில் இந்த இணையதளத்துக்கு அனுமதிக்கவும், அல்லது படத்தைத் தேர்ந்தெடுக்கவும்.',
     dayName: 'பயன்படுத்த உகந்த கடைசி தேதி',
+    getApp: 'Android செயலியைப் பதிவிறக்கு',
   },
   'te-IN': {
     hostNotice: 'ఈ వెబ్‌సైట్ Vercel లో నడుస్తుంది. మీరు పంపేది దాని ద్వారా మా సర్వర్‌కు వెళ్తుంది.',
@@ -57,6 +59,7 @@ export const webWords: Record<string, Record<string, string>> = {
     micBlocked: 'ఈ వెబ్‌సైట్‌కు మైక్ అనుమతి లేదు. బ్రౌజర్‌లో అనుమతించండి, లేదా టైప్ చేయండి.',
     cameraError: 'కెమెరా అందుబాటులో లేదు. బ్రౌజర్‌లో ఈ వెబ్‌సైట్‌కు అనుమతించండి, లేదా ఫోటో ఎంచుకోండి.',
     dayName: 'వాడటానికి చివరి తేదీ',
+    getApp: 'Android యాప్‌ను డౌన్‌లోడ్ చేయండి',
   },
   'hi-IN': {
     hostNotice: 'यह वेबसाइट Vercel पर चलती है। आप जो भेजते हैं, वह इससे होकर हमारे सर्वर तक जाता है।',
@@ -69,6 +72,7 @@ export const webWords: Record<string, Record<string, string>> = {
     micBlocked: 'इस वेबसाइट के लिए माइक बंद है। ब्राउज़र में अनुमति दें, या टाइप करें।',
     cameraError: 'कैमरा उपलब्ध नहीं है। ब्राउज़र में इस वेबसाइट को अनुमति दें, या फ़ोटो चुनें।',
     dayName: 'इस्तेमाल की आख़िरी तारीख',
+    getApp: 'Android ऐप डाउनलोड करें',
   },
   'kn-IN': {
     hostNotice: 'ಈ ವೆಬ್‌ಸೈಟ್ Vercel ನಲ್ಲಿ ನಡೆಯುತ್ತದೆ. ನೀವು ಕಳುಹಿಸುವುದು ಅದರ ಮೂಲಕ ನಮ್ಮ ಸರ್ವರ್‌ಗೆ ಹೋಗುತ್ತದೆ.',
@@ -81,6 +85,7 @@ export const webWords: Record<string, Record<string, string>> = {
     micBlocked: 'ಈ ವೆಬ್‌ಸೈಟ್‌ಗೆ ಮೈಕ್ ಅನುಮತಿ ಇಲ್ಲ. ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಅನುಮತಿಸಿ, ಅಥವಾ ಟೈಪ್ ಮಾಡಿ.',
     cameraError: 'ಕ್ಯಾಮೆರಾ ಲಭ್ಯವಿಲ್ಲ. ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಈ ವೆಬ್‌ಸೈಟ್‌ಗೆ ಅನುಮತಿಸಿ, ಅಥವಾ ಫೋಟೋ ಆಯ್ಕೆಮಾಡಿ.',
     dayName: 'ಬಳಸಬಹುದಾದ ಕೊನೆಯ ದಿನ',
+    getApp: 'Android ಆ್ಯಪ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ',
   },
 };
 

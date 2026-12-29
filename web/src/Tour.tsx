@@ -1,5 +1,5 @@
 import {
-  Camera, Check, ChevronRight, CircleCheck, CircleX, FlipHorizontal2, Images, Megaphone, Mic, Presentation,
+  Camera, Check, ChevronRight, CircleCheck, CircleX, Download, FlipHorizontal2, Images, Megaphone, Mic, Presentation,
   ShieldCheck, Sun, UserRound, UsersRound, Volume2, X, ZoomIn,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -104,6 +104,9 @@ const Label = ({ mark = false }) => (
   </div>
 );
 
+/** The newest Android test version. docs/index.html links to the same file. */
+export const androidApp = 'https://github.com/Sainath26/uttachattu/releases/download/v0.1.2/Uttachathu-0.1.2.apk';
+
 /** How it works, for whenever someone wants it again. */
 export function Help({ s }: View) {
   const { tr } = s;
@@ -126,6 +129,7 @@ export function Help({ s }: View) {
           </ul>
         </Panel>
         <div className="rows">
+          <a href={androidApp}><Download size={22} aria-hidden /><span>{tr('getApp')}</span></a>
           <button onClick={() => s.openSheet({ kind: 'people', choosing: false })}><UsersRound size={22} aria-hidden /><span>{tr('tourFamily')}</span><ChevronRight size={20} aria-hidden /></button>
           {s.hasAgreed && (
             <button onClick={() => s.openSheet({ kind: 'agree' })}><ShieldCheck size={22} aria-hidden /><span>{tr('agreed')}</span><ChevronRight size={20} aria-hidden /></button>

@@ -1,5 +1,5 @@
 # Render setup for the backend: https://render.com/docs/blueprint-spec
-# In Render, choose New > Blueprint and pick this repository. It asks for the two private values below.
+# In Render, choose New > Blueprint and pick this repository. It asks for the private value below.
 services:
   - type: web
     name: uttachathu
@@ -14,11 +14,10 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.10"
-      # Private. Type these into Render, never into this file.
+      # Private. Type this into Render, never into this file.
       - key: SARVAM_API_KEY
         sync: false
-      - key: UTTACHATHU_ACCESS_KEY
-        sync: false
+      # Anyone can use the server. To ask for a code, add UTTACHATHU_ACCESS_KEY in Render.
       - key: UTTACHATHU_MODE
         value: sarvam
       - key: UTTACHATHU_SPEECH

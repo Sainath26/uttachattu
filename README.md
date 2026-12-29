@@ -4,7 +4,7 @@
 
 Uttachathu reads the small English print on a food packet and shows it in English, Tamil, Telugu, Hindi or Kannada. On Android, it also keeps a private diary of what you eat and how you move, and shows what each day and month add up to.
 
-**[See the product page](https://uttachattu-sqtr.vercel.app)**, **[scan a label in your browser](https://uttachattu-sqtr.vercel.app/app/)** or **[download the Android test version](https://github.com/Sainath26/uttachattu/releases/tag/v0.1.1-test)**. Scanning needs an access code from the team for now, and the first connection can take up to a minute while the free server wakes. The Android app has everything. It needs Android 7 or newer on a 64-bit (arm64) phone, and the download page has the steps.
+**[See the product page](https://uttachattu-sqtr.vercel.app)**, **[scan a label in your browser](https://uttachattu-sqtr.vercel.app/app/)** or **[download the Android test version](https://github.com/Sainath26/uttachattu/releases/tag/v0.1.2)**. No sign-up or code is needed. The first connection can take up to a minute while the free server wakes. The Android app has everything. It needs Android 7 or newer on a 64-bit (arm64) phone, and the download page has the steps.
 
 | Read a label | Ask about it | See your day | Record a run |
 | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ flutter pub get
 flutter run --dart-define=UTTACHATHU_API=https://uttachathu-ad4u.onrender.com
 ```
 
-Open [the health page](https://uttachathu-ad4u.onrender.com/health) first and wait for `"ok":true`, because the free server sleeps when nobody is using it. The app then asks for the access code. Get it privately from the team, and never commit it.
+Open [the health page](https://uttachathu-ad4u.onrender.com/health) first and wait for `"ok":true`, because the free server sleeps when nobody is using it.
 
 ## The website
 
@@ -172,7 +172,7 @@ flutter pub get
 flutter run
 ```
 
-Tap **Open synthetic example** to try the flow without a Sarvam account. For a live scan, copy [.env.example](.env.example) to `.env` at the repository root, supply your Sarvam key and set a private demo access code. Restart the backend and enter the demo code in the app. The app shows your processing notices once, on the agreement screen before the first photo. If you change a notice, everyone is asked to agree again.
+Tap **Open synthetic example** to try the flow without a Sarvam account. For a live scan, copy [.env.example](.env.example) to `.env` at the repository root, and supply your Sarvam key. Restart the backend. If you set the optional access code, the app asks for it. The app shows your processing notices once, on the agreement screen before the first photo. If you change a notice, everyone is asked to agree again.
 
 ## Checks
 
@@ -200,7 +200,7 @@ Questions, voice and read-aloud are off by default in live mode. Turn them on wi
 
 ### Put the backend online
 
-[render.yaml](render.yaml) sets the backend up on [Render](https://render.com). Choose **New > Blueprint**, pick this repository, and type in your Sarvam key and a long, private access code. Then build the app with the address Render gives you:
+[render.yaml](render.yaml) sets the backend up on [Render](https://render.com). Choose **New > Blueprint**, pick this repository, and type in your Sarvam key. Anyone can then use the server, up to its call limit. To ask for a code instead, add `UTTACHATHU_ACCESS_KEY` in Render. Then build the app with the address Render gives you:
 
 ```powershell
 flutter build apk --release --dart-define=UTTACHATHU_API=https://your-service.onrender.com
@@ -211,7 +211,7 @@ The free plan sleeps after 15 minutes without use, so the first scan after a bre
 ### Before a public launch
 
 - Use an always-on plan. Scans are held in memory, so run a single server process.
-- Replace the shared demo code with limits for each user, and review `UTTACHATHU_REQUEST_LIMIT`, which stops each paid service after a set number of calls.
+- Add limits for each user, and review `UTTACHATHU_REQUEST_LIMIT`, which stops each paid service after a set number of calls.
 - Sign the release build with a private key. It uses the debug key now.
 - Publish a privacy policy and translate the detailed notices.
 - Have fluent speakers check the wording, and try many more real packs.

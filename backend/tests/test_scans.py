@@ -142,6 +142,18 @@ def test_routes_are_selected_independently_and_notice_tracks_processor_changes()
         configure(settings | {"UTTACHATHU_TRANSLATION": "unregistered"})
 
 
+def test_live_mode_can_be_open_to_everyone():
+    settings = {"UTTACHATHU_MODE": "sarvam", "SARVAM_API_KEY": "not-a-real-key", "UTTACHATHU_SARVAM_NOTICE": "Synthetic sample"}
+    for code in ({}, {"UTTACHATHU_ACCESS_KEY": ""}):
+        with TestClient(new_app(configure(settings | code))) as client:
+            assert client.get("/v1/capabilities").json()["fixture"] is False
+            # A phone that still remembers the old code keeps working.
+            assert client.get("/v1/capabilities", headers={"X-Demo-Key": "old"}).status_code == 200
+    for missing in ("SARVAM_API_KEY", "UTTACHATHU_SARVAM_NOTICE"):
+        with pytest.raises(ValueError, match="Live adapters require"):
+            configure(settings | {missing: ""})
+
+
 def test_a_rice_bag_shows_and_reads_its_details():
     said = []
 

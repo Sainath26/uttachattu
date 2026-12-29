@@ -425,8 +425,9 @@ def configure(settings):
     transcriber = {"fixture": FixtureTranscriber(), "sarvam": Saaras(key) if voice_notice else None}.get(transcription)
     question_notice = test_notice if planning == "fixture" else question_notice
     voice_notice = test_notice if transcription == "fixture" else voice_notice
-    if live and not (key and access_key and notice):
-        raise ValueError("Live adapters require a local API key, private access key and processing notice")
+    # Without an access code the server is open to everyone, up to the request limit.
+    if live and not (key and notice):
+        raise ValueError("Live adapters require a local API key and processing notice")
     if speech == "sarvam" and not speech_notice:
         raise ValueError("Speech requires a processing notice")
     if not live:
