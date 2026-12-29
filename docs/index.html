@@ -27,9 +27,11 @@ p{text-wrap:pretty}.lead{font-size:clamp(19px,1.7vw,24px);line-height:1.4;max-wi
 .green .soft,.dark .soft{color:#b9c9bf}
 .open{display:inline-block;background:var(--leaf);color:#fff;text-decoration:none;font-weight:600;padding:9px 20px;border-radius:99px;transition:transform .25s var(--ease)}
 .open:hover{transform:scale(1.04)}.open.big{font-size:20px;padding:14px 30px}.open.sun{background:var(--mango);color:var(--ink)}
-nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);transition:background .35s,color .35s;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 nav .in{display:flex;align-items:center;gap:28px;height:60px;font-size:16px}nav b{font-size:21px;font-weight:700;margin-right:auto}nav b a{text-decoration:none}
-nav .in>a:not(.open){text-decoration:none;color:var(--soft);padding-block:12px}nav .in>a:not(.open):hover{color:var(--ink)}
+nav .in>a:not(.open){text-decoration:none;color:var(--soft);padding-block:12px}nav .in>a:not(.open):hover{color:var(--ink)}nav .in>a{transition:color .35s,background .35s,transform .25s var(--ease)}
+nav[data-on=yellow]{background:rgba(255,184,31,.88)}nav[data-on=yellow] .in>a:not(.open){color:#3c3514}nav[data-on=paper]{background:rgba(243,248,239,.88)}
+nav[data-on=green],nav[data-on=dark]{background:rgba(18,60,47,.86);color:#fff}nav[data-on=dark]{background:rgba(14,19,17,.82)}:is(nav[data-on=green],nav[data-on=dark]) .in>a:not(.open){color:#c9d6ce}:is(nav[data-on=green],nav[data-on=dark]) .open{background:var(--mango);color:var(--ink)}
 .phone{--w:300px;width:var(--w);aspect-ratio:600/1301;box-sizing:content-box;border:calc(var(--w)*.026) solid #0b0f0d;border-radius:calc(var(--w)*.15);background:#0b0f0d;overflow:hidden;position:relative;box-shadow:0 0 0 1px #46534c,0 40px 70px -30px rgba(10,30,20,.45);flex:none}
 .phone img{width:100%;height:100%;object-fit:cover;border-radius:calc(var(--w)*.12)}
 .stack img{position:absolute;inset:0;opacity:0}.stack img.still{opacity:1}
@@ -60,7 +62,7 @@ nav .in>a:not(.open){text-decoration:none;color:var(--soft);padding-block:12px}n
 .steps .small{font-size:16px;color:var(--soft);margin-top:14px}
 .much{text-align:center}.much .pin{overflow:hidden}.much .in{padding-block:80px}
 .much .ml{font-weight:700;letter-spacing:-.05em;font-size:clamp(130px,27vw,400px);line-height:.95;font-variant-numeric:tabular-nums;margin-top:12px}.much .ml small{font-size:.24em;letter-spacing:-.02em;margin-left:.12em}
-.rule{height:92px;position:relative;margin-top:6px;display:none}.rule div{position:absolute;left:50%;top:0;height:60px;will-change:transform}
+.rule{height:92px;position:relative;margin-top:6px;display:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}.rule div{position:absolute;left:50%;top:0;height:60px;will-change:transform}
 .rule i{position:absolute;bottom:0;width:3px;margin-left:-1.5px;height:26px;background:#7d5500;border-radius:2px}.rule i.k{height:44px;background:var(--leaf)}
 .rule span{position:absolute;top:66px;transform:translateX(-50%);font-size:16px;font-weight:600}.rule::after{content:"";position:absolute;left:50%;top:-8px;width:12px;height:76px;margin-left:-6px;border-radius:9px;background:var(--leaf)}
 .sums{display:flex;justify-content:center;gap:clamp(36px,8vw,120px);margin-top:20px}.sums b{display:block;font-size:clamp(34px,4.6vw,64px);line-height:1.1;font-variant-numeric:tabular-nums}.much .note{margin:20px auto 0;max-width:36em}
@@ -131,23 +133,37 @@ footer .in{padding-block:clamp(72px,10vw,140px) 48px}footer .try{margin-top:28px
 .move .rise{opacity:.15;transform:translateY(48px);transition:opacity .8s,transform 1s var(--ease)}.move .rise.on{opacity:1;transform:none}
 .move .trio .phone{animation:up 1.1s var(--ease) backwards}.move .trio .phone:nth-child(1){animation-delay:.15s}.move .trio .phone:nth-child(3){animation-delay:.25s}
 @keyframes up{from{opacity:0;translate:0 160px}}
+.move .scene{scroll-margin-top:-64px}
+.move .pin h2{font-size:min(clamp(38px,5.6vw,80px),9svh)}.move .duo h2{font-size:min(clamp(38px,4.6vw,64px),9svh)}
+.move .duo .phone{--w:min(340px,calc((100svh - 104px)/2.23))}
+.move .tongues{margin-top:min(32px,3.6svh)}.move .tongues button{font-size:min(clamp(30px,3.6vw,52px),5.2svh)}
+.move .much .ml{font-size:min(clamp(116px,27vw,400px),32svh)}.move .sums b{font-size:min(clamp(32px,4.6vw,64px),7svh)}.move .sums{margin-top:min(20px,2svh)}.move .much .note{margin-top:min(20px,2svh)}
+.move .km{font-size:min(clamp(76px,12vw,184px),20svh);margin-top:min(26px,3svh)}
+.move .tot{font-size:min(clamp(64px,9vw,140px),17svh);margin-top:min(28px,3svh)}
+.move .lock{height:min(130px,11svh);margin-bottom:min(24px,3svh)}.move .vow .big{font-size:min(clamp(28px,4.7vw,68px),7svh);margin-top:min(32px,4svh)}
+@media(min-width:801px) and (max-height:600px){.move .much .ml{font-size:min(27vw,28svh)}.move .rule{height:84px}}
 @media(max-width:1000px){.show{grid-template-columns:auto auto;justify-content:center}.show>div{grid-column:1/-1}}
 @media(max-width:800px){
 nav .in{gap:16px}nav .in>a:not(.open){display:none}
 .trio{height:clamp(330px,52vh,460px)}.trio .phone{--w:clamp(150px,46vw,220px);margin-inline:-26px}
 .duo,.duo.flip{grid-template-columns:minmax(0,1fr);justify-items:center;gap:28px}.duo>div:not(.phone){width:100%}.duo.flip .phone{order:0}
-.move .duo{padding-block:84px 0;grid-template-rows:auto minmax(0,1fr);align-items:start;gap:22px}.duo .phone{--w:min(66vw,300px)}
-.proof{align-items:start}.tag{font-size:16px;padding:16px 18px;line-height:1.3}.tag b{font-size:24px;margin-bottom:4px}.tag p{margin:5px 0}.tag .row{padding:4px 0}.move .proof .tag{transform-origin:50% 0}.duo h2{font-size:clamp(34px,9.6vw,54px)}.duo .lead{font-size:18px}.duo h2+.lead,.steps h2+p{margin-top:12px}.steps .quote{margin-top:14px;font-size:21px}.steps .small{margin-top:10px}.move .steps>*{align-self:start}
-.tongues{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:14px}.tongues button{font-size:23px;min-height:44px}.tongues button[aria-pressed=true]{transform:none;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.3em;text-decoration-color:var(--mango)}
+.move .duo{padding-block:84px 0;grid-template-rows:auto minmax(0,1fr);align-items:start;gap:22px}.duo .phone,.move .duo .phone{--w:min(66vw,300px)}
+.proof{align-items:start}.tag{font-size:16px;padding:16px 18px;line-height:1.3}.tag b{font-size:24px;margin-bottom:4px}.tag p{margin:5px 0}.tag .row{padding:4px 0}.move .proof .tag{transform-origin:50% 0}.duo h2,.move .duo h2{font-size:clamp(34px,9.6vw,54px)}.duo .lead{font-size:18px}.duo h2+.lead,.steps h2+p{margin-top:12px}.steps .quote{margin-top:14px;font-size:21px}.steps .small{margin-top:10px}.move .steps>*{align-self:start}
+.tongues,.move .tongues{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:14px}.tongues button,.move .tongues button{font-size:23px;min-height:44px}.tongues button[aria-pressed=true]{transform:none;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.3em;text-decoration-color:var(--mango)}
 .go .in,.mon .in{grid-template-columns:minmax(0,1fr)}.move .go .in{align-content:center;gap:16px}.go svg{max-height:36svh}.km{margin-top:14px}
 .move .mon .in{align-content:center;gap:22px}.cal{max-width:min(460px,50svh)}.tot{margin-top:14px}.mon .lead{font-size:17px}
 .facts,.pair,.sides,footer .fine{grid-template-columns:minmax(0,1fr)}.plan div{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:480px){h1{font-size:clamp(32px,10.4vw,44px)}}
 @media(max-width:620px){.path{gap:8px}.path span{padding:14px 10px;line-height:1.2}.path i{min-width:16px}.lock{height:64px;margin-bottom:14px}.show{grid-template-columns:minmax(0,1fr);justify-items:center}.show figcaption{min-height:0}.gal li{min-height:470px;padding:26px}.nums{gap:22px}.all{columns:1}.grew .wall{gap:6px}}
+@media(max-width:800px) and (max-height:680px){
+.move .pin h2,.move .duo h2{font-size:32px}.move .much .in{padding-top:60px}.move .much .ml{font-size:104px}.move .rule{height:84px}.much .note{font-size:15px;line-height:1.4}
+.move .go .in,.move .mon .in{padding-top:68px;gap:10px}.go .lead,.mon .lead{font-size:16px}.move .km{font-size:64px;margin-top:8px}.nums{margin-top:8px}.go svg{max-height:32svh}
+.move .tot{font-size:54px;margin-top:8px}.key{margin-top:10px;font-size:15px}.cal{max-width:44svh;gap:4px}
+.move .lock{height:44px;margin-bottom:10px}.move .vow .big{font-size:25px;margin-top:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
-<script>if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&innerHeight>=520)document.documentElement.classList.add("move")</script>
+<script>if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&innerHeight>=540)document.documentElement.classList.add("move")</script>
 </head><body>
 <nav><div class="in"><b><a href="#top">Uttachathu</a></b><a href="#why">Why</a><a href="#food">Food</a><a href="#activity">Activity</a><a href="#month">Month</a><a href="#privacy">Privacy</a><a href="#inside">Inside</a><a href="#all">All features</a><a class="open" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a></div></nav>
 <main id="top">
@@ -319,9 +335,9 @@ const tell=(e,n)=>{const s=$$(".steps>*",e);let k=0;s.forEach((x,i)=>{if(+x.data
 const act={
  // One phone, then the whole wall of screens behind it.
  wall(e,p){
-  const w=$(".wall",e),one=$(".first",w),out=io(seg(p,.12,.62)),H=innerHeight,S=H*.74/one.offsetHeight;
-  w.style.setProperty("--s",S+(1-S)*out);w.style.setProperty("--y",(1-out)*H*(innerWidth<800?.3:.26)+"px");w.style.setProperty("--o",seg(p,.12,.24));
-  const a=$(".say.first",e);a.style.opacity=1-seg(p,.1,.2);a.style.transform=`translateY(${-60*seg(p,.08,.2)}px)`;
+  const a=$(".say.first",e),end=a.lastElementChild,under=end.offsetTop+end.offsetHeight+28,w=$(".wall",e),one=$(".first",w),out=io(seg(p,.12,.62)),H=innerHeight,S=H*.74/one.offsetHeight;
+  w.style.setProperty("--s",S+(1-S)*out);w.style.setProperty("--y",(1-out)*(under-H*.13)+"px");w.style.setProperty("--o",seg(p,.12,.24));
+  a.style.opacity=1-seg(p,.1,.2);a.style.transform=`translateY(${-60*seg(p,.08,.2)}px)`;
   const v=seg(p,.62,.76);$(".veil",e).style.opacity=v*.9;const t=$(".then",e);t.style.opacity=seg(p,.66,.78);t.style.transform=`translateY(${40*(1-io(seg(p,.64,.8)))}px)`},
  langs(e,p){const n=at(p,5);pile(e,n);press(n)},
  why(e,p){const n=at(p,4);$(".proof",e).dataset.n=n;tell(e,n)},
@@ -332,8 +348,10 @@ const act={
  month(e,p){const n=Math.round(28*seg(p,.04,.84));let t=0,d=0;cells.forEach((c,i)=>{const on=i<n;c.classList.toggle("on",on);if(on&&c.dataset.v){t+=+c.dataset.v;d++}});text($("#tot"),Math.abs(t).toLocaleString("en-IN"));text($("#kind"),t>0?"Surplus":"Deficit");text($("#days"),""+d);text($("#dw"),d===1?"day":"days")},
  vow(e,p){const s=$$(".big span",e),n=Math.ceil(seg(p,.02,.82)*s.length);s.forEach((x,i)=>x.classList.toggle("on",i<n));$("#bow").setAttribute("transform",`translate(0 ${-20*(1-io(seg(p,.5,.8)))})`)}
 };
+const bar=$("nav"),grounds=$$("main>section,footer"),tint=()=>{const s=grounds.find(e=>e.getBoundingClientRect().bottom>30);if(!s)return;const v=$(".veil",s);bar.dataset.on=v&&+v.style.opacity>.45?"green":["yellow","green","dark","paper"].find(c=>s.classList.contains(c))||""};
+addEventListener("scroll",()=>requestAnimationFrame(tint),{passive:true});tint();
 if(move){
- const marks=()=>{ruler.innerHTML="";for(let i=-16;i<=30;i++){const v=100+i*5,x=i*gap(),k=v%50===0;if(v<0)continue;const t=document.createElement("i");t.style.left=x+"px";if(k){t.className="k";const s=document.createElement("span");s.textContent=v;s.style.left=x+"px";ruler.append(s)}ruler.append(t)}};
+ const marks=()=>{ruler.innerHTML="";for(let i=-20;i<=30;i++){const v=100+i*5,x=i*gap(),k=v%50===0;const t=document.createElement("i");t.style.left=x+"px";if(k){t.className="k";const s=document.createElement("span");s.textContent=v;s.style.left=x+"px";ruler.append(s)}ruler.append(t)}};
  marks();
  const scenes=$$(".scene").map(e=>({e,p:-1})),trio=$(".trio");let raf=0;
  // The picture eases towards the scroll position, so a mouse wheel looks smooth too.
@@ -341,7 +359,7 @@ if(move){
   trio.style.setProperty("--p",cl(scrollY/(H*.9)));
   const todo=scenes.map(s=>{const r=s.e.getBoundingClientRect();return[s,cl(-r.top/(r.height-H)),r.bottom>-H&&r.top<2*H]});
   for(const[s,to,near]of todo){if(!near&&s.p>=0&&s.p===to)continue;const d=to-s.p,p=s.p<0||!near||Math.abs(d)<.0008?to:s.p+d*.2;if(p!==s.p){s.p=p;act[s.e.dataset.do](s.e,p)}if(p!==to)again=true}
-  if(again)wake()},wake=()=>{raf||=requestAnimationFrame(frame)};
+  tint();if(again)wake()},wake=()=>{raf||=requestAnimationFrame(frame)};
  addEventListener("scroll",wake,{passive:true});
  addEventListener("resize",()=>{marks();scenes.forEach(s=>s.p=-1);wake()});
  addEventListener("load",()=>{scenes.forEach(s=>s.p=-1);wake()});
