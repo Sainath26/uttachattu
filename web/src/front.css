@@ -16,10 +16,3 @@
 @import '@fontsource/anek-kannada/400.css';
 @import '@fontsource/anek-kannada/500.css';
 @import '@fontsource/anek-kannada/600.css';
-
-nav .in > b { margin-right: auto; }
-.open { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 24px !important; border-radius: 28px; background: #123c2f; color: #fff; font-weight: 600; line-height: 1.2; text-decoration: none; text-align: center; transition: background .15s; }
-.open:hover { background: #1c5744; }
-.pitch .try { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 24px; font-size: 16px; }
-.pitch .try .open { min-height: 58px; padding: 8px 32px !important; font-size: 19px; }
-@media (max-width: 560px) { nav a[href='#coming'] { display: none; } }

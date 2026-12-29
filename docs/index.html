@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Uttachathu food label reader</title>
-<meta name="description" content="An Android app in development that reads English food labels and shows them in Tamil, Telugu, Hindi, Kannada or English.">
+<meta name="description" content="Scan an English food label in your browser and read it in Tamil, Telugu, Hindi, Kannada or English. An Android app is in testing.">
 <meta property="og:title" content="Uttachathu">
-<meta property="og:description" content="Know what’s in the packet, in your own language. An Android app in development.">
+<meta property="og:description" content="Know what’s in the packet, in your own language. Try it in your browser.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffb81f'/%3E%3Cpath d='M9 8v9a7 7 0 0 0 14 0V8' fill='none' stroke='%23123c2f' stroke-width='4.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,30 +41,47 @@ nav b{font-size:22px;font-weight:700;letter-spacing:-.01em} nav a{padding:10px 0
 .pick button{font:inherit;font-weight:500;line-height:1.2;min-height:46px;padding:4px 18px;border:1.5px solid var(--ink);border-radius:23px;background:none;color:var(--ink);cursor:pointer}
 .pick button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
 .phone{grid-area:1/4/4/5;align-self:center;justify-self:end;position:relative;width:min(100%,348px);margin-block:12px 44px;background:#0e1311;border-radius:46px;padding:9px;box-shadow:0 2px 3px #0003,0 26px 44px -18px #3d2a0099}
-.screen{background:#f3f8ef;border-radius:38px;padding:50px 20px 22px;display:flex;flex-direction:column;position:relative}
-.screen::before{content:"";position:absolute;top:15px;left:50%;width:15px;height:15px;margin-left:-7px;border-radius:50%;background:#0e1311}
-.screen h3{font-size:16px;color:var(--soft);font-weight:500}
-.screen .top{display:flex;align-items:baseline;gap:8px;border-bottom:1px solid #cbd8ce;padding-bottom:12px;margin-bottom:14px}
-.screen .top b{font-size:58px;line-height:1;font-weight:600;letter-spacing:-.03em}
-.screen .top span{font-size:15px;line-height:1.3;color:var(--soft);margin-left:auto;text-align:right}
-.screen dl{margin-bottom:14px} .screen dl div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #cbd8ce} .screen dd{font-weight:600}
-.screen p{line-height:1.45;margin-bottom:14px}
-.screen .warn{background:#ffe7b5;border-radius:12px;padding:10px 14px;margin-bottom:0} .screen .warn h3{color:#68480a}
-.screen .acts{display:grid;gap:8px;margin-top:16px;text-align:center;font-weight:600} .screen .acts span{border-radius:24px;padding:10px;border:1.5px solid var(--green)} .screen .acts span:first-child{background:var(--green);color:#fff}
+.screen{background:#f3f8ef;border-radius:38px;overflow:hidden;position:relative;font-size:17px;line-height:1.4}
+.screen::before{content:"";position:absolute;top:13px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#0e1311;z-index:1}
+.screen :is(i,em){font-style:normal} .screen svg{width:20px;flex:none}
+.head{background:var(--mango);display:flex;align-items:center;gap:8px;padding:38px 14px 22px;position:relative} .head::after{content:"";position:absolute;inset:auto 0 0;height:12px;background:repeating-linear-gradient(90deg,#d99200 0 2px,#ffcb57 2px 5px,var(--mango) 5px 9px);border-bottom:1px solid #d99200}
+.head>i{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--green);color:#fff} .head b{font-size:20px;font-weight:700;margin-right:auto}
+.head span{display:flex;align-items:center;gap:7px;background:#fff;border-radius:20px;padding:4px 12px 4px 4px;font-weight:600;font-size:15px;white-space:nowrap} .head span i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--green);color:var(--mango)}
+.body{padding:12px 12px 4px;display:grid;gap:10px}
+.acts{display:flex;gap:8px;font-weight:600;line-height:1.2} .acts span{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:6px 16px;border-radius:26px;border:1.5px solid var(--green);color:var(--green)} .acts span:first-child{flex:1;background:var(--green);color:#fff}
+.tile{background:#fff;border-radius:18px;padding:13px 16px} .tile h3{font-size:16px} .tile p{margin-top:4px} .tile.warn{background:#ffe7b5} .tile.warn h3{color:#68480a} .tile.warn p{font-size:19px;font-weight:600}
+.tile .top{display:flex;align-items:baseline;gap:8px} .tile .top b{white-space:nowrap;font-size:54px;line-height:1.05;font-weight:600;letter-spacing:-.03em} .tile .top span{font-size:15px;line-height:1.3;color:var(--soft);margin-left:auto;text-align:right}
+.say{display:flex;align-items:center;gap:8px;background:#fff;border-top:1px solid #cbd8ce;padding:10px 12px 14px;margin-top:8px} .say span{flex:1;background:#f3f8ef;color:var(--soft);border-radius:24px;padding:11px 16px;font-size:16px;line-height:1.3} .say i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--green);color:#fff}
+.open{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 24px;border-radius:30px;background:var(--green);color:#fff;font-weight:600;line-height:1.2;text-decoration:none;text-align:center;transition:background .15s} .open:hover{background:#1c5744} .open.big{min-height:58px;padding:8px 32px;font-size:19px} .open.light{background:var(--mango);color:var(--ink)} .open.light:hover{background:#ffcb57}
+nav .in>b{margin-right:auto} nav a.open{padding:8px 24px}
+.pitch .try{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:28px;font-size:16px} .pitch .try span{flex:1 1 240px;max-width:24em}
+footer .try{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
 
-.pour{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(36px,7vw,100px);align-items:end}
+.dial{background:#f3f8ef;border-radius:28px;padding:clamp(22px,3vw,36px)} .dial .pick{padding:0;justify-content:center;margin-top:18px}
+.pour .dial p{margin:0;max-width:none} .dial .ml{text-align:center;font-size:26px;font-weight:600;line-height:1.2} .dial .ml output{font-size:72px;line-height:1;letter-spacing:-.03em} .dial .ml small{display:block;font-size:17px;font-weight:400;color:var(--soft)}
+.dial input{appearance:none;-webkit-appearance:none;display:block;width:100%;height:64px;margin:14px 0 0;background:none;cursor:grab;touch-action:pan-y}
+.dial input:active{cursor:grabbing}
+.dial input::-webkit-slider-runnable-track{height:64px;background:linear-gradient(90deg,var(--green) 2px,#0000 2px) 5px 50%/calc((100% - 12px)/5) 40px repeat-x,linear-gradient(90deg,#15211c55 2px,#0000 2px) 5px 50%/calc((100% - 12px)/25) 20px repeat-x}
+.dial input::-moz-range-track{height:64px;background:linear-gradient(90deg,var(--green) 2px,#0000 2px) 5px 50%/calc((100% - 12px)/5) 40px repeat-x,linear-gradient(90deg,#15211c55 2px,#0000 2px) 5px 50%/calc((100% - 12px)/25) 20px repeat-x}
+.dial input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:64px;border-radius:6px;background:var(--mango);border:1.5px solid var(--ink)}
+.dial input::-moz-range-thumb{box-sizing:border-box;width:12px;height:64px;border-radius:6px;background:var(--mango);border:1.5px solid var(--ink)}
+.ends{display:flex;justify-content:space-between;font-size:15px;color:var(--soft)} .ends span{width:12px;display:flex;justify-content:center}
+.sums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px} .sums div{background:#fff;border-radius:18px;padding:16px 20px} .sums span{display:block;color:var(--soft);line-height:1.3} .sums b{font-size:clamp(30px,3.4vw,44px);font-weight:600;line-height:1.15;letter-spacing:-.02em;white-space:nowrap}
+.pour .dial .sum{font-size:16px;color:var(--soft);margin-top:14px;text-align:center}
+.ways{background:#f3f8ef} .pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:clamp(32px,4vw,52px)} .pair>div{border-radius:28px;padding:clamp(26px,3.4vw,44px);display:flex;flex-direction:column;align-items:flex-start}
+.pair h3{font-size:clamp(26px,2.6vw,34px);line-height:1.1;margin-bottom:10px} .pair ul{padding:0 0 0 1.1em;margin:18px 0 28px} .pair li{padding:5px 0} .pair .open{margin-top:auto}
+.pair .web{background:var(--green);color:#fff} .pair .droid{background:#fff}
+
+.pour{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(36px,7vw,100px);align-items:center}
 .pour p{font-size:20px;margin-top:20px;max-width:28em}
-.bar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;background:var(--mango);padding:14px 20px;margin-top:6px}
-.bar b{font-size:clamp(46px,8vw,104px);font-weight:600;line-height:.9;letter-spacing:-.04em;white-space:nowrap}
-.bar.a{width:40%;background:#ffe0a0} .bar.a b{font-size:clamp(32px,4.4vw,56px)}
-.cap{display:block;color:var(--soft)} .bar+.cap{margin-top:28px}
 
 .ask{background:var(--green);color:#fff}
-.ask .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px clamp(40px,7vw,100px)}
-.ask .lead{font-size:20px;color:#c9dbd2;align-self:end}
+.ask .in{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:clamp(40px,8vw,120px);align-items:center}
+.ask .lead{font-size:20px;color:#c9dbd2;margin-top:20px;max-width:34em}
 .ask .q{font-size:clamp(28px,3.4vw,42px);line-height:1.35;font-weight:500;color:var(--mango)}
 .ask .a{font-size:21px;line-height:1.55} .ask .en{color:#c9dbd2;margin-top:14px;font-size:18px}
-.ask .turn{border-top:1px solid #47695d;padding-top:24px}
+.ask .turn{border-top:1px solid #47695d;padding-top:24px;margin-top:32px}
+.ask figure{margin:0} .ask iframe{display:block;width:100%;aspect-ratio:9/19.5;border:0;border-radius:32px;background:#0e1311;box-shadow:0 0 0 8px #0e1311} .ask figcaption{margin-top:22px;font-size:16px;color:#c9dbd2;text-align:center}
 
 .more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(40px,7vw,100px);margin-top:clamp(40px,5vw,64px)}
 .more p{margin-top:6px;color:var(--soft);max-width:32em}
@@ -105,20 +122,21 @@ nav b{font-size:22px;font-weight:700;letter-spacing:-.01em} nav a{padding:10px 0
 .cell,.ring{left:calc(var(--u)*500);top:calc(var(--u)*20);width:calc(var(--u)*290);height:calc(var(--u)*580)}
 .cell{position:absolute;background:#0e1311;border-radius:calc(var(--u)*38);padding:calc(var(--u)*8);box-shadow:0 calc(var(--u)*26) calc(var(--u)*44) calc(var(--u)*-18) #3d2a0099;will-change:transform}
 .app{position:relative;height:100%;border-radius:calc(var(--u)*31);overflow:hidden;background:#f3f8ef}
-.app header{background:var(--mango);display:flex;justify-content:space-between;align-items:center;padding:calc(var(--u)*26) calc(var(--u)*16) calc(var(--u)*8);font-weight:700;font-size:calc(var(--u)*19)}
-.app header span{font-size:calc(var(--u)*14);font-weight:600;border:1.5px solid var(--ink);border-radius:9em;padding:calc(var(--u)*2) calc(var(--u)*12)}
+.app header{background:var(--mango);display:flex;gap:calc(var(--u)*7);align-items:center;padding:calc(var(--u)*26) calc(var(--u)*16) calc(var(--u)*8);font-weight:700;font-size:calc(var(--u)*19)}
+.app header i{display:grid;place-items:center;width:calc(var(--u)*28);height:calc(var(--u)*28);border-radius:calc(var(--u)*8);background:var(--green);color:#fff} .app header svg{width:62%}
+.app header span{margin-left:auto;background:#fff;font-size:calc(var(--u)*14);font-weight:600;border-radius:9em;padding:calc(var(--u)*5) calc(var(--u)*12)}
 .app header+div{height:calc(var(--u)*9);background:repeating-linear-gradient(90deg,#d99200 0 2px,#ffcb57 2px 5px,var(--mango) 5px 9px);border-bottom:1px solid #d99200}
 .pane{position:absolute;inset:calc(var(--u)*78) 0 0;padding:calc(var(--u)*14) calc(var(--u)*16);opacity:0;visibility:hidden;font-size:calc(var(--u)*17)}
 .pane h4{margin:0;font-size:calc(var(--u)*16.5);font-weight:600;color:var(--soft)} .pane small{display:block;font-size:calc(var(--u)*14);color:var(--soft)}
-.pane .sec{border-bottom:1px solid #cbd8ce;padding-bottom:calc(var(--u)*11);margin-bottom:calc(var(--u)*12)}
+.pane .sec{background:#fff;border-radius:calc(var(--u)*14);padding:calc(var(--u)*11) calc(var(--u)*14);margin-bottom:calc(var(--u)*9)} .pane.cam{background:#0e1311;top:calc(var(--u)*71);padding-top:calc(var(--u)*21)} .pane.cam :is(h4,.wait){color:#fff}
 .pane .big{font-size:calc(var(--u)*58);font-weight:600;line-height:1.05;letter-spacing:-.03em} .pane .mid{font-size:calc(var(--u)*33);font-weight:600;line-height:1.15;letter-spacing:-.01em}
 .pane .row{display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*10)}
-.pane .pale{background:#ffe7b5;border-radius:calc(var(--u)*12);padding:calc(var(--u)*11) calc(var(--u)*14);margin-bottom:calc(var(--u)*14)} .pane .pale h4{color:#68480a}
+.pane .pale{background:#ffe7b5;border-radius:calc(var(--u)*12);padding:calc(var(--u)*11) calc(var(--u)*14);margin-bottom:calc(var(--u)*12)} .pane .pale h4{color:#68480a}
 .pane .btn{border:1.5px solid var(--green);border-radius:9em;text-align:center;font-weight:600;padding:calc(var(--u)*8);color:var(--green)} .pane .btn.full{background:var(--green);color:#fff}
 .gauge{height:calc(var(--u)*22);background:#ffe0a0;margin:calc(var(--u)*10) 0 calc(var(--u)*4)} .gauge i{display:block;height:100%;background:var(--mango);transform-origin:0 0}
-.lens{position:relative;height:calc(var(--u)*330);border-radius:calc(var(--u)*20);background:#0e1311;overflow:hidden;margin:calc(var(--u)*10) 0} .lens .mini{position:absolute;inset:9% 17%;background:var(--mango);transform:rotate(-3deg);padding:calc(var(--u)*22) calc(var(--u)*14)}
+.lens{position:relative;height:calc(var(--u)*330);border-radius:calc(var(--u)*20);background:#6b5a4a;overflow:hidden;margin:calc(var(--u)*10) 0} .lens .mini{position:absolute;inset:9% 17%;background:var(--mango);transform:rotate(-3deg);padding:calc(var(--u)*22) calc(var(--u)*14)}
 .lens .mini i{display:block;height:calc(var(--u)*6);margin-bottom:calc(var(--u)*11);background:#15211c;opacity:.75} .lens .scan{position:absolute;inset:0 0 auto;height:calc(var(--u)*3);background:#fff;box-shadow:0 0 calc(var(--u)*18) calc(var(--u)*6) #ffffff66} .lens .flash{position:absolute;inset:0;background:#fff;opacity:0}
-.shut{width:calc(var(--u)*54);height:calc(var(--u)*54);border-radius:50%;margin:0 auto;border:calc(var(--u)*3) solid var(--green);padding:calc(var(--u)*4)} .shut::before{content:"";display:block;height:100%;border-radius:50%;background:var(--green)}
+.shut{width:calc(var(--u)*54);height:calc(var(--u)*54);border-radius:50%;margin:0 auto;display:grid;place-items:center;background:var(--mango);border:calc(var(--u)*2.5) solid #0e1311;box-shadow:0 0 0 calc(var(--u)*2.5) #fff} .shut svg{width:50%}
 .cal{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--u)*4);margin:calc(var(--u)*10) 0 calc(var(--u)*6)} .cal span{background:#ffe0a0;text-align:center;font-size:calc(var(--u)*13);font-weight:600;padding:calc(var(--u)*7) 0;position:relative;overflow:hidden} .cal i{position:absolute;inset:0;background:var(--mango);transform-origin:0 0} .cal em{position:relative;font-style:normal}
 .who{display:grid;grid-template-columns:auto 1fr;gap:0 calc(var(--u)*10);align-items:center;margin-top:calc(var(--u)*14)} .who>b{color:#fff;border-radius:calc(var(--u)*9);padding:calc(var(--u)*3) calc(var(--u)*11);font-size:calc(var(--u)*17)} .who strong{font-weight:600} .who div{grid-column:1/-1;margin-top:calc(var(--u)*7);padding-left:calc(var(--u)*10);border-left:calc(var(--u)*4) solid}
 .bub{background:var(--green);color:var(--mango);font-weight:600;font-size:calc(var(--u)*18);border-radius:calc(var(--u)*18) calc(var(--u)*18) calc(var(--u)*4);padding:calc(var(--u)*11) calc(var(--u)*15);margin:0 0 calc(var(--u)*14) calc(var(--u)*26)}
@@ -127,31 +145,30 @@ nav b{font-size:22px;font-weight:700;letter-spacing:-.01em} nav a{padding:10px 0
 .read{font-size:calc(var(--u)*21);line-height:1.6} .read span{border-radius:calc(var(--u)*5);padding:0 calc(var(--u)*3)}
 .shot{background:var(--mango);padding:calc(var(--u)*12);position:relative;font-size:calc(var(--u)*13)} .shot table{border-collapse:collapse;width:100%;border:1.5px solid} .shot td{border-top:1px solid;padding:calc(var(--u)*5) calc(var(--u)*8)} .shot td+td{border-left:1px solid} .shot .box{position:absolute;border:calc(var(--u)*3) solid #c62828;outline:calc(var(--u)*2) solid #fff;border-radius:calc(var(--u)*6)}
 .fly{position:absolute;left:0;top:0;background:#fff;color:var(--ink);font-weight:600;padding:calc(var(--u)*5) calc(var(--u)*11);border-radius:calc(var(--u)*7);box-shadow:0 calc(var(--u)*8) calc(var(--u)*18) #3d2a0055;white-space:nowrap;opacity:0;will-change:transform}
-.demo .in{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(36px,7vw,100px);align-items:center} .demo p{font-size:20px;margin-top:20px;max-width:28em}
-.demo iframe{display:block;width:min(100%,300px);aspect-ratio:9/20;border:0;border-radius:24px;background:#0e1311;justify-self:end}
 footer{background:var(--mango);padding:clamp(48px,6vw,80px) var(--gut)}
 footer .in{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px clamp(40px,7vw,100px);align-items:end}
-footer h2{margin-bottom:22px} footer .go{display:inline-block;background:var(--green);color:#fff;text-decoration:none;font-weight:600;padding:13px 24px;border-radius:26px} footer .go:hover{background:#0b2a20}
+footer h2{margin-bottom:22px}
 footer p{font-size:17px} footer p+p{margin-top:10px}
 @media(max-width:860px){
  .hero{grid-template-columns:var(--gut) minmax(0,1fr) var(--gut)}
  .pitch{grid-area:1/2;padding:20px 0 36px} .pitch p{font-size:19px} .pack{grid-area:2/1/5/-1}
  .phone{grid-area:2/2;justify-self:center;margin-block:58px 0} .pick{grid-area:3/2;justify-content:center;padding:24px 0 0} .print{grid-area:4/2;padding:36px 0 40px}
- .pour,.ask .in,.more,.plan dl>div,footer .in{grid-template-columns:minmax(0,1fr)}
- .ask .in{gap:28px} .more{gap:28px} .demo .in{grid-template-columns:minmax(0,1fr);gap:28px} .demo iframe{justify-self:center}
+ .pour,.pair,.ask .in,.more,.plan dl>div,footer .in{grid-template-columns:minmax(0,1fr)}
+ .ask .in{gap:28px} .more{gap:28px} .ask .in{gap:52px} .ask figure{width:min(100%,300px);justify-self:center}
  .tour .in{grid-template-columns:minmax(0,1fr);gap:18px} .steps{min-height:0;order:1} .js .steps{min-height:176px} .js .steps li:not(.on){display:none} .js .steps li{border:0} .steps .on button{font-size:23px;padding-top:0} .steps i{margin:0 0 10px}
  .view{order:2} .stage{--u:calc(100cqw / 390);height:calc(var(--u)*600);margin-inline:calc(var(--gut)*-1);padding:0;overflow:hidden} .bag{left:calc(var(--u)*20);top:calc(var(--u)*24)} .cell,.ring{left:calc(var(--u)*50);top:calc(var(--u)*10)} .ctl{order:3;justify-content:center;margin:0} .tour .side{display:contents}
 }
+@media(max-width:350px){.screen{font-size:15px} .head{padding-inline:10px} .head>i{display:none} .acts span{padding:6px 12px} .screen .acts span:first-child svg{display:none} .tile .top b{font-size:44px}}
+@media(max-width:560px){nav .jump{display:none} nav a.open{padding:8px 18px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
-<nav><div class="in"><b>Uttachathu</b><a href="#coming">What’s coming</a><!-- web:nav --></div></nav>
+<nav><div class="in"><b>Uttachathu</b><a class="jump" href="#tour">How it works</a><a class="open" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a></div></nav>
 <main>
 <div class="hero">
   <div class="pitch">
     <h1>Know what’s in the packet, in your own language.</h1>
     <p>Uttachathu reads the small English print on packaged food and shows it to you in Tamil, Telugu, Hindi or Kannada. Then you can ask it questions.</p>
-    <p class="state">Coming to Android. In development now.</p>
-    <!-- web:hero -->
+    <p class="try"><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a><span>Works in your phone’s browser, with nothing to install. For now, you need an access code from the team.</span></p>
   </div>
   <div class="pack"></div>
   <div class="print">
@@ -164,20 +181,16 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
       <button type="button" data-l="ta" lang="ta" aria-pressed="true">தமிழ்</button><button type="button" data-l="te" lang="te" aria-pressed="false">తెలుగు</button><button type="button" data-l="hi" lang="hi" aria-pressed="false">हिन्दी</button><button type="button" data-l="kn" lang="kn" aria-pressed="false">ಕನ್ನಡ</button><button type="button" data-l="en" aria-pressed="false">English</button>
     </div>
   <div class="phone"><div class="screen" id="screen" lang="ta" aria-live="polite">
-    <h3 data-k="sugar">மொத்த சர்க்கரை</h3>
-    <div class="top"><b>15 g</b><span><i data-k="whole" style="font-style:normal">முழுப் பொட்டலம்</i><br>250 ml</span></div>
-    <dl><div><dt data-k="energy">ஆற்றல்</dt><dd>100 kcal</dd></div><div><dt data-k="protein">புரதம்</dt><dd>0 g</dd></div></dl>
-    <h3 data-k="ing">உட்பொருட்கள்</h3><p data-k="list">தண்ணீர், பால், சர்க்கரை, அமிலத்தன்மை சீராக்கி (INS 330), நிறமூட்டி (INS 110)</p>
-    <div class="warn"><h3 data-k="all">ஒவ்வாமைத் தகவல்</h3><span data-k="nut">வேர்க்கடலை இருக்கலாம்</span></div>
-    <div class="acts"><span data-k="listen">கேட்க</span><span data-k="orig">அசல் லேபிள்</span></div>
+    <div class="head"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 12h8"/></svg></i><b lang="en">Uttachathu</b><span><i data-k="letter">அ</i><em data-k="name">தமிழ்</em></span></div>
+    <div class="body">
+    <div class="acts"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><em data-k="aloud">எல்லாவற்றையும் வாசி</em></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></span></div>
+    <div class="tile"><h3 data-k="sugar">மொத்த சர்க்கரை</h3><div class="top"><b>15 g</b><span><em data-k="whole">முழுப் பொட்டலம்</em><br>250 ml</span></div></div>
+    <div class="tile warn"><h3 data-k="all">ஒவ்வாமைத் தகவல்</h3><p data-k="nut">வேர்க்கடலை இருக்கலாம்</p></div>
+    <div class="tile"><h3 data-k="ing">உட்பொருட்கள்</h3><p data-k="list">தண்ணீர், பால், சர்க்கரை, அமிலத்தன்மை சீராக்கி (INS 330), நிறமூட்டி (INS 110)</p></div>
+    </div>
+    <div class="say"><span data-k="askp">இந்தப் பொட்டலம் பற்றிக் கேளுங்கள்</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i></div>
   </div></div>
 </div>
-
-<section class="band demo" id="demo"><div class="in">
-  <div><h2>See it working</h2>
-  <p class="soft">Watch the short product demo. You can also <a href="https://www.youtube.com/shorts/9BHCGb5MoHM">open it on YouTube</a>.</p></div>
-  <iframe src="https://www.youtube-nocookie.com/embed/9BHCGb5MoHM?playsinline=1&amp;rel=0" title="Uttachathu product demo video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allowfullscreen></iframe>
-</div></section>
 
 <section class="band tour" id="tour"><div class="in">
   <h2>From the pack to your phone</h2>
@@ -195,24 +208,44 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
       <div class="mark"><span></span><span></span><span></span><span></span></div>
     </div>
     <div class="ring"></div><div class="ring"></div>
-    <div class="cell"><div class="app"><header><b>Uttachathu</b><span id="pill">English</span></header><div></div><div class="pane"><h4>Scan the food label</h4><div class="lens"><div class="mini"><i style="width:60%"></i><i style="width:100%"></i><i style="width:92%"></i><i style="width:100%"></i><i style="width:70%"></i><i style="width:100%"></i><i style="width:100%"></i><i style="width:45%"></i></div><div class="scan"></div><div class="flash"></div></div><div class="shut"></div><div class="wait" style="text-align:center;margin-top:.5em;font-weight:600">Reading the label…</div></div><div class="pane"><div class="sec"><h4>Total sugars</h4><div class="row"><span class="big" data-land id="grams">15 g</span><small style="text-align:right">This pack<br>250 ml</small></div><div class="gauge"><i id="fill"></i></div><small>Calculated: 6 g × 250 ml ÷ 100 ml</small></div><div data-in="3000" class="sec row"><span>Energy</span><b>100 kcal</b></div><div data-in="3200" class="sec row"><span>Protein</span><b>0 g</b></div></div><div class="pane"><div id="tongue" data-land></div></div><div class="pane"><div class="pale" data-in="1500"><h4>Allergen statement</h4><span data-land style="font-size:1.25em">May contain peanuts</span></div><div data-in="2100" class="btn">Listen</div></div><div class="pane"><h4>Best before</h4><div class="cal"><span><i></i><em>Dec</em></span><span><i></i><em>Jan</em></span><span><i></i><em>Feb</em></span><span><i></i><em>Mar</em></span><span><i></i><em>Apr</em></span><span><i></i><em>May</em></span></div><small>6 months from packing, 15 Nov 2026</small><div class="mid" data-land data-in="3100" style="margin-top:.35em">15 May 2027</div><div class="sec" data-in="3700"><span id="left"></span></div></div><div class="pane"><div class="sec"><h4 data-in="1200">Vegetarian mark</h4><div class="row" style="align-items:center;justify-content:flex-start;margin-top:.5em"><div class="veg" data-land id="veg"></div><span data-in="1900">The pack has the green mark.</span></div></div><div class="sec" data-in="2900"><h4>Made or packed by</h4>EXAMPLE FOODS<br>12 Market Road, Chennai<br>Customer care: 1800 000 000</div></div><div class="pane"><h4>What WHO says</h4><small>WHO does not grade ingredients.</small><span data-land></span><div class="who" data-in="1700"><b style="background:#1f5f8b">A</b><strong>No daily limit needed</strong><div style="border-color:#1f5f8b">Acidity regulator (INS 330)<small></small></div></div><div class="who" data-in="2500"><b style="background:#6a4a8c">B</b><strong>Has a daily limit</strong><div style="border-color:#6a4a8c">Colour (INS 110)<small>Up to 4 mg a day for each kg of body weight</small></div></div><div class="who" data-in="3300"><b style="background:#7a4f1d">C</b><strong>WHO advises limiting</strong><div style="border-color:#7a4f1d">Sugar<small></small></div></div></div><div class="pane"><div class="bub" lang="te" data-in="2500">మా నాన్నకు షుగర్ ఉంది. ఇది తాగొచ్చా?</div><div class="sec" lang="te"><div data-in="3900" style="font-weight:600;font-size:1.15em">మొత్తం ప్యాక్‌లో మొత్తం చక్కెర: 15 గ్రాములు.</div><div data-in="4700" style="margin-top:.6em">ఒక వ్యక్తికి ఏది సురక్షితమో లేబుల్ చెప్పలేదు. దయచేసి డాక్టర్‌ని అడగండి.</div></div><div class="bar2"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div></div></div><div class="pane"><div lang="hi"><h4>सामग्री</h4><div class="read" data-land><span>पानी,</span> <span>दूध,</span> <span>चीनी,</span> <span>अम्लता</span> <span>नियामक</span> <span>(INS 330),</span> <span>रंग</span> <span>(INS 110)</span></div><div class="btn full" style="margin-top:1em">रोकें</div></div></div><div class="pane"><div class="sec"><small>Calculated</small><div class="mid">Total sugars: 15 g</div><div class="btn" id="tap" style="margin-top:.7em">Show on the label</div></div><div data-in="1900"><h4 style="margin-bottom:.5em">Original label</h4><div class="shot"><table><tr><td>Nutrition</td><td>Per 100 ml</td></tr><tr><td>Energy</td><td>40 kcal</td></tr><tr><td>Protein</td><td>0 g</td></tr><tr id="proof"><td>Total sugars</td><td>6 g</td></tr></table><div class="box"></div></div></div></div></div></div>
+    <div class="cell"><div class="app"><header><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 12h8"/></svg></i><b>Uttachathu</b><span id="pill">English</span></header><div></div><div class="pane cam"><h4>Scan the food label</h4><div class="lens"><div class="mini"><i style="width:60%"></i><i style="width:100%"></i><i style="width:92%"></i><i style="width:100%"></i><i style="width:70%"></i><i style="width:100%"></i><i style="width:100%"></i><i style="width:45%"></i></div><div class="scan"></div><div class="flash"></div></div><div class="shut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></div><div class="wait" style="text-align:center;margin-top:.5em;font-weight:600">Reading the label…</div></div><div class="pane"><div class="sec"><h4>Total sugars</h4><div class="row"><span class="big" data-land id="grams">15 g</span><small style="text-align:right">This pack<br>250 ml</small></div><div class="gauge"><i id="fill"></i></div><small>Calculated: 6 g × 250 ml ÷ 100 ml</small></div><div data-in="3000" class="sec row"><span>Energy</span><b>100 kcal</b></div><div data-in="3200" class="sec row"><span>Protein</span><b>0 g</b></div></div><div class="pane"><div id="tongue" data-land></div></div><div class="pane"><div class="pale" data-in="1500"><h4>Allergen statement</h4><span data-land style="font-size:1.25em">May contain peanuts</span></div><div data-in="2100" class="btn">Listen</div></div><div class="pane"><h4>Best before</h4><div class="cal"><span><i></i><em>Dec</em></span><span><i></i><em>Jan</em></span><span><i></i><em>Feb</em></span><span><i></i><em>Mar</em></span><span><i></i><em>Apr</em></span><span><i></i><em>May</em></span></div><small>6 months from packing, 15 Nov 2026</small><div class="mid" data-land data-in="3100" style="margin-top:.35em">15 May 2027</div><div class="sec" data-in="3700"><span id="left"></span></div></div><div class="pane"><div class="sec"><h4 data-in="1200">Vegetarian mark</h4><div class="row" style="align-items:center;justify-content:flex-start;margin-top:.5em"><div class="veg" data-land id="veg"></div><span data-in="1900">The pack has the green mark.</span></div></div><div class="sec" data-in="2900"><h4>Made or packed by</h4>EXAMPLE FOODS<br>12 Market Road, Chennai<br>Customer care: 1800 000 000</div></div><div class="pane"><h4>What WHO says</h4><small>WHO does not grade ingredients.</small><span data-land></span><div class="who" data-in="1700"><b style="background:#1f5f8b">A</b><strong>No daily limit needed</strong><div style="border-color:#1f5f8b">Acidity regulator (INS 330)<small></small></div></div><div class="who" data-in="2500"><b style="background:#6a4a8c">B</b><strong>Has a daily limit</strong><div style="border-color:#6a4a8c">Colour (INS 110)<small>Up to 4 mg a day for each kg of body weight</small></div></div><div class="who" data-in="3300"><b style="background:#7a4f1d">C</b><strong>WHO advises limiting</strong><div style="border-color:#7a4f1d">Sugar<small></small></div></div></div><div class="pane"><div class="bub" lang="te" data-in="2500">మా నాన్నకు షుగర్ ఉంది. ఇది తాగొచ్చా?</div><div class="sec" lang="te"><div data-in="3900" style="font-weight:600;font-size:1.15em">మొత్తం ప్యాక్‌లో మొత్తం చక్కెర: 15 గ్రాములు.</div><div data-in="4700" style="margin-top:.6em">ఒక వ్యక్తికి ఏది సురక్షితమో లేబుల్ చెప్పలేదు. దయచేసి డాక్టర్‌ని అడగండి.</div></div><div class="bar2"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div></div></div><div class="pane"><div lang="hi"><h4>सामग्री</h4><div class="read" data-land><span>पानी,</span> <span>दूध,</span> <span>चीनी,</span> <span>अम्लता</span> <span>नियामक</span> <span>(INS 330),</span> <span>रंग</span> <span>(INS 110)</span></div><div class="btn full" style="margin-top:1em">रोकें</div></div></div><div class="pane"><div class="sec"><small>Calculated</small><div class="mid" style="font-size:1.6em;white-space:nowrap">Total sugars: 15 g</div><div class="btn" id="tap" style="margin-top:.7em">Show on the label</div></div><div data-in="1900"><h4 style="margin-bottom:.5em">Original label</h4><div class="shot"><table><tr><td>Nutrition</td><td>Per 100 ml</td></tr><tr><td>Energy</td><td>40 kcal</td></tr><tr><td>Protein</td><td>0 g</td></tr><tr id="proof"><td>Total sugars</td><td>6 g</td></tr></table><div class="box"></div></div></div></div></div></div>
     <div class="fly"></div>
   </div></div>
 </div></section>
 
-<section class="band"><div class="in pour">
-  <div><h2>The whole bottle, worked out for you</h2>
-  <p class="soft">Labels often give sugar for 100 ml. You drink the bottle. Uttachathu does the sum for the pack in your hand and keeps the printed figure one tap away.</p></div>
-  <div><span class="cap">What the label says, per 100 ml</span><div class="bar a"><b>6 g</b></div>
-  <span class="cap">What’s in the 250 ml bottle</span><div class="bar"><b>15 g</b><span>total sugars</span></div></div>
+<section class="band" id="portion"><div class="in pour">
+  <div><h2>How much will you drink?</h2>
+  <p class="soft">Labels often give sugar for 100 ml, but you drink the bottle. Slide to your amount and Uttachathu does the sum. For biscuits, you can count pieces instead.</p></div>
+  <div class="dial">
+    <p class="ml"><output id="ml" for="amount">250</output> ml<small>of the 250 ml bottle</small></p>
+    <input type="range" id="amount" min="0" max="250" step="5" value="250" aria-label="Amount you will drink, in millilitres">
+    <div class="ends" aria-hidden="true"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>250</span></div>
+    <div class="pick"><button type="button" data-ml="100" aria-pressed="false">100 ml</button><button type="button" data-ml="125" aria-pressed="false">Half the bottle</button><button type="button" data-ml="250" aria-pressed="true">The whole bottle</button></div>
+    <div class="sums"><div><span>Total sugars</span><b id="sg">15 g</b></div><div><span>Energy</span><b id="en">100 kcal</b></div></div>
+    <p class="sum">Calculated: 6 g × <span id="by">250</span> ml ÷ 100 ml</p>
+  </div>
 </div></section>
 
 <section class="band ask"><div class="in">
+  <div class="talk">
   <h2>Ask it out loud</h2>
   <p class="lead">Hold the mic and ask as you would ask someone in the shop. Tap a fact in the answer to see where it’s printed. If the label doesn’t say, neither does the app.</p>
   <div class="turn"><p class="q" lang="te">మా నాన్నకు షుగర్ ఉంది. ఇది తాగొచ్చా?</p><p class="en">My father has diabetes. Can he drink this?</p></div>
   <div class="turn"><p class="a" lang="te">మొత్తం ప్యాక్‌లో మొత్తం చక్కెర: 15 గ్రాములు. అంటే సుమారు 3.5 టీస్పూన్లు. ఒక వ్యక్తికి ఏది సురక్షితమో లేబుల్ చెప్పలేదు. దయచేసి డాక్టర్‌ని అడగండి.</p>
   <p class="en">Total sugars in the whole pack: 15 grams, or about 3.5 teaspoons. The label can’t tell you what is safe for a particular person. Please check with a doctor.</p></div>
+  </div>
+  <figure id="demo"><iframe src="https://www.youtube-nocookie.com/embed/9BHCGb5MoHM?playsinline=1&amp;rel=0" title="Uttachathu product demo video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allowfullscreen></iframe><figcaption>The Android app in use. <a href="https://www.youtube.com/shorts/9BHCGb5MoHM">Open on YouTube</a></figcaption></figure>
+</div></section>
+
+<section class="band ways" id="ways"><div class="in">
+  <h2>Two ways to use it</h2>
+  <div class="pair">
+    <div class="web"><h3>In your browser</h3><p>Ready to try on a phone or a computer.</p>
+      <ul><li>Use the camera, or choose a photo you already have.</li><li>Scan, slide to your portion, ask by voice and hear the answers, in all five languages.</li><li>Save a best before reminder to your calendar.</li></ul>
+      <a class="open light" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a></div>
+    <div class="droid"><h3>On Android</h3><p>In testing with the team. It does all of that, and more:</p>
+      <ul><li>A small scan panel over whatever is on screen. Hold the power button, or use the home screen or quick settings.</li><li>Reminders as phone notifications, even with the app closed.</li><li>Vibrations you can feel while it scans and as you slide the portion.</li></ul></div>
+  </div>
 </div></section>
 
 <section class="band finds"><div class="in">
@@ -221,11 +254,10 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
     <div><h3>How long it will keep</h3><p>The pack says “best before 6 months from packing” and is stamped 15/11/26. The app works out 15 May 2027, then counts the time left from today.</p></div>
     <div><h3>Vegetarian or not</h3><p>It looks for the printed green or brown mark. If it can’t see one, it says so and never guesses from the ingredients.</p></div>
     <div><h3>Who made it</h3><p>The maker’s name, address and customer care number, kept exactly as printed.</p></div>
-    <div><h3>How much you’ll eat</h3><p>Slide to half the bottle, or count three biscuits out of twenty, and see the sugar, energy and sodium in that amount.</p></div>
-    <div><h3>A reminder before the date</h3><p>Choose one, three or seven days before. It stays on your phone and works with the app closed.</p></div>
-    <div><h3>Scan without opening the app</h3><p>A small panel opens over whatever is on your screen. Open it by holding the power button, from the home screen or from quick settings. The key facts come first, and one tap shows the rest.</p></div>
-    <div><h3>A check for your family</h3><p>Save each person’s allergens. The result says which of them the label mentions. This check happens on the phone. An allergen that was not seen may still be in the food.</p></div>
+    <div><h3>A reminder before the date</h3><p>Choose one, three or seven days before, and it goes to your phone or your calendar.</p></div>
+    <div><h3>A check for your family</h3><p>Save each person’s allergens. The result says which of them the label mentions. This check happens on your own device. An allergen that was not seen may still be in the food.</p></div>
     <div><h3>Something to send home</h3><p>Share a picture of the result with family. It never includes your family profiles or questions.</p></div>
+    <div><h3>A guide for the first scan</h3><p>A short walkthrough shows how to hold the pack and what to look for. You can open it again at any time.</p></div>
     <div><h3>Packs without a list</h3><p>A rice bag may have no ingredients or nutrition table. You still get its product, weight, price and dates.</p></div>
   </div>
 </div></section>
@@ -248,29 +280,33 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
     <div><h3>Front, back and side</h3><p>Add up to six photos of one pack. If two readings disagree, you choose the right one.</p></div>
     <div><h3>Listen instead</h3><p>One button reads out allergens, nutrition, dates and ingredients in turn. You can also play each part by itself.</p></div>
     <div><h3>No health scores</h3><p>It tells you what is printed and leaves the decision to you.</p></div>
-    <div><h3>You approve each photo</h3><p>You agree once to how your data is used. After that, a photo is sent only when you tap Send in the app, or Scan in the small panel. Sarvam reads the photo and <a href="https://docs.sarvam.ai/doc-ai/resources/data-retention">keeps it for 45 days by default</a>.</p></div>
+    <div><h3>You approve each photo</h3><p>You agree once to how your data is used. After that, a photo is sent only when you tap Send in the app, or Scan in the small Android panel. On the web, it passes through Vercel, which hosts this site, on the way to our server. Sarvam reads the photo and <a href="https://docs.sarvam.ai/doc-ai/resources/data-retention">keeps it for 45 days by default</a>.</p></div>
   </div>
 </div></section>
 
 <section class="band plan" id="coming"><div class="in">
-  <h2>What’s coming</h2>
+  <h2>Where it stands</h2>
   <dl>
-    <div><dt>Built, now in testing</dt><dd>Label reading in English, Tamil, Telugu, Hindi and Kannada, whole-pack totals, best before dates, the vegetarian mark, maker’s details, WHO information, spoken and typed questions, explanations of common additives, read-aloud, portions, reminders and sharing.</dd></div>
+    <div><dt>Ready to try</dt><dd>The web app, in English, Tamil, Telugu, Hindi and Kannada. <a href="https://uttachattu-sqtr.vercel.app/app/">Open it</a> with an access code from the team.</dd></div>
+    <div><dt>In testing</dt><dd>The Android app, with the small scan panel, phone reminders and vibrations.</dd></div>
     <div><dt>Before launch</dt><dd>Trying it on many more real packets and voices, and having fluent speakers check every language.</dd></div>
     <div><dt>Ideas for later</dt><dd>A daily sugar budget, comparing two packs, and sending an answer to family as a voice note.</dd></div>
   </dl>
 </div></section>
 </main>
 <footer><div class="in">
-  <div><h2>Follow the build</h2><a class="go" href="https://github.com/Sainath26/uttachattu">See it on GitHub</a></div>
+  <div><h2>Have a packet nearby?</h2><p class="try"><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a><a href="https://github.com/Sainath26/uttachattu">See the code on GitHub</a></p></div>
   <div><p>The name comes from <span lang="ta">ஊட்டச்சத்து</span>, Tamil for nutrition. Made with Sarvam AI for the <a href="https://www.sarvam.ai/year-end-hackathon">Sarvam Year-End Hackathon</a>.</p>
   <p>Apart from the video, the drink and screens on this page are illustrations. Always check the packet itself, especially for allergies.</p></div>
 </div></footer>
 <script>{
-const T=window.T={ta:{},te:{sugar:"మొత్తం చక్కెర",whole:"మొత్తం ప్యాక్",energy:"శక్తి",protein:"ప్రోటీన్",ing:"పదార్థాలు",list:"నీరు, పాలు, చక్కెర, ఆమ్లత నియంత్రకం (INS 330), రంగు (INS 110)",all:"అలెర్జీ సమాచారం",nut:"వేరుశెనగలు ఉండవచ్చు",listen:"వినండి",orig:"అసలు లేబుల్"},hi:{sugar:"कुल चीनी",whole:"पूरा पैक",energy:"ऊर्जा",protein:"प्रोटीन",ing:"सामग्री",list:"पानी, दूध, चीनी, अम्लता नियामक (INS 330), रंग (INS 110)",all:"एलर्जी की जानकारी",nut:"मूंगफली हो सकती है",listen:"सुनें",orig:"असली लेबल"},kn:{sugar:"ಒಟ್ಟು ಸಕ್ಕರೆ",whole:"ಇಡೀ ಪ್ಯಾಕ್",energy:"ಶಕ್ತಿ",protein:"ಪ್ರೋಟೀನ್",ing:"ಪದಾರ್ಥಗಳು",list:"ನೀರು, ಹಾಲು, ಸಕ್ಕರೆ, ಆಮ್ಲೀಯತೆ ನಿಯಂತ್ರಕ (INS 330), ಬಣ್ಣ (INS 110)",all:"ಅಲರ್ಜಿ ಮಾಹಿತಿ",nut:"ಕಡಲೆಕಾಯಿ ಇರಬಹುದು",listen:"ಕೇಳಿ",orig:"ಮೂಲ ಲೇಬಲ್"},en:{sugar:"Total sugars",whole:"Whole pack",energy:"Energy",protein:"Protein",ing:"Ingredients",list:"Water, milk, sugar, acidity regulator (INS 330), colour (INS 110)",all:"Allergen statement",nut:"May contain peanuts",listen:"Listen",orig:"Original label"}};
+const T=window.T={ta:{},te:{letter:"అ",name:"తెలుగు",aloud:"అన్నీ చదివి వినిపించు",share:"షేర్ చేయండి",askp:"ఈ ప్యాకెట్ గురించి అడగండి",sugar:"మొత్తం చక్కెర",whole:"మొత్తం ప్యాక్",energy:"శక్తి",protein:"ప్రోటీన్",ing:"పదార్థాలు",list:"నీరు, పాలు, చక్కెర, ఆమ్లత నియంత్రకం (INS 330), రంగు (INS 110)",all:"అలెర్జీ సమాచారం",nut:"వేరుశెనగలు ఉండవచ్చు"},hi:{letter:"अ",name:"हिन्दी",aloud:"सब कुछ पढ़कर सुनाएँ",share:"शेयर करें",askp:"इस पैकेट के बारे में पूछें",sugar:"कुल चीनी",whole:"पूरा पैक",energy:"ऊर्जा",protein:"प्रोटीन",ing:"सामग्री",list:"पानी, दूध, चीनी, अम्लता नियामक (INS 330), रंग (INS 110)",all:"एलर्जी की जानकारी",nut:"मूंगफली हो सकती है"},kn:{letter:"ಅ",name:"ಕನ್ನಡ",aloud:"ಎಲ್ಲವನ್ನೂ ಓದಿ ಹೇಳಿ",share:"ಹಂಚಿಕೊಳ್ಳಿ",askp:"ಈ ಪ್ಯಾಕೆಟ್ ಬಗ್ಗೆ ಕೇಳಿ",sugar:"ಒಟ್ಟು ಸಕ್ಕರೆ",whole:"ಇಡೀ ಪ್ಯಾಕ್",energy:"ಶಕ್ತಿ",protein:"ಪ್ರೋಟೀನ್",ing:"ಪದಾರ್ಥಗಳು",list:"ನೀರು, ಹಾಲು, ಸಕ್ಕರೆ, ಆಮ್ಲೀಯತೆ ನಿಯಂತ್ರಕ (INS 330), ಬಣ್ಣ (INS 110)",all:"ಅಲರ್ಜಿ ಮಾಹಿತಿ",nut:"ಕಡಲೆಕಾಯಿ ಇರಬಹುದು"},en:{letter:"A",name:"English",aloud:"Read everything aloud",share:"Share",askp:"Ask about this packet",sugar:"Total sugars",whole:"Whole pack",energy:"Energy",protein:"Protein",ing:"Ingredients",list:"Water, milk, sugar, acidity regulator (INS 330), colour (INS 110)",all:"Allergen statement",nut:"May contain peanuts"}};
 const s=document.getElementById("screen"),k=s.querySelectorAll("[data-k]"),b=document.querySelectorAll("[data-l]");
 k.forEach(e=>T.ta[e.dataset.k]=e.textContent);
 b.forEach(x=>x.onclick=()=>{const l=x.dataset.l;s.lang=l;k.forEach(e=>e.textContent=T[l][e.dataset.k]);b.forEach(y=>y.setAttribute("aria-pressed",y===x))});
+}{
+const $=x=>document.getElementById(x),a=$("amount"),b=document.querySelectorAll("[data-ml]"),set=()=>{const v=+a.value,f=x=>String(+(x*v/100).toFixed(1));$("ml").textContent=$("by").textContent=v;$("sg").textContent=f(6)+" g";$("en").textContent=f(40)+" kcal";a.setAttribute("aria-valuetext",`${v} ml, ${f(6)} g of sugar`);b.forEach(y=>y.setAttribute("aria-pressed",+y.dataset.ml===v))};
+a.oninput=set;b.forEach(x=>x.onclick=()=>{a.value=x.dataset.ml;set()});set();
 }</script>
 <script>
 (()=>{
