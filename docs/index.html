@@ -1,389 +1,356 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Uttachathu food label reader</title>
-<meta name="description" content="Scan an English food label in your browser and read it in Tamil, Telugu, Hindi, Kannada or English. An Android app is in testing.">
+<title>Uttachathu food and fitness app</title>
+<meta name="description" content="Scan a food label and read it in Tamil, Telugu, Hindi, Kannada or English. Add up what you eat, record walks, runs and rides, and see your day and month. The diary stays on your phone.">
 <meta property="og:title" content="Uttachathu">
-<meta property="og:description" content="Know what’s in the packet, in your own language. Try it in your browser.">
+<meta property="og:description" content="Know your food. Track your activity. On your phone.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffb81f'/%3E%3Cpath d='M9 8v9a7 7 0 0 0 14 0V8' fill='none' stroke='%23123c2f' stroke-width='4.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;500;600&family=Anek+Kannada:wght@400;500;600&family=Anek+Latin:wght@400;500;600;700&family=Anek+Tamil:wght@400;500;600;700&family=Anek+Telugu:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light;--ink:#15211c;--soft:#55635c;--line:#dde3df;--mango:#ffb81f;--green:#123c2f;--gut:max(5vw,20px)}
+:root{--mango:#ffb81f;--leaf:#123c2f;--ink:#15211c;--soft:#55635c;--paper:#f3f8ef;--pale:#e3eddf;--night:#0e1311;--amber:#ffe7b5;--line:#d3ddd3;--gut:clamp(20px,5vw,72px);
+--crimp:repeating-linear-gradient(90deg,#d99200 0 2px,#ffcb57 2px 5px,var(--mango) 5px 9px);--ease:cubic-bezier(.2,.7,.2,1)}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
-body{margin:0;background:#fff;color:var(--ink);font:400 18px/1.55 "Anek Latin","Anek Tamil","Anek Telugu","Anek Devanagari","Anek Kannada",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p,ul,dl,dd{margin:0}
-h1,h2{font-weight:600;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
-h1{font-size:clamp(38px,5vw,64px)} h2{font-size:clamp(31px,3.6vw,46px)}
-h3{font-size:20px;font-weight:600;line-height:1.3}
-a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
-:focus-visible{outline:3px solid #1767d2;outline-offset:3px}
-.in{max-width:1200px;margin-inline:auto} .band{padding:clamp(72px,9vw,128px) var(--gut)}
-.soft{color:var(--soft)}
-nav{padding:20px var(--gut)} nav .in{display:flex;justify-content:space-between;align-items:center;gap:20px}
-nav b{font-size:22px;font-weight:700;letter-spacing:-.01em} nav a{padding:10px 0}
+html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 18px/1.5 "Anek Latin","Anek Tamil","Anek Telugu","Anek Devanagari","Anek Kannada",system-ui,sans-serif;overflow-x:clip;color-scheme:light}
+h1,h2,h3,p,dl,dd,ul,figure{margin:0}ul{padding:0;list-style:none}img,video{display:block;max-width:100%;height:auto}
+a{color:inherit;text-underline-offset:.2em}button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:3px;border-radius:8px}.dark :focus-visible,.green :focus-visible{outline-color:var(--mango)}
+h1,h2{font-weight:700;line-height:1.02;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(42px,min(7.4vw,8.6vh),96px)}h2{font-size:clamp(38px,5.6vw,80px)}h3{font-size:22px;line-height:1.2;font-weight:600}
+p{text-wrap:pretty}.lead{font-size:clamp(19px,1.7vw,24px);line-height:1.4;max-width:34em}.soft{color:var(--soft)}
+.in{max-width:1240px;margin-inline:auto;padding-inline:var(--gut)}
+.band{padding-block:clamp(72px,11vw,160px);position:relative}
+.paper{background:var(--paper)}.yellow{background:var(--mango)}.green{background:var(--leaf);color:#fff}.dark{background:var(--night);color:#fff}
+.green .soft,.dark .soft{color:#b9c9bf}
+.open{display:inline-block;background:var(--leaf);color:#fff;text-decoration:none;font-weight:600;padding:9px 20px;border-radius:99px;transition:transform .25s var(--ease)}
+.open:hover{transform:scale(1.04)}.open.big{font-size:20px;padding:14px 30px}.open.sun{background:var(--mango);color:var(--ink)}
+nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+nav .in{display:flex;align-items:center;gap:28px;height:60px;font-size:16px}nav b{font-size:21px;font-weight:700;margin-right:auto}nav b a{text-decoration:none}
+nav .in>a:not(.open){text-decoration:none;color:var(--soft);padding-block:12px}nav .in>a:not(.open):hover{color:var(--ink)}
+.phone{--w:300px;width:var(--w);aspect-ratio:600/1301;box-sizing:content-box;border:calc(var(--w)*.026) solid #0b0f0d;border-radius:calc(var(--w)*.15);background:#0b0f0d;overflow:hidden;position:relative;box-shadow:0 0 0 1px #46534c,0 40px 70px -30px rgba(10,30,20,.45);flex:none}
+.phone img{width:100%;height:100%;object-fit:cover;border-radius:calc(var(--w)*.12)}
+.stack img{position:absolute;inset:0;opacity:0}.stack img.still{opacity:1}
 
-/* hero: headline on white, packet below, phone across both */
-.hero{display:grid;grid-template-columns:var(--gut) minmax(0,1fr) minmax(0,770px) minmax(290px,430px) minmax(0,1fr) var(--gut);column-gap:0}
-.pitch{grid-area:1/3;padding:clamp(28px,4vw,56px) 40px 52px 0}
-.pitch p{font-size:21px;line-height:1.45;max-width:33em;margin-top:20px;color:var(--soft)}
-.pitch .state{font-size:18px;color:var(--ink);margin-top:14px}
-.pack{grid-area:2/1/4/-1;background:var(--mango);position:relative}
-.pack::before{content:"";position:absolute;inset:0 0 auto;height:26px;background:repeating-linear-gradient(90deg,#d99200 0 2px,#ffcb57 2px 5px,var(--mango) 5px 9px);border-bottom:1px solid #d99200}
-.print{grid-area:2/3;position:relative;padding:62px 56px 14px 0}
-.print p{font-size:17px;line-height:1.4;margin-bottom:12px;max-width:34em}
-.print table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.3;margin:18px 0;border:2px solid var(--ink)}
-.print :is(td,th){text-align:left;padding:7px 12px;border-top:1px solid var(--ink)} .print th{font-weight:700}
-.print :is(td,th):last-child{border-left:1px solid var(--ink);width:38%}
-.pick{grid-area:3/3;position:relative;display:flex;flex-wrap:wrap;gap:8px;padding:0 0 56px}
-.pick button{font:inherit;font-weight:500;line-height:1.2;min-height:46px;padding:4px 18px;border:1.5px solid var(--ink);border-radius:23px;background:none;color:var(--ink);cursor:pointer}
-.pick button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
-.phone{grid-area:1/4/4/5;align-self:center;justify-self:end;position:relative;width:min(100%,348px);margin-block:12px 44px;background:#0e1311;border-radius:46px;padding:9px;box-shadow:0 2px 3px #0003,0 26px 44px -18px #3d2a0099}
-.screen{background:#f3f8ef;border-radius:38px;overflow:hidden;position:relative;font-size:17px;line-height:1.4}
-.screen::before{content:"";position:absolute;top:13px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#0e1311;z-index:1}
-.screen :is(i,em){font-style:normal} .screen svg{width:20px;flex:none}
-.head{background:var(--mango);display:flex;align-items:center;gap:8px;padding:38px 14px 22px;position:relative} .head::after{content:"";position:absolute;inset:auto 0 0;height:12px;background:repeating-linear-gradient(90deg,#d99200 0 2px,#ffcb57 2px 5px,var(--mango) 5px 9px);border-bottom:1px solid #d99200}
-.head>i{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--green);color:#fff} .head b{font-size:20px;font-weight:700;margin-right:auto}
-.head span{display:flex;align-items:center;gap:7px;background:#fff;border-radius:20px;padding:4px 12px 4px 4px;font-weight:600;font-size:15px;white-space:nowrap} .head span i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--green);color:var(--mango)}
-.body{padding:12px 12px 4px;display:grid;gap:10px}
-.acts{display:flex;gap:8px;font-weight:600;line-height:1.2} .acts span{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:6px 16px;border-radius:26px;border:1.5px solid var(--green);color:var(--green)} .acts span:first-child{flex:1;background:var(--green);color:#fff}
-.tile{background:#fff;border-radius:18px;padding:13px 16px} .tile h3{font-size:16px} .tile p{margin-top:4px} .tile.warn{background:#ffe7b5} .tile.warn h3{color:#68480a} .tile.warn p{font-size:19px;font-weight:600}
-.tile .top{display:flex;align-items:baseline;gap:8px} .tile .top b{white-space:nowrap;font-size:54px;line-height:1.05;font-weight:600;letter-spacing:-.03em} .tile .top span{font-size:15px;line-height:1.3;color:var(--soft);margin-left:auto;text-align:right}
-.say{display:flex;align-items:center;gap:8px;background:#fff;border-top:1px solid #cbd8ce;padding:10px 12px 14px;margin-top:8px} .say span{flex:1;background:#f3f8ef;color:var(--soft);border-radius:24px;padding:11px 16px;font-size:16px;line-height:1.3} .say i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--green);color:#fff}
-.open{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 24px;border-radius:30px;background:var(--green);color:#fff;font-weight:600;line-height:1.2;text-decoration:none;text-align:center;transition:background .15s} .open:hover{background:#1c5744} .open.big{min-height:58px;padding:8px 32px;font-size:19px} .open.light{background:var(--mango);color:var(--ink)} .open.light:hover{background:#ffcb57}
-nav .in>b{margin-right:auto} nav a.open{padding:8px 24px}
-.pitch .try{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin-top:28px;font-size:16px} .pitch .try span{flex:1 1 240px;max-width:24em}
-footer .try{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
+.hero{overflow:hidden;text-align:center;padding-top:clamp(44px,7vh,92px)}
+.hero .in{position:relative;z-index:1}.hero .lead{margin:22px auto 0}
+.hero .try{margin-top:28px}.hero .small{margin:14px auto 0;font-size:16px;max-width:38em}
+.trio{--p:0;display:flex;align-items:flex-start;justify-content:center;height:clamp(430px,68vh,720px);margin-top:clamp(36px,6vh,64px)}
+.trio .phone{--w:clamp(196px,24vw,316px)}
+.trio .phone:nth-child(2){z-index:2;transform:translateY(calc(var(--p)*-50px))}
+.trio .phone:nth-child(1){transform:translate(calc(16% - var(--p)*46%),calc(64px - var(--p)*20px)) rotate(calc(-5deg - var(--p)*7deg))}
+.trio .phone:nth-child(3){transform:translate(calc(-16% + var(--p)*46%),calc(64px - var(--p)*20px)) rotate(calc(5deg + var(--p)*7deg))}
+.crimp{height:22px;background:var(--crimp);position:relative;z-index:3}
 
-.dial{background:#f3f8ef;border-radius:28px;padding:clamp(22px,3vw,36px)} .dial .pick{padding:0;justify-content:center;margin-top:18px}
-.pour .dial p{margin:0;max-width:none} .dial .ml{text-align:center;font-size:26px;font-weight:600;line-height:1.2} .dial .ml output{font-size:72px;line-height:1;letter-spacing:-.03em} .dial .ml small{display:block;font-size:17px;font-weight:400;color:var(--soft)}
-.dial input{appearance:none;-webkit-appearance:none;display:block;width:100%;height:64px;margin:14px 0 0;background:none;cursor:grab;touch-action:pan-y}
-.dial input:active{cursor:grabbing}
-.dial input::-webkit-slider-runnable-track{height:64px;background:linear-gradient(90deg,var(--green) 2px,#0000 2px) 5px 50%/calc((100% - 12px)/5) 40px repeat-x,linear-gradient(90deg,#15211c55 2px,#0000 2px) 5px 50%/calc((100% - 12px)/25) 20px repeat-x}
-.dial input::-moz-range-track{height:64px;background:linear-gradient(90deg,var(--green) 2px,#0000 2px) 5px 50%/calc((100% - 12px)/5) 40px repeat-x,linear-gradient(90deg,#15211c55 2px,#0000 2px) 5px 50%/calc((100% - 12px)/25) 20px repeat-x}
-.dial input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:64px;border-radius:6px;background:var(--mango);border:1.5px solid var(--ink)}
-.dial input::-moz-range-thumb{box-sizing:border-box;width:12px;height:64px;border-radius:6px;background:var(--mango);border:1.5px solid var(--ink)}
-.ends{display:flex;justify-content:space-between;font-size:15px;color:var(--soft)} .ends span{width:12px;display:flex;justify-content:center}
-.sums{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px} .sums div{background:#fff;border-radius:18px;padding:16px 20px} .sums span{display:block;color:var(--soft);line-height:1.3} .sums b{font-size:clamp(30px,3.4vw,44px);font-weight:600;line-height:1.15;letter-spacing:-.02em;white-space:nowrap}
-.pour .dial .sum{font-size:16px;color:var(--soft);margin-top:14px;text-align:center}
-.ways{background:#f3f8ef} .pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:clamp(32px,4vw,52px)} .pair>div{border-radius:28px;padding:clamp(26px,3.4vw,44px);display:flex;flex-direction:column;align-items:flex-start}
-.pair h3{font-size:clamp(26px,2.6vw,34px);line-height:1.1;margin-bottom:10px} .pair ul{padding:0 0 0 1.1em;margin:18px 0 28px} .pair li{padding:5px 0} .pair .open{margin-top:auto}
-.pair .web{background:var(--green);color:#fff} .pair .droid{background:#fff}
+/* Scenes stay on screen while you scroll through them. Only with .move. */
+.pin{position:relative}
+.grew .wall{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;max-width:1100px;margin:48px auto 0;padding-inline:var(--gut)}
+.grew .wall img{border-radius:9%/4.5%;box-shadow:0 0 0 1px #0002}
+.grew .say{text-align:center;padding:72px var(--gut) 0}.grew .say p{margin:20px auto 0}
+.grew .veil{display:none}.grew .then{padding-bottom:72px}
+.duo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:center;padding-block:80px}
+.duo .phone{--w:min(340px,38svh)}.duo>.phone{justify-self:center}.duo.flip{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.duo.flip .phone{order:-1}
+.duo h2{font-size:clamp(38px,4.6vw,64px)}.duo h2+.lead{margin-top:20px}
+.tongues{display:grid;justify-items:start;margin-top:32px}
+.tongues button{background:none;border:0;padding:4px 0;cursor:pointer;font-weight:600;font-size:clamp(30px,3.6vw,52px);line-height:1.3;color:#6f8077;transition:color .4s,transform .5s var(--ease);transform-origin:0 50%}
+.tongues button[aria-pressed=true]{color:var(--leaf);transform:translateX(18px)}
+.steps{display:grid;gap:44px}.steps h2+p{margin-top:20px}.steps .quote{font-size:clamp(24px,2.5vw,34px);line-height:1.35;font-weight:600;color:var(--leaf);margin-top:26px}
+.steps .small{font-size:16px;color:var(--soft);margin-top:14px}
+.much{text-align:center}.much .pin{overflow:hidden}.much .in{padding-block:80px}
+.much .ml{font-weight:700;letter-spacing:-.05em;font-size:clamp(130px,27vw,400px);line-height:.95;font-variant-numeric:tabular-nums;margin-top:12px}.much .ml small{font-size:.24em;letter-spacing:-.02em;margin-left:.12em}
+.rule{height:92px;position:relative;margin-top:6px;display:none}.rule div{position:absolute;left:50%;top:0;height:60px;will-change:transform}
+.rule i{position:absolute;bottom:0;width:3px;margin-left:-1.5px;height:26px;background:#7d5500;border-radius:2px}.rule i.k{height:44px;background:var(--leaf)}
+.rule span{position:absolute;top:66px;transform:translateX(-50%);font-size:16px;font-weight:600}.rule::after{content:"";position:absolute;left:50%;top:-8px;width:12px;height:76px;margin-left:-6px;border-radius:9px;background:var(--leaf)}
+.sums{display:flex;justify-content:center;gap:clamp(36px,8vw,120px);margin-top:20px}.sums b{display:block;font-size:clamp(34px,4.6vw,64px);line-height:1.1;font-variant-numeric:tabular-nums}.much .note{margin:20px auto 0;max-width:36em}
+.go .pin{overflow:hidden}.go .in{position:relative;padding-block:80px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px 60px;align-items:center}
+.go svg{width:100%;height:auto;max-height:76svh;overflow:visible}.go path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.km{font-weight:700;font-size:clamp(84px,12vw,184px);line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:26px}.km small{font-size:.32em;letter-spacing:-.02em}
+.nums{display:flex;gap:clamp(24px,4vw,56px);margin-top:18px}.nums b{display:block;font-size:clamp(26px,2.8vw,40px);line-height:1.15;font-variant-numeric:tabular-nums}.nums span{color:#b9c9bf;font-size:16px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(28px,5vw,72px)}.facts h3{font-size:clamp(24px,2.3vw,32px);margin-bottom:8px;letter-spacing:-.01em}
+.dark.after{padding-top:20px}
+.mon .in{padding-block:80px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:40px clamp(32px,6vw,100px);align-items:center}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,.7vw,9px);max-width:min(620px,84svh);width:100%;justify-self:center;font-variant-numeric:tabular-nums}
+.cal>*{aspect-ratio:1/1.08;border-radius:24%/22%;border:1.5px solid var(--line);display:grid;place-content:center;text-align:center;font-size:clamp(12px,1.2vw,16px);line-height:1.25;font-weight:600;color:var(--soft);background:#fff}
+.cal .d{background:var(--leaf);border-color:var(--leaf);color:#fff}.cal .s{background:var(--mango);border-color:var(--mango);color:var(--ink)}.cal .gap{border:0;background:none}.cal .wk{aspect-ratio:auto;border:0;background:none;font-weight:400;padding-bottom:4px;font-size:14px}
+.tot{font-size:clamp(72px,9vw,140px);font-weight:700;letter-spacing:-.045em;line-height:1;margin-top:28px;font-variant-numeric:tabular-nums;white-space:nowrap}.tot small{font-size:.32em;letter-spacing:-.01em}
+.key{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:16px;margin-top:20px}.key i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:8px;vertical-align:-1px;border:1.5px solid var(--line)}
+.vow .in{padding-block:100px}.vow .big{font-weight:600;font-size:clamp(30px,4.7vw,68px);line-height:1.16;letter-spacing:-.02em;max-width:19em;margin-top:32px;text-wrap:wrap}.vow h2{color:var(--mango)}
+.leaves{border-top:1px solid #ffffff40;padding-top:40px}.green.after{padding-top:0}
 
-.pour{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(36px,7vw,100px);align-items:center}
-.pour p{font-size:20px;margin-top:20px;max-width:28em}
+.gal{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:44px max(var(--gut),calc((100vw - 1240px)/2 + var(--gut))) 24px;scroll-padding-inline:max(var(--gut),calc((100vw - 1240px)/2 + var(--gut)));scrollbar-width:none}.gal::-webkit-scrollbar{display:none}
+.gal li{scroll-snap-align:start;flex:0 0 min(348px,82vw);min-height:500px;border-radius:30px;padding:30px;display:flex;flex-direction:column;background:#fff;overflow:hidden}
+.gal h3{font-size:28px;letter-spacing:-.015em;margin-bottom:10px}.gal p{font-size:17px}.gal .pic{margin-top:auto;padding-top:26px}
+.gal .y{background:var(--mango)}.gal .g{background:var(--leaf);color:#fff}.gal .n{background:var(--night);color:#fff}
+.arrows{display:flex;gap:12px;justify-content:flex-end}.arrows button{width:52px;height:52px;border-radius:50%;border:0;background:var(--pale);cursor:pointer;display:grid;place-items:center}.arrows button:disabled{opacity:.4;cursor:default}
+.date{font-size:clamp(44px,13vw,56px);white-space:nowrap;font-weight:700;line-height:1;letter-spacing:-.03em}.bar{height:14px;border-radius:9px;background:#0002;margin-top:18px;overflow:hidden}.bar i{display:block;height:100%;width:76%;background:var(--leaf);border-radius:9px}
+.marks{display:flex;gap:18px}.marks i{width:96px;height:96px;border:7px solid #15803d;border-radius:12px;display:grid;place-items:center}.marks i::after{content:"";width:46px;height:46px;border-radius:50%;background:#15803d}.marks i+i{border-color:#7a3b12}.marks i+i::after{border-radius:0;background:#7a3b12;clip-path:polygon(50% 4%,100% 96%,0 96%)}
+.nut{background:var(--amber);border-radius:18px;padding:18px 20px;font-weight:600;font-size:19px;line-height:1.35}.nut+.nut{margin-top:10px;background:var(--pale);font-weight:400}
+.mini{height:228px;margin-bottom:-60px;border:7px solid #46534c;border-radius:34px;background:#26322c;display:grid;align-content:end;padding:0 12px 50px}.mini div{background:var(--mango);color:var(--ink);border-radius:22px;padding:16px;font-weight:600;display:flex;justify-content:space-between;align-items:center}.mini i{width:44px;height:44px;border-radius:50%;background:#fff;border:4px solid var(--leaf)}
+.waves{display:flex;align-items:center;gap:7px;height:150px}.waves i{flex:1;border-radius:9px;background:var(--leaf);height:var(--h)}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.shots i{aspect-ratio:1;border-radius:14px;background:repeating-linear-gradient(#9db3a5 0 3px,transparent 3px 11px) 50% 50%/62% 62% no-repeat var(--pale)}.shots i:first-child{background-color:var(--mango)}
+.abc div{display:flex;gap:16px;align-items:center;padding:12px 0;border-top:1px solid #ffffff30;font-size:17px;line-height:1.3}.abc b{font-size:38px;line-height:1;color:var(--mango);width:30px}
 
-.ask{background:var(--green);color:#fff}
-.ask .in{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:clamp(40px,8vw,120px);align-items:center}
-.ask .lead{font-size:20px;color:#c9dbd2;margin-top:20px;max-width:34em}
-.ask .q{font-size:clamp(28px,3.4vw,42px);line-height:1.35;font-weight:500;color:var(--mango)}
-.ask .a{font-size:21px;line-height:1.55} .ask .en{color:#c9dbd2;margin-top:14px;font-size:18px}
-.ask .turn{border-top:1px solid #47695d;padding-top:24px;margin-top:32px}
-.ask figure{margin:0} .ask iframe{display:block;width:100%;aspect-ratio:9/19.5;border:0;border-radius:32px;background:#0e1311;box-shadow:0 0 0 8px #0e1311} .ask figcaption{margin-top:22px;font-size:16px;color:#c9dbd2;text-align:center}
+.all{columns:4 230px;column-gap:40px;margin-top:56px}.all div{break-inside:avoid;padding-bottom:44px}.all h3{font-size:26px;letter-spacing:-.01em}.all small{display:block;color:var(--soft);font-size:15px;margin:2px 0 12px}.all li{padding:9px 0;border-top:1px solid var(--line);font-size:17px;line-height:1.35}
+.show{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:clamp(24px,4vw,56px);align-items:center}.show figure{width:min(290px,78vw)}.show video,.show iframe{width:100%;aspect-ratio:9/16;height:auto;border:0;border-radius:26px;background:#1a221e;display:block}.show figcaption{font-size:15px;color:#b9c9bf;margin-top:12px;min-height:3em}.show .lead{margin-top:20px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:48px}.pair>div{border-radius:34px;padding:clamp(28px,4vw,52px);display:flex;flex-direction:column;align-items:flex-start;gap:14px}.pair h3{font-size:clamp(30px,3vw,42px);letter-spacing:-.02em}.pair .open{margin-top:auto}.pair .end{margin-top:auto;font-weight:600}
+.plan{border-top:1px solid var(--line);margin-top:72px}.plan div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:6px 40px;padding:22px 0;border-bottom:1px solid var(--line)}.plan dt{font-weight:600;font-size:21px}
+footer .in{padding-block:clamp(72px,10vw,140px) 48px}footer .try{margin-top:28px;display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center}footer .fine{margin-top:80px;display:grid;grid-template-columns:1fr 1fr;gap:20px 48px;font-size:16px}
 
-.film{background:var(--mango)} .film .in{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:clamp(40px,8vw,120px);align-items:center} .film p{font-size:20px;margin-top:20px;max-width:30em} .film video{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:32px;background:#0e1311;box-shadow:0 0 0 8px #0e1311}
-.more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(40px,7vw,100px);margin-top:clamp(40px,5vw,64px)}
-.more p{margin-top:6px;color:var(--soft);max-width:32em}
-.plan{border-top:1px solid var(--line)}
-.plan .note{font-size:20px;margin-top:20px;max-width:36em}
-.plan dl{margin-top:clamp(32px,4vw,52px)}
-.plan dl>div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:6px 32px;padding:24px 0;border-top:1px solid var(--line)}
-.plan dt{font-size:22px;font-weight:600;line-height:1.35} .plan dd{font-size:20px;max-width:36em}
-/* the tour: a pack, a phone, and print that travels between them. --u is one design pixel. */
-.tour{background:#f3f8ef;overflow:hidden}
-.tour .in{display:grid;grid-template-columns:minmax(0,300px) minmax(0,840px);gap:28px clamp(24px,5vw,60px);align-items:start}
-.tour h2{grid-column:1/-1}
-.steps{list-style:none;margin:0;padding:0;min-height:560px}
-.steps li{border-top:1px solid #cbd8ce}
-.steps button{display:block;width:100%;font:inherit;font-weight:500;line-height:1.3;text-align:left;color:var(--soft);background:none;border:0;padding:9px 0;min-height:42px;cursor:pointer}
-.steps button:hover,.steps .on button{color:var(--ink)} .steps .on button{font-weight:600;font-size:21px}
-.steps p{padding-bottom:14px;line-height:1.45}
-.js .steps li:not(.on) p{display:none}
-.steps i{display:block;height:3px;margin-top:-2px;background:var(--mango);transform:scaleX(0);transform-origin:0 0} .steps li:not(.on) i{display:none}
-.ctl{display:flex;gap:8px;margin-top:14px}
-.ctl button{font:inherit;font-weight:600;line-height:1.2;min-height:46px;padding:4px 20px;border:1.5px solid var(--green);border-radius:23px;background:none;color:var(--green);cursor:pointer} .ctl #play{background:var(--green);color:#fff;min-width:96px}
-.view{container-type:inline-size;display:none} .js .view{display:block}
-.stage{--u:calc(100cqw / 840);position:relative;height:calc(var(--u)*620);font-size:calc(var(--u)*15);line-height:1.35;user-select:none}
-.bag{position:absolute;left:calc(var(--u)*50);top:calc(var(--u)*40);width:calc(var(--u)*350);height:calc(var(--u)*540);background:var(--mango);padding:calc(var(--u)*44) calc(var(--u)*24);box-shadow:0 calc(var(--u)*24) calc(var(--u)*36) calc(var(--u)*-18) #3d2a0099;will-change:transform}
-.bag::before,.bag::after{content:"";position:absolute;left:0;right:0;height:calc(var(--u)*20);background:repeating-linear-gradient(90deg,#d99200 0 2px,#ffcb57 2px 5px,var(--mango) 5px 9px)}
-.bag::before{top:0;border-bottom:1px solid #d99200} .bag::after{bottom:0;border-top:1px solid #d99200}
-.bag b{font-weight:700} .bag>div{margin-bottom:calc(var(--u)*13)}
-.bag .name{display:flex;justify-content:space-between;align-items:center;font-size:calc(var(--u)*27);font-weight:700;line-height:1.1}
-.veg{width:calc(var(--u)*30);height:calc(var(--u)*30);border:calc(var(--u)*2.5) solid #0b7a34;background:#fff;display:grid;place-items:center} .veg::after{content:"";width:54%;height:54%;border-radius:50%;background:#0b7a34}
-.bag table{border-collapse:collapse;width:100%;border:calc(var(--u)*2) solid var(--ink)} .bag td{padding:calc(var(--u)*4) calc(var(--u)*8);border-top:1px solid var(--ink)} .bag td+td{border-left:1px solid var(--ink);width:36%}
-.bag .stamp{font-family:ui-monospace,Consolas,monospace;font-size:calc(var(--u)*14);letter-spacing:.02em}
-.fit{width:max-content;max-width:100%}
-.mark{position:absolute;left:0;top:0;pointer-events:none}
-.mark span{position:absolute;width:calc(var(--u)*24);height:calc(var(--u)*24);border:calc(var(--u)*4) solid #fff;filter:drop-shadow(0 0 1px #0009)}
-.mark span:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:calc(var(--u)*9)} .mark span:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-top-right-radius:calc(var(--u)*9)}
-.mark span:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-bottom-left-radius:calc(var(--u)*9)} .mark span:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-bottom-right-radius:calc(var(--u)*9)}
-.ring{position:absolute;border-radius:calc(var(--u)*46);border:calc(var(--u)*5) solid var(--mango);opacity:0}
-.cell,.ring{left:calc(var(--u)*500);top:calc(var(--u)*20);width:calc(var(--u)*290);height:calc(var(--u)*580)}
-.cell{position:absolute;background:#0e1311;border-radius:calc(var(--u)*38);padding:calc(var(--u)*8);box-shadow:0 calc(var(--u)*26) calc(var(--u)*44) calc(var(--u)*-18) #3d2a0099;will-change:transform}
-.app{position:relative;height:100%;border-radius:calc(var(--u)*31);overflow:hidden;background:#f3f8ef}
-.app header{background:var(--mango);display:flex;gap:calc(var(--u)*7);align-items:center;padding:calc(var(--u)*26) calc(var(--u)*16) calc(var(--u)*8);font-weight:700;font-size:calc(var(--u)*19)}
-.app header i{display:grid;place-items:center;width:calc(var(--u)*28);height:calc(var(--u)*28);border-radius:calc(var(--u)*8);background:var(--green);color:#fff} .app header svg{width:62%}
-.app header span{margin-left:auto;background:#fff;font-size:calc(var(--u)*14);font-weight:600;border-radius:9em;padding:calc(var(--u)*5) calc(var(--u)*12)}
-.app header+div{height:calc(var(--u)*9);background:repeating-linear-gradient(90deg,#d99200 0 2px,#ffcb57 2px 5px,var(--mango) 5px 9px);border-bottom:1px solid #d99200}
-.pane{position:absolute;inset:calc(var(--u)*78) 0 0;padding:calc(var(--u)*14) calc(var(--u)*16);opacity:0;visibility:hidden;font-size:calc(var(--u)*17)}
-.pane h4{margin:0;font-size:calc(var(--u)*16.5);font-weight:600;color:var(--soft)} .pane small{display:block;font-size:calc(var(--u)*14);color:var(--soft)}
-.pane .sec{background:#fff;border-radius:calc(var(--u)*14);padding:calc(var(--u)*11) calc(var(--u)*14);margin-bottom:calc(var(--u)*9)} .pane.cam{background:#0e1311;top:calc(var(--u)*71);padding-top:calc(var(--u)*21)} .pane.cam :is(h4,.wait){color:#fff}
-.pane .big{font-size:calc(var(--u)*58);font-weight:600;line-height:1.05;letter-spacing:-.03em} .pane .mid{font-size:calc(var(--u)*33);font-weight:600;line-height:1.15;letter-spacing:-.01em}
-.pane .row{display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*10)}
-.pane .pale{background:#ffe7b5;border-radius:calc(var(--u)*12);padding:calc(var(--u)*11) calc(var(--u)*14);margin-bottom:calc(var(--u)*12)} .pane .pale h4{color:#68480a}
-.pane .btn{border:1.5px solid var(--green);border-radius:9em;text-align:center;font-weight:600;padding:calc(var(--u)*8);color:var(--green)} .pane .btn.full{background:var(--green);color:#fff}
-.gauge{height:calc(var(--u)*22);background:#ffe0a0;margin:calc(var(--u)*10) 0 calc(var(--u)*4)} .gauge i{display:block;height:100%;background:var(--mango);transform-origin:0 0}
-.lens{position:relative;height:calc(var(--u)*330);border-radius:calc(var(--u)*20);background:#6b5a4a;overflow:hidden;margin:calc(var(--u)*10) 0} .lens .mini{position:absolute;inset:9% 17%;background:var(--mango);transform:rotate(-3deg);padding:calc(var(--u)*22) calc(var(--u)*14)}
-.lens .mini i{display:block;height:calc(var(--u)*6);margin-bottom:calc(var(--u)*11);background:#15211c;opacity:.75} .lens .scan{position:absolute;inset:0 0 auto;height:calc(var(--u)*3);background:#fff;box-shadow:0 0 calc(var(--u)*18) calc(var(--u)*6) #ffffff66} .lens .flash{position:absolute;inset:0;background:#fff;opacity:0}
-.shut{width:calc(var(--u)*54);height:calc(var(--u)*54);border-radius:50%;margin:0 auto;display:grid;place-items:center;background:var(--mango);border:calc(var(--u)*2.5) solid #0e1311;box-shadow:0 0 0 calc(var(--u)*2.5) #fff} .shut svg{width:50%}
-.cal{display:grid;grid-template-columns:repeat(6,1fr);gap:calc(var(--u)*4);margin:calc(var(--u)*10) 0 calc(var(--u)*6)} .cal span{background:#ffe0a0;text-align:center;font-size:calc(var(--u)*13);font-weight:600;padding:calc(var(--u)*7) 0;position:relative;overflow:hidden} .cal i{position:absolute;inset:0;background:var(--mango);transform-origin:0 0} .cal em{position:relative;font-style:normal}
-.who{display:grid;grid-template-columns:auto 1fr;gap:0 calc(var(--u)*10);align-items:center;margin-top:calc(var(--u)*14)} .who>b{color:#fff;border-radius:calc(var(--u)*9);padding:calc(var(--u)*3) calc(var(--u)*11);font-size:calc(var(--u)*17)} .who strong{font-weight:600} .who div{grid-column:1/-1;margin-top:calc(var(--u)*7);padding-left:calc(var(--u)*10);border-left:calc(var(--u)*4) solid}
-.bub{background:var(--green);color:var(--mango);font-weight:600;font-size:calc(var(--u)*18);border-radius:calc(var(--u)*18) calc(var(--u)*18) calc(var(--u)*4);padding:calc(var(--u)*11) calc(var(--u)*15);margin:0 0 calc(var(--u)*14) calc(var(--u)*26)}
-.bar2{position:absolute;inset:auto 0 0;background:#fff;border-top:1px solid #cbd8ce;padding:calc(var(--u)*12) calc(var(--u)*16);display:flex;align-items:center;gap:calc(var(--u)*10)} .wave{flex:1;height:calc(var(--u)*44);border-radius:9em;background:#f3f8ef;display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*4)} .wave i{width:calc(var(--u)*4);height:calc(var(--u)*30);border-radius:9em;background:var(--green)}
-.mic{width:calc(var(--u)*48);height:calc(var(--u)*48);border-radius:50%;background:var(--green);display:grid;place-items:center} .mic svg{width:55%}
-.read{font-size:calc(var(--u)*21);line-height:1.6} .read span{border-radius:calc(var(--u)*5);padding:0 calc(var(--u)*3)}
-.shot{background:var(--mango);padding:calc(var(--u)*12);position:relative;font-size:calc(var(--u)*13)} .shot table{border-collapse:collapse;width:100%;border:1.5px solid} .shot td{border-top:1px solid;padding:calc(var(--u)*5) calc(var(--u)*8)} .shot td+td{border-left:1px solid} .shot .box{position:absolute;border:calc(var(--u)*3) solid #c62828;outline:calc(var(--u)*2) solid #fff;border-radius:calc(var(--u)*6)}
-.fly{position:absolute;left:0;top:0;background:#fff;color:var(--ink);font-weight:600;padding:calc(var(--u)*5) calc(var(--u)*11);border-radius:calc(var(--u)*7);box-shadow:0 calc(var(--u)*8) calc(var(--u)*18) #3d2a0055;white-space:nowrap;opacity:0;will-change:transform}
-footer{background:var(--mango);padding:clamp(48px,6vw,80px) var(--gut)}
-footer .in{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px clamp(40px,7vw,100px);align-items:end}
-footer h2{margin-bottom:22px}
-footer p{font-size:17px} footer p+p{margin-top:10px}
-@media(max-width:860px){
- .hero{grid-template-columns:var(--gut) minmax(0,1fr) var(--gut)}
- .pitch{grid-area:1/2;padding:20px 0 36px} .pitch p{font-size:19px} .pack{grid-area:2/1/5/-1}
- .phone{grid-area:2/2;justify-self:center;margin-block:58px 0} .pick{grid-area:3/2;justify-content:center;padding:24px 0 0} .print{grid-area:4/2;padding:36px 0 40px}
- .pour,.pair,.ask .in,.film .in,.more,.plan dl>div,footer .in{grid-template-columns:minmax(0,1fr)}
- .ask .in{gap:28px} .more{gap:28px} .ask .in,.film .in{gap:52px} .film video{width:min(100%,300px);justify-self:center} .ask figure{width:min(100%,300px);justify-self:center}
- .tour .in{grid-template-columns:minmax(0,1fr);gap:18px} .steps{min-height:0;order:1} .js .steps{min-height:176px} .js .steps li:not(.on){display:none} .js .steps li{border:0} .steps .on button{font-size:23px;padding-top:0} .steps i{margin:0 0 10px}
- .view{order:2} .stage{--u:calc(100cqw / 390);height:calc(var(--u)*600);margin-inline:calc(var(--gut)*-1);padding:0;overflow:hidden} .bag{left:calc(var(--u)*20);top:calc(var(--u)*24)} .cell,.ring{left:calc(var(--u)*50);top:calc(var(--u)*10)} .ctl{order:3;justify-content:center;margin:0} .tour .side{display:contents}
+.proof{display:grid;justify-items:center;align-items:center;gap:40px;width:100%}
+.tag{width:min(430px,100%);background:#fff;border:2px solid var(--ink);border-radius:10px;padding:24px 26px;font-size:18px;line-height:1.4}.tag b{font-size:30px;display:block;margin-bottom:8px}.tag p{margin:8px 0}.tag .row{display:flex;justify-content:space-between;border-top:1px solid var(--ink);padding:7px 0}.tag .head{font-weight:600;border-top-width:5px;margin-top:14px}.tag mark{background:none;color:inherit;border-radius:6px;padding:1px 7px;margin:0 -7px;transition:background .5s}
+
+.lock{height:clamp(76px,13svh,130px);width:auto;margin-bottom:24px;justify-self:start;overflow:visible}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:clamp(48px,7vw,96px)}.sides>div{border-radius:34px;padding:clamp(26px,3.6vw,48px)}.keep{background:var(--mango);color:var(--ink)}.goes{background:#0c2c22}
+.sides h3{font-size:clamp(28px,3vw,42px);letter-spacing:-.02em;margin-bottom:18px}.sides li{padding:11px 0;border-top:1px solid #ffffff2e;font-size:19px;line-height:1.35}.keep li{border-color:#0000002b;font-weight:600}.sides p{margin-top:18px;font-size:17px}
+.path{display:flex;align-items:center;gap:14px;margin-top:44px;font-weight:600;font-size:clamp(17px,2vw,26px)}.path span{background:var(--pale);border-radius:20px;padding:20px clamp(16px,2.6vw,36px);text-align:center}.path span:nth-of-type(2){background:var(--leaf);color:#fff}.path span:last-child{background:var(--mango)}
+.path i{flex:1;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--leaf) 45%,transparent 0) 0 0/16px 100%}.parts{margin-top:44px}.parts dt{font-size:clamp(22px,2.4vw,32px);line-height:1.2;letter-spacing:-.01em}.parts dd{font-size:19px}
+
+/* Motion */
+.move .path i{animation:flow 1s linear infinite}@keyframes flow{to{background-position:16px 0}}
+.move .proof{height:100%}.move .proof>*{grid-area:1/1;transition:transform 1s var(--ease),opacity .6s}
+.move .proof .tag{transform:scale(.34)}.move .proof[data-n="1"] .tag{transform:none}.move .proof[data-n="1"] mark{background:var(--mango)}
+.move .proof[data-n="2"] .tag{transform:translateY(26%) rotate(14deg) scale(.7);opacity:.35}.move .proof[data-n="3"] .tag{transform:translateY(60%) rotate(24deg) scale(.4);opacity:0}
+.move .proof .phone{transform:translateY(110%);opacity:0}.move .proof[data-n="3"] .phone{transform:none;opacity:1}
+.move .scene{height:calc(var(--n)*100vh)}.move .scene>.pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.move .duo,.move .much .in,.move .go .in,.move .mon .in,.move .vow .in{height:100%;padding-block:64px 24px}
+.move .stack img{transition:opacity .4s}.move .stack.quick img{transition-duration:.18s}
+.move .steps{gap:0}.move .steps>*{grid-area:1/1;align-self:center;opacity:0;visibility:hidden;transform:translateY(36px);transition:opacity .4s,transform .6s var(--ease),visibility 0s .4s}
+.move .steps>.past{transform:translateY(-36px)}.move .steps>.on{opacity:1;visibility:visible;transform:none;transition-delay:.12s,.12s,0s}
+.move .rule{display:block}.move .much .in{display:grid;align-content:center}
+.move .cal .c{opacity:.0;transform:scale(.4);transition:opacity .3s,transform .5s var(--ease)}.move .cal .c.on{opacity:1;transform:none}
+.move .vow .in{display:grid;align-content:center}.move .vow .big span{opacity:.22;transition:opacity .35s}.move .vow .big span.on{opacity:1}
+.move .grew .pin{background:var(--paper)}
+.move .grew .wall{--w:max(17vw,17.6svh);position:absolute;left:50%;top:50%;width:calc(var(--w)*5 + 80px);max-width:none;margin:0;padding:0;gap:20px;grid-template-columns:repeat(5,var(--w));transform:translate(-50%,-50%) translateY(var(--y,0)) scale(var(--s,1));will-change:transform}
+.move .grew .wall img:nth-child(5n+2),.move .grew .wall img:nth-child(5n+4){translate:0 -7%}.move .grew .wall img:nth-child(5n+1),.move .grew .wall img:nth-child(5n){translate:0 7%}
+.move .grew .wall img:not(.first){opacity:var(--o,0)}
+.move .grew .say{position:absolute;inset:0;z-index:3;padding-top:max(92px,12svh)}
+.move .grew .veil{display:block;position:absolute;inset:0;z-index:2;background:var(--leaf);opacity:0}
+.move .grew .then{display:grid;align-content:center;padding-block:0;color:#fff;opacity:0;pointer-events:none}
+.move .rise{opacity:.15;transform:translateY(48px);transition:opacity .8s,transform 1s var(--ease)}.move .rise.on{opacity:1;transform:none}
+.move .trio .phone{animation:up 1.1s var(--ease) backwards}.move .trio .phone:nth-child(1){animation-delay:.15s}.move .trio .phone:nth-child(3){animation-delay:.25s}
+@keyframes up{from{opacity:0;translate:0 160px}}
+@media(max-width:1000px){.show{grid-template-columns:auto auto;justify-content:center}.show>div{grid-column:1/-1}}
+@media(max-width:800px){
+nav .in{gap:16px}nav .in>a:not(.open){display:none}
+.trio{height:clamp(330px,52vh,460px)}.trio .phone{--w:clamp(150px,46vw,220px);margin-inline:-26px}
+.duo,.duo.flip{grid-template-columns:minmax(0,1fr);justify-items:center;gap:28px}.duo>div:not(.phone){width:100%}.duo.flip .phone{order:0}
+.move .duo{padding-block:84px 0;grid-template-rows:auto minmax(0,1fr);align-items:start;gap:22px}.duo .phone{--w:min(66vw,300px)}
+.proof{align-items:start}.tag{font-size:16px;padding:16px 18px;line-height:1.3}.tag b{font-size:24px;margin-bottom:4px}.tag p{margin:5px 0}.tag .row{padding:4px 0}.move .proof .tag{transform-origin:50% 0}.duo h2{font-size:clamp(34px,9.6vw,54px)}.duo .lead{font-size:18px}.duo h2+.lead,.steps h2+p{margin-top:12px}.steps .quote{margin-top:14px;font-size:21px}.steps .small{margin-top:10px}.move .steps>*{align-self:start}
+.tongues{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:14px}.tongues button{font-size:23px;min-height:44px}.tongues button[aria-pressed=true]{transform:none;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.3em;text-decoration-color:var(--mango)}
+.go .in,.mon .in{grid-template-columns:minmax(0,1fr)}.move .go .in{align-content:center;gap:16px}.go svg{max-height:36svh}.km{margin-top:14px}
+.move .mon .in{align-content:center;gap:22px}.cal{max-width:min(460px,50svh)}.tot{margin-top:14px}.mon .lead{font-size:17px}
+.facts,.pair,.sides,footer .fine{grid-template-columns:minmax(0,1fr)}.plan div{grid-template-columns:minmax(0,1fr)}
 }
-@media(max-width:350px){.screen{font-size:15px} .head{padding-inline:10px} .head>i{display:none} .acts span{padding:6px 12px} .screen .acts span:first-child svg{display:none} .tile .top b{font-size:44px}}
-@media(max-width:560px){nav .jump{display:none} nav a.open{padding:8px 18px}}
+@media(max-width:480px){h1{font-size:clamp(32px,10.4vw,44px)}}
+@media(max-width:620px){.path{gap:8px}.path span{padding:14px 10px;line-height:1.2}.path i{min-width:16px}.lock{height:64px;margin-bottom:14px}.show{grid-template-columns:minmax(0,1fr);justify-items:center}.show figcaption{min-height:0}.gal li{min-height:470px;padding:26px}.nums{gap:22px}.all{columns:1}.grew .wall{gap:6px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-</style></head><body>
-<nav><div class="in"><b>Uttachathu</b><a class="jump" href="#tour">How it works</a><a class="open" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a></div></nav>
-<main>
-<div class="hero">
-  <div class="pitch">
-    <h1>Know what’s in the packet, in your own language.</h1>
-    <p>Uttachathu reads the small English print on packaged food and shows it to you in Tamil, Telugu, Hindi or Kannada. Then you can ask it questions.</p>
-    <p class="try"><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a><span>Works in your phone’s browser, with nothing to install. For now, you need an access code from the team.</span></p>
-  </div>
-  <div class="pack"></div>
-  <div class="print">
-    <p><b>Ingredients:</b> Water, milk, sugar, acidity regulator (INS 330), colour (INS 110)</p>
-    <p><b>May contain peanuts</b></p>
-    <table><tr><th>Nutrition information</th><th>Per 100 ml</th></tr><tr><td>Energy</td><td>40 kcal</td></tr><tr><td>Protein</td><td>0 g</td></tr><tr><td>Total sugars</td><td>6 g</td></tr></table>
-    <p>Net quantity: 250 ml</p>
-  </div>
-  <div class="pick" role="group" aria-label="Language shown on the phone">
-      <button type="button" data-l="ta" lang="ta" aria-pressed="true">தமிழ்</button><button type="button" data-l="te" lang="te" aria-pressed="false">తెలుగు</button><button type="button" data-l="hi" lang="hi" aria-pressed="false">हिन्दी</button><button type="button" data-l="kn" lang="kn" aria-pressed="false">ಕನ್ನಡ</button><button type="button" data-l="en" aria-pressed="false">English</button>
-    </div>
-  <div class="phone"><div class="screen" id="screen" lang="ta" aria-live="polite">
-    <div class="head"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 12h8"/></svg></i><b lang="en">Uttachathu</b><span><i data-k="letter">அ</i><em data-k="name">தமிழ்</em></span></div>
-    <div class="body">
-    <div class="acts"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4zM15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><em data-k="aloud">எல்லாவற்றையும் வாசி</em></span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></span></div>
-    <div class="tile"><h3 data-k="sugar">மொத்த சர்க்கரை</h3><div class="top"><b>15 g</b><span><em data-k="whole">முழுப் பொட்டலம்</em><br>250 ml</span></div></div>
-    <div class="tile warn"><h3 data-k="all">ஒவ்வாமைத் தகவல்</h3><p data-k="nut">வேர்க்கடலை இருக்கலாம்</p></div>
-    <div class="tile"><h3 data-k="ing">உட்பொருட்கள்</h3><p data-k="list">தண்ணீர், பால், சர்க்கரை, அமிலத்தன்மை சீராக்கி (INS 330), நிறமூட்டி (INS 110)</p></div>
-    </div>
-    <div class="say"><span data-k="askp">இந்தப் பொட்டலம் பற்றிக் கேளுங்கள்</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i></div>
-  </div></div>
+</style>
+<script>if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&innerHeight>=520)document.documentElement.classList.add("move")</script>
+</head><body>
+<nav><div class="in"><b><a href="#top">Uttachathu</a></b><a href="#why">Why</a><a href="#food">Food</a><a href="#activity">Activity</a><a href="#month">Month</a><a href="#privacy">Privacy</a><a href="#inside">Inside</a><a href="#all">All features</a><a class="open" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a></div></nav>
+<main id="top">
+<section class="hero yellow"><div class="in">
+  <h1>Know your food. Track your activity. On your phone.</h1>
+  <p class="lead">Scan a packet and read it in your own language. Add up what you eat. Record your walks, runs and rides. See what it all comes to.</p>
+  <p class="try"><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a></p>
+  <p class="small">Scanning works in your browser, with an access code from the team for now. The whole app runs on Android and is in testing.</p>
 </div>
+<div class="trio"><div class="phone"><img src="shots/read-ta.webp" width="600" height="1301" alt="A food label read in Tamil, with 15 g of sugar in the whole pack" decoding="async"></div><div class="phone"><img src="shots/today-3.webp" width="600" height="1301" alt="Today’s screen, with a deficit of 1,010 kcal" decoding="async"></div><div class="phone"><img src="shots/live-44.webp" width="600" height="1301" alt="A run being recorded, with its route" decoding="async"></div></div>
+<div class="crimp"></div></section>
 
-<section class="band film" id="film"><div class="in">
-  <div><h2>The whole app in half a minute</h2>
-  <p>Scan a pack and read it in your language. Slide to your portion, or type a dish and get an estimate of its calories. Record a walk, run or ride, and see how the month adds up.</p>
-  <p>Your diary stays on your phone. There is no account and no copy online.</p></div>
-  <video src="film.mp4" poster="film.jpg" width="1080" height="1920" controls playsinline preload="none" aria-label="Uttachathu in half a minute. Music, with all words shown on screen."></video>
+<section class="scene why" id="why" style="--n:4.6" data-do="why"><div class="pin"><div class="in duo">
+  <div class="steps">
+    <div data-from="0"><h2>The label is tiny. And it’s in English.</h2><p class="lead">Everything you need to know about a packet is printed on the back. That’s little help if you can’t read it, or the person you cook for can’t.</p></div>
+    <div data-from="1"><h2>Then it gives you maths.</h2><p class="lead">It says 6 g of sugar for 100 ml. The bottle holds 250 ml. Nobody works that out in a shop.</p></div>
+    <div data-from="2"><h2>Then the packet is gone.</h2><p class="lead">So is what it told you. By night, it’s hard to say what you ate, and your walk is in some other app.</p></div>
+    <div data-from="3"><h2>Uttachathu keeps it all together.</h2><p class="lead">It reads the label in your language, does the maths and remembers. Your food and your activity add up in one place, on your phone.</p></div>
+  </div>
+  <div class="proof" data-n="0">
+    <div class="tag" aria-hidden="true"><b>Mango milk</b><p>Ingredients: Water, milk, sugar, acidity regulator (INS 330), colour (INS 110)</p><p>May contain peanuts</p>
+      <div class="row head"><span>Nutrition</span><mark>Per 100 ml</mark></div><div class="row"><span>Energy</span><span>40 kcal</span></div><div class="row"><span>Protein</span><span>0 g</span></div><div class="row"><span>Total sugars</span><mark>6 g</mark></div>
+      <p>Net quantity:&nbsp; <mark>250 ml</mark></p><p>PKD 15/11/26. Best before 6 months from packing.</p></div>
+    <div class="phone"><img src="shots/today-3.webp" width="600" height="1301" alt="Today’s screen, with food and a run added up to a deficit of 1,010 kcal" loading=lazy decoding="async"></div>
+  </div>
+</div></div></section>
+
+<section class="scene grew paper" style="--n:4.2" data-do="wall"><div class="pin">
+  <div class="say first"><h2>It started with a scan.</h2><p class="lead soft">The first version did one thing. It read the small print on a packet and showed it in your language.</p></div>
+  <div class="wall" aria-hidden="true"><img src="shots/packs.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/food-44.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/ask-te.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/month.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/read-hi.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/today-3.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/run.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/read-en.webp" width="600" height="1301" alt="" loading=lazy decoding="async" class="first"><img src="shots/dish-6.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/live-44.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/read-ta.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/moves.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/add.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/ask-en.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/you.webp" width="600" height="1301" alt="" loading=lazy decoding="async"></div>
+  <div class="veil"></div>
+  <div class="say then"><h2>Then it kept growing.</h2><p class="lead">It learned to remember your packs. Then to add up your meals. Then to follow your runs. Now it’s one app for what you eat and how you move.</p></div>
 </div></section>
 
-<section class="band tour" id="tour"><div class="in">
-  <h2>From the pack to your phone</h2>
-  <div class="side"><ol class="steps"><li class=on><button type="button">Scan the label</button><i></i><p>Take a photo of the small print. You agree once, before the first photo, and can add up to six photos of a pack.</p></li><li><button type="button">Sugar in the whole pack</button><i></i><p>The label says 6 g for 100 ml. The app works out 15 g for the 250 ml bottle.</p></li><li><button type="button">Your language</button><i></i><p>The label in Tamil, Telugu, Hindi, Kannada or English.</p></li><li><button type="button">Allergies</button><i></i><p>Allergen warnings stand out, close to the top.</p></li><li><button type="button">How long it will keep</button><i></i><p>It works out the best before date and counts the time left from today.</p></li><li><button type="button">Vegetarian mark and maker</button><i></i><p>It looks for the printed mark, and shows who made the food.</p></li><li><button type="button">What WHO says</button><i></i><p>Ingredients in three groups, based on what WHO publishes. The groups are ours. WHO doesn’t grade ingredients.</p></li><li><button type="button">Ask out loud</button><i></i><p>“My father has diabetes. Can he drink this?” The answer uses the label, and leaves medical advice to a doctor.</p></li><li><button type="button">Hear it read</button><i></i><p>Every part can be read aloud. Here it is in Hindi.</p></li><li><button type="button">Check the original</button><i></i><p>Tap a fact to see where it’s printed on your photo.</p></li></ol>
-  <div class="ctl"><button type="button" id="prev">Back</button><button type="button" id="play">Pause</button><button type="button" id="next">Next</button></div></div>
-  <div class="view"><div class="stage" aria-hidden="true">
-    <div class="bag">
-      <div class="name"><span>Mango milk</span><div class="veg" data-r="veg"></div></div>
-      <div data-r="ing"><b>Ingredients:</b> Water, milk, sugar, acidity regulator (INS 330), colour (INS 110)</div>
-      <div data-r="nut" class="fit"><b>May contain peanuts</b></div>
-      <div data-r="table"><table><tr><td><b>Nutrition</b></td><td><b>Per 100 ml</b></td></tr><tr><td>Energy</td><td>40 kcal</td></tr><tr><td>Protein</td><td>0 g</td></tr><tr data-r="sugar"><td>Total sugars</td><td>6 g</td></tr></table></div>
-      <div>Net quantity: 250 ml</div>
-      <div data-r="date" class="stamp fit">PKD 15/11/26<br>BEST BEFORE 6 MONTHS<br>FROM PACKING</div>
-      <div data-r="maker" class="fit">Made by Example Foods, 12 Market Road, Chennai. Customer care: 1800 000 000</div>
-      <div class="mark"><span></span><span></span><span></span><span></span></div>
-    </div>
-    <div class="ring"></div><div class="ring"></div>
-    <div class="cell"><div class="app"><header><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 12h8"/></svg></i><b>Uttachathu</b><span id="pill">English</span></header><div></div><div class="pane cam"><h4>Scan the food label</h4><div class="lens"><div class="mini"><i style="width:60%"></i><i style="width:100%"></i><i style="width:92%"></i><i style="width:100%"></i><i style="width:70%"></i><i style="width:100%"></i><i style="width:100%"></i><i style="width:45%"></i></div><div class="scan"></div><div class="flash"></div></div><div class="shut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></div><div class="wait" style="text-align:center;margin-top:.5em;font-weight:600">Reading the label…</div></div><div class="pane"><div class="sec"><h4>Total sugars</h4><div class="row"><span class="big" data-land id="grams">15 g</span><small style="text-align:right">This pack<br>250 ml</small></div><div class="gauge"><i id="fill"></i></div><small>Calculated: 6 g × 250 ml ÷ 100 ml</small></div><div data-in="3000" class="sec row"><span>Energy</span><b>100 kcal</b></div><div data-in="3200" class="sec row"><span>Protein</span><b>0 g</b></div></div><div class="pane"><div id="tongue" data-land></div></div><div class="pane"><div class="pale" data-in="1500"><h4>Allergen statement</h4><span data-land style="font-size:1.25em">May contain peanuts</span></div><div data-in="2100" class="btn">Listen</div></div><div class="pane"><h4>Best before</h4><div class="cal"><span><i></i><em>Dec</em></span><span><i></i><em>Jan</em></span><span><i></i><em>Feb</em></span><span><i></i><em>Mar</em></span><span><i></i><em>Apr</em></span><span><i></i><em>May</em></span></div><small>6 months from packing, 15 Nov 2026</small><div class="mid" data-land data-in="3100" style="margin-top:.35em">15 May 2027</div><div class="sec" data-in="3700"><span id="left"></span></div></div><div class="pane"><div class="sec"><h4 data-in="1200">Vegetarian mark</h4><div class="row" style="align-items:center;justify-content:flex-start;margin-top:.5em"><div class="veg" data-land id="veg"></div><span data-in="1900">The pack has the green mark.</span></div></div><div class="sec" data-in="2900"><h4>Made or packed by</h4>EXAMPLE FOODS<br>12 Market Road, Chennai<br>Customer care: 1800 000 000</div></div><div class="pane"><h4>What WHO says</h4><small>WHO does not grade ingredients.</small><span data-land></span><div class="who" data-in="1700"><b style="background:#1f5f8b">A</b><strong>No daily limit needed</strong><div style="border-color:#1f5f8b">Acidity regulator (INS 330)<small></small></div></div><div class="who" data-in="2500"><b style="background:#6a4a8c">B</b><strong>Has a daily limit</strong><div style="border-color:#6a4a8c">Colour (INS 110)<small>Up to 4 mg a day for each kg of body weight</small></div></div><div class="who" data-in="3300"><b style="background:#7a4f1d">C</b><strong>WHO advises limiting</strong><div style="border-color:#7a4f1d">Sugar<small></small></div></div></div><div class="pane"><div class="bub" lang="te" data-in="2500">మా నాన్నకు షుగర్ ఉంది. ఇది తాగొచ్చా?</div><div class="sec" lang="te"><div data-in="3900" style="font-weight:600;font-size:1.15em">మొత్తం ప్యాక్‌లో మొత్తం చక్కెర: 15 గ్రాములు.</div><div data-in="4700" style="margin-top:.6em">ఒక వ్యక్తికి ఏది సురక్షితమో లేబుల్ చెప్పలేదు. దయచేసి డాక్టర్‌ని అడగండి.</div></div><div class="bar2"><div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="mic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div></div></div><div class="pane"><div lang="hi"><h4>सामग्री</h4><div class="read" data-land><span>पानी,</span> <span>दूध,</span> <span>चीनी,</span> <span>अम्लता</span> <span>नियामक</span> <span>(INS 330),</span> <span>रंग</span> <span>(INS 110)</span></div><div class="btn full" style="margin-top:1em">रोकें</div></div></div><div class="pane"><div class="sec"><small>Calculated</small><div class="mid" style="font-size:1.6em;white-space:nowrap">Total sugars: 15 g</div><div class="btn" id="tap" style="margin-top:.7em">Show on the label</div></div><div data-in="1900"><h4 style="margin-bottom:.5em">Original label</h4><div class="shot"><table><tr><td>Nutrition</td><td>Per 100 ml</td></tr><tr><td>Energy</td><td>40 kcal</td></tr><tr><td>Protein</td><td>0 g</td></tr><tr id="proof"><td>Total sugars</td><td>6 g</td></tr></table><div class="box"></div></div></div></div></div></div>
-    <div class="fly"></div>
-  </div></div>
+<section class="scene" id="food" style="--n:4.5" data-do="langs"><div class="pin"><div class="in duo">
+  <div><h2>The small print, in your language.</h2><p class="lead soft">Take a photo of the label. Sugar for the whole pack comes first, then allergens, then everything else.</p>
+  <div class="tongues" role="group" aria-label="Language shown on the phone"><button type="button" lang="en" aria-pressed="true">English</button><button type="button" lang="ta" aria-pressed="false">தமிழ்</button><button type="button" lang="te" aria-pressed="false">తెలుగు</button><button type="button" lang="hi" aria-pressed="false">हिन्दी</button><button type="button" lang="kn" aria-pressed="false">ಕನ್ನಡ</button></div></div>
+  <div class="phone stack" role="img" aria-label="The same label in the chosen language: 15 g of sugar in the whole pack, and may contain peanuts"><img src="shots/read-en.webp" width="600" height="1301" alt="" loading=lazy decoding="async" class="still"><img src="shots/read-ta.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/read-te.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/read-hi.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/read-kn.webp" width="600" height="1301" alt="" loading=lazy decoding="async"></div>
+</div></div></section>
+
+<section class="scene paper" style="--n:3.6" data-do="steps"><div class="pin"><div class="in duo flip">
+  <div class="steps">
+    <div data-from="0"><h2>Ask it out loud.</h2><p class="lead">Hold the mic and ask as you would ask someone in the shop.</p><p class="quote" lang="te">మా నాన్నకు షుగర్ ఉంది. ఇది తాగొచ్చా?</p><p class="small">“My father has diabetes. Can he drink this?”</p></div>
+    <div data-from="1"><h2>Hear the answer.</h2><p class="lead">It gives you what the label says, for the whole pack, and reads it aloud in your language. What is right for your father is a question for his doctor, and it says that too.</p></div>
+    <div data-from="2"><h2>See the proof.</h2><p class="lead">Tap a fact to see where it’s printed on your photo. If the label doesn’t say, neither does the app.</p></div>
+  </div>
+  <div class="phone stack" role="img" aria-label="A question about diabetes, answered with the sugar in the whole pack and a reminder to check with a doctor"><img src="shots/read-te.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/ask-te.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/ask-en.webp" width="600" height="1301" alt="" loading=lazy decoding="async" class="still"></div>
+</div></div></section>
+
+<section class="scene much yellow" style="--n:3" data-do="much"><div class="pin"><div class="in">
+  <h2>How much will you have?</h2>
+  <p class="ml"><span id="ml">250</span><small>ml</small></p>
+  <div class="rule" aria-hidden="true"><div></div></div>
+  <div class="sums"><p><b id="sg">15 g</b>sugar</p><p><b id="en">100 kcal</b>energy</p></div>
+  <p class="note">Labels often give the sugar for 100 ml, but you drink the bottle. Slide the ruler and the app does the sum. For biscuits, count pieces.</p>
+</div></div></section>
+
+<section class="scene paper" style="--n:6" data-do="steps"><div class="pin"><div class="in duo">
+  <div class="steps">
+    <div data-from="0"><h2>No label? Type the dish.</h2><p class="lead">Dosa, rajma chawal, two idlis. Write what you had.</p><p class="small">Only the name of the dish is sent.</p></div>
+    <div data-from="5"><h2>Get its calories.</h2><p class="lead">Sarvam AI estimates them for one piece, bowl or glass. Slide to how much you had. If you know better, change the number.</p></div>
+    <div data-from="7"><h2>Watch the day add up.</h2><p class="lead">Packs you scanned, dishes you typed and the run you went on all land in one place.</p></div>
+    <div data-from="10"><h2>One number for the day.</h2><p class="lead">What your body uses, plus your activity, minus what you ate. That is your deficit or surplus.</p><p class="small">An estimate. Housework and other daily movement are not counted.</p></div>
+  </div>
+  <div class="phone stack quick" role="img" aria-label="Masala dosa is typed and estimated at 255 kcal for one piece. Then the day’s food and run add up to a deficit of 1,010 kcal."><img src="shots/dish-0.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/dish-1.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/dish-2.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/dish-3.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/dish-4.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/dish-5.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/dish-6.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/today-0.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/today-1.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/today-2.webp" width="600" height="1301" alt="" loading=lazy decoding="async"><img src="shots/today-3.webp" width="600" height="1301" alt="" loading=lazy decoding="async" class="still"></div>
+</div></div></section>
+
+<section class="scene go dark" id="activity" style="--n:3.6" data-do="run"><div class="pin"><div class="in">
+  <div><h2>Walk. Run. Ride.</h2><p class="lead soft" style="margin-top:18px">GPS draws your route as you go, even with the screen off.</p>
+  <p class="km"><span id="km">5.20</span> <small>km</small></p>
+  <div class="nums"><p><b id="tm">31:12</b><span>time</span></p><p><b>6:00</b><span>min per km</span></p><p><b id="kc">330</b><span>kcal, about</span></p></div></div>
+  <svg viewBox="30 -14 500 480" aria-hidden="true"><path d="M52 372V160q0-34 32-38l74-10q24-4 26-28l12-62q4-22 26-25l128-15q22-2 30 18l34 72q8 18 28 21l54 9q26 4 23 30l-14 104q-3 22-26 25l-86 11q-20 3-26 23l-20 62q-6 18-24 23l-118 29q-22 5-44 1L72 389" stroke="#26322c" stroke-width="12"/><path id="line" d="M52 372V160q0-34 32-38l74-10q24-4 26-28l12-62q4-22 26-25l128-15q22-2 30 18l34 72q8 18 28 21l54 9q26 4 23 30l-14 104q-3 22-26 25l-86 11q-20 3-26 23l-20 62q-6 18-24 23l-118 29q-22 5-44 1L72 389" stroke="#ffb81f" stroke-width="12" pathLength="1"/><circle cx="52" cy="372" r="11" fill="#fff"/><circle id="dot" cx="72" cy="389" r="13" fill="#ffb81f" stroke="#fff" stroke-width="5"/></svg>
+</div></div></section>
+<section class="band dark after"><div class="in facts">
+  <div class="rise"><h3>Every kilometre</h3><p class="soft">Distance, pace, climb and calories, and the time for each kilometre.</p></div>
+  <div class="rise"><h3>A map, or only your line</h3><p class="soft">The map service sees which area you look at. The app explains that first, and you can leave the map off.</p></div>
+  <div class="rise"><h3>Everything else, by hand</h3><p class="soft">Gym, yoga, swimming, cricket and more. Choose how hard it was and for how long.</p></div>
 </div></section>
 
-<section class="band" id="portion"><div class="in pour">
-  <div><h2>How much will you drink?</h2>
-  <p class="soft">Labels often give sugar for 100 ml, but you drink the bottle. Slide to your amount and Uttachathu does the sum. For biscuits, you can count pieces instead.</p></div>
-  <div class="dial">
-    <p class="ml"><output id="ml" for="amount">250</output> ml<small>of the 250 ml bottle</small></p>
-    <input type="range" id="amount" min="0" max="250" step="5" value="250" aria-label="Amount you will drink, in millilitres">
-    <div class="ends" aria-hidden="true"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>250</span></div>
-    <div class="pick"><button type="button" data-ml="100" aria-pressed="false">100 ml</button><button type="button" data-ml="125" aria-pressed="false">Half the bottle</button><button type="button" data-ml="250" aria-pressed="true">The whole bottle</button></div>
-    <div class="sums"><div><span>Total sugars</span><b id="sg">15 g</b></div><div><span>Energy</span><b id="en">100 kcal</b></div></div>
-    <p class="sum">Calculated: 6 g × <span id="by">250</span> ml ÷ 100 ml</p>
+<section class="scene mon paper" id="month" style="--n:3.6" data-do="month"><div class="pin"><div class="in">
+  <div><h2>See the month take shape.</h2>
+  <p class="tot"><span id="tot">548</span> <small>kcal</small></p>
+  <p class="lead soft" style="margin-top:8px"><span id="kind">Deficit</span> over <span id="days">24</span> <span id="dw">days</span> with everything logged. Days you skip are left out, never counted as zero.</p>
+  <p class="key"><span><i style="background:var(--leaf)"></i>Deficit</span><span><i style="background:var(--mango)"></i>Surplus</span><span><i></i>Not logged</span></p></div>
+  <div class="cal" role="img" aria-label="An example month. 15 days with a deficit, 9 with a surplus and 4 not logged."><div class="wk">M</div><div class="wk">T</div><div class="wk">W</div><div class="wk">T</div><div class="wk">F</div><div class="wk">S</div><div class="wk">S</div><div class="gap"></div><div class="c d" data-v="-263">1<br>−263</div><div class="c d" data-v="-126">2<br>−126</div><div class="c d" data-v="-299">3<br>−299</div><div class="c s" data-v="148">4<br>+148</div><div class="c s" data-v="285">5<br>+285</div><div class="c " data-v="">6</div><div class="c d" data-v="-241">7<br>−241</div><div class="c d" data-v="-104">8<br>−104</div><div class="c d" data-v="-277">9<br>−277</div><div class="c s" data-v="170">10<br>+170</div><div class="c s" data-v="307">11<br>+307</div><div class="c " data-v="">12</div><div class="c d" data-v="-219">13<br>−219</div><div class="c d" data-v="-82">14<br>−82</div><div class="c d" data-v="-255">15<br>−255</div><div class="c s" data-v="192">16<br>+192</div><div class="c s" data-v="329">17<br>+329</div><div class="c " data-v="">18</div><div class="c d" data-v="-197">19<br>−197</div><div class="c d" data-v="-60">20<br>−60</div><div class="c d" data-v="-233">21<br>−233</div><div class="c s" data-v="214">22<br>+214</div><div class="c s" data-v="351">23<br>+351</div><div class="c " data-v="">24</div><div class="c d" data-v="-175">25<br>−175</div><div class="c d" data-v="-38">26<br>−38</div><div class="c d" data-v="-211">27<br>−211</div><div class="c s" data-v="236">28<br>+236</div></div>
+</div></div></section>
+
+<section class="scene vow green" id="privacy" style="--n:3.4" data-do="vow"><div class="pin"><div class="in">
+  <svg class="lock" viewBox="0 0 100 120" aria-hidden="true"><path id="bow" d="M26 62V34a24 24 0 0 1 48 0v28" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><rect x="8" y="54" width="84" height="62" rx="17" fill="#ffb81f"/><path d="M50 78v15" stroke="#123c2f" stroke-width="10" stroke-linecap="round"/></svg>
+  <h2>Your diary stays with you.</h2>
+  <p class="big"><span>There</span> <span>is</span> <span>no</span> <span>account.</span> <span>There</span> <span>is</span> <span>no</span> <span>copy</span> <span>online.</span> <span>Your</span> <span>meals,</span> <span>routes,</span> <span>weight</span> <span>and</span> <span>saved</span> <span>packs</span> <span>live</span> <span>in</span> <span>the</span> <span>app</span> <span>on</span> <span>your</span> <span>phone.</span> <span>Save</span> <span>a</span> <span>copy</span> <span>when</span> <span>you</span> <span>want</span> <span>one.</span> <span>Delete</span> <span>everything</span> <span>when</span> <span>you</span> <span>don’t.</span></p>
+</div></div></section>
+<section class="band green after"><div class="in">
+  <div class="sides">
+    <div class="keep rise"><h3>Stays on your phone</h3><ul><li>What you ate, and when</li><li>Your walks, runs and rides, with their routes</li><li>Your height, weight, age and sex</li><li>The names of your family</li><li>Every saved pack</li></ul><p>The app sends none of this to our server or to Sarvam AI. Cloud backup is off for it.</p></div>
+    <div class="goes rise"><h3>Goes out, only when you ask</h3><ul><li><b>A label photo,</b> when you send it to be read</li><li><b>A question or recording,</b> when you ask about a pack</li><li><b>Allergens and conditions, without a name,</b> when you choose who a question is for</li><li><b>The words to be spoken,</b> when you press listen</li><li><b>The name of a dish,</b> when you want its calories</li><li><b>The area on the map,</b> if you turn the map on</li></ul><p>You agree once before the first one. The map area goes to the map service. The allergens and conditions go only to our server, and the rest goes through it to Sarvam AI.</p></div>
+  </div>
+  <div class="facts">
+    <div class="rise"><h3>Ten minutes, then cleared</h3><p class="soft">Our server has no database. It holds a scan in memory so that you can ask about it, and clears it after ten minutes.</p></div>
+    <div class="rise"><h3>The keys stay on the server</h3><p class="soft">The app never holds our Sarvam key. It talks only to our server, over an encrypted connection, and each scan has its own random pass.</p></div>
+    <div class="rise"><h3>What others keep</h3><p class="soft">Sarvam <a href="https://docs.sarvam.ai/doc-ai/resources/data-retention">keeps label photos and their text for 45 days by default</a>. We haven’t confirmed how long it keeps the rest. In the browser, everything also passes through Vercel, which hosts this site.</p></div>
   </div>
 </div></section>
 
-<section class="band ask"><div class="in">
-  <div class="talk">
-  <h2>Ask it out loud</h2>
-  <p class="lead">Hold the mic and ask as you would ask someone in the shop. Tap a fact in the answer to see where it’s printed. If the label doesn’t say, neither does the app.</p>
-  <div class="turn"><p class="q" lang="te">మా నాన్నకు షుగర్ ఉంది. ఇది తాగొచ్చా?</p><p class="en">My father has diabetes. Can he drink this?</p></div>
-  <div class="turn"><p class="a" lang="te">మొత్తం ప్యాక్‌లో మొత్తం చక్కెర: 15 గ్రాములు. అంటే సుమారు 3.5 టీస్పూన్లు. ఒక వ్యక్తికి ఏది సురక్షితమో లేబుల్ చెప్పలేదు. దయచేసి డాక్టర్‌ని అడగండి.</p>
-  <p class="en">Total sugars in the whole pack: 15 grams, or about 3.5 teaspoons. The label can’t tell you what is safe for a particular person. Please check with a doctor.</p></div>
-  </div>
-  <figure id="demo"><iframe src="https://www.youtube-nocookie.com/embed/9BHCGb5MoHM?playsinline=1&amp;rel=0" title="Uttachathu product demo video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allowfullscreen></iframe><figcaption>The Android app in use. <a href="https://www.youtube.com/shorts/9BHCGb5MoHM">Open on YouTube</a></figcaption></figure>
-</div></section>
-
-<section class="band ways" id="ways"><div class="in">
-  <h2>Two ways to use it</h2>
-  <div class="pair">
-    <div class="web"><h3>In your browser</h3><p>Ready to try on a phone or a computer.</p>
-      <ul><li>Use the camera, or choose a photo you already have.</li><li>Scan, slide to your portion, ask by voice and hear the answers, in all five languages.</li><li>Save a best before reminder to your calendar.</li></ul>
-      <a class="open light" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a></div>
-    <div class="droid"><h3>On Android</h3><p>In testing with the team. It does all of that, and more:</p>
-      <ul><li>A private diary. Saved packs, what you ate, with calories estimated for a dish you type, and walks, runs and rides recorded by GPS add up to a calorie deficit or surplus for each day and month. It all stays on your phone.</li><li>A small scan panel over whatever is on screen. Hold the power button, or use the home screen or quick settings.</li><li>Reminders as phone notifications, even with the app closed.</li><li>Vibrations you can feel while it scans and as you slide the portion.</li></ul></div>
-  </div>
-</div></section>
-
-<section class="band finds"><div class="in">
-  <h2>More answers from the same pack</h2>
-  <div class="more">
-    <div><h3>How long it will keep</h3><p>The pack says “best before 6 months from packing” and is stamped 15/11/26. The app works out 15 May 2027, then counts the time left from today.</p></div>
-    <div><h3>Vegetarian or not</h3><p>It looks for the printed green or brown mark. If it can’t see one, it says so and never guesses from the ingredients.</p></div>
-    <div><h3>Who made it</h3><p>The maker’s name, address and customer care number, kept exactly as printed.</p></div>
-    <div><h3>A reminder before the date</h3><p>Choose one, three or seven days before, and it goes to your phone or your calendar.</p></div>
-    <div><h3>A check for your family</h3><p>Save each person’s allergens. The result says which of them the label mentions. This check happens on your own device. An allergen that was not seen may still be in the food.</p></div>
-    <div><h3>Something to send home</h3><p>Share a picture of the result with family. It never includes your family profiles or questions.</p></div>
-    <div><h3>A guide for the first scan</h3><p>A short walkthrough shows how to hold the pack and what to look for. You can open it again at any time.</p></div>
-    <div><h3>Packs without a list</h3><p>A rice bag may have no ingredients or nutrition table. You still get its product, weight, price and dates.</p></div>
-  </div>
-</div></section>
-
-<section class="band plan"><div class="in">
-  <h2>What WHO says about the ingredients</h2>
-  <p class="soft note">WHO doesn’t grade ingredients. These three groups are ours, based on what WHO publishes. A group isn’t a verdict on the food, because the amount matters.</p>
-  <dl>
-    <div><dt>A. No daily limit needed</dt><dd>The joint FAO/WHO expert committee on food additives saw no need for one. Citric acid (INS 330) is an example.</dd></div>
-    <div><dt>B. Has a daily limit</dt><dd>The committee set a limit, and the app shows it. For sunset yellow (INS 110), it is up to 4 mg a day for each kg of body weight.</dd></div>
-    <div><dt>C. WHO advises limiting</dt><dd>Sugar, salt, palm oil and hydrogenated fat, from <a href="https://www.who.int/news-room/fact-sheets/detail/healthy-diet">WHO’s healthy diet advice</a>.</dd></div>
+<section class="band" id="inside"><div class="in">
+  <h2 class="rise">What runs behind it.</h2>
+  <p class="lead soft rise" style="margin-top:20px">Your phone talks to our own server. The server calls Sarvam AI, which is built for Indian languages, and checks what comes back.</p>
+  <div class="path rise" aria-hidden="true"><span>Your phone</span><i></i><span>Our server API</span><i></i><span>Sarvam AI</span></div>
+  <dl class="plan parts">
+    <div class="rise"><dt>Reads the label</dt><dd><b>Sarvam Document AI</b> turns your photo into text and tables.</dd></div>
+    <div class="rise"><dt>Puts it in your language</dt><dd><b>Sarvam Translate</b> for Tamil, Telugu, Hindi and Kannada.</dd></div>
+    <div class="rise"><dt>Hears your question</dt><dd><b>Saaras v4</b> writes down what you say.</dd></div>
+    <div class="rise"><dt>Understands it</dt><dd><b>Sarvam 105B</b> works out what you are asking. It also estimates the calories of a dish you type.</dd></div>
+    <div class="rise"><dt>Reads it aloud</dt><dd><b>Bulbul v3</b> speaks the answer.</dd></div>
+    <div class="rise"><dt>Does the sums</dt><dd><b>Our own code,</b> not AI. Sugar for the pack, dates, allergen checks and your deficit follow fixed rules, so the same label always gives the same sum.</dd></div>
   </dl>
 </div></section>
 
+<section class="band paper more"><div class="in"><h2 class="rise">And there’s more in every pack.</h2></div>
+  <ul class="gal" id="gal" tabindex="0" aria-label="More features"><li class="y"><h3>Knows the date</h3><p>“Best before 6 months from packing”, stamped 15/11/26, becomes a real date. Then it counts the time left and can remind you.</p><div class="pic" aria-hidden="true"><div class="date">15 May 2027</div><div class="bar"><i></i></div></div></li><li class="g"><h3>Hold the power button</h3><p>A small scan panel opens over whatever is on your screen. You can also open it from the home screen or quick settings. On Android.</p><div class="pic" aria-hidden="true"><div class="mini"><div>Scan the food label<i></i></div></div></div></li><li class=""><h3>Checks for your family</h3><p>Save each person’s allergens once. Every result says which of them the label mentions. An allergen that was not seen may still be in the food.</p><div class="pic" aria-hidden="true"><div class="nut">Amma: the label mentions peanuts.</div><div class="nut">This check happens on your phone.</div></div></li><li class="n"><h3>What WHO says</h3><p>WHO doesn’t grade ingredients. These three groups are ours, based on what WHO publishes. The amount matters too.</p><div class="pic" aria-hidden="true"><div class="abc"><div><b>A</b>No daily limit needed, such as citric acid</div><div><b>B</b>Has a daily limit, such as sunset yellow</div><div><b>C</b>WHO advises limiting it, such as sugar and salt</div></div></div></li><li class="y"><h3>You can feel it work</h3><p>Vibrations follow the scan from the first photo to the result, and tick as you slide the ruler. On Android.</p><div class="pic" aria-hidden="true"><div class="waves"><i style="--h:14%"></i><i style="--h:30%"></i><i style="--h:52%"></i><i style="--h:24%"></i><i style="--h:70%"></i><i style="--h:100%"></i><i style="--h:62%"></i><i style="--h:34%"></i><i style="--h:80%"></i><i style="--h:46%"></i><i style="--h:20%"></i><i style="--h:12%"></i></div></div></li><li class=""><h3>Vegetarian or not</h3><p>It looks for the printed mark. If it can’t see one, it says so and never guesses from the ingredients.</p><div class="pic" aria-hidden="true"><div class="marks"><i></i><i></i></div></div></li><li class="g"><h3>Front, back and side</h3><p>Add up to six photos of one pack. It takes two each time and uses the sharper one. If the readings disagree, you decide.</p><div class="pic" aria-hidden="true"><div class="shots"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></li></ul>
+  <div class="in arrows"><button type="button" id="prev" aria-label="Previous features"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" id="next" aria-label="More features"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
+</section>
+
+<section class="band" id="all"><div class="in"><h2 class="rise">Everything it does.</h2><div class="all"><div><h3>Scan</h3><small>In your browser and on Android</small><ul><li>English, Tamil, Telugu, Hindi and Kannada</li><li>Up to six photos of one pack</li><li>Takes two photos and uses the sharper one</li><li>Warns you before you send a blurred or dark photo</li><li>Reads a difficult photo a second time</li><li>If two readings disagree, you choose</li><li>Packs without an ingredients list, such as a rice bag</li><li>The English wording and your photo, always there to compare</li></ul></div><div><h3>Understand</h3><small>In your browser and on Android</small><ul><li>Sugar for the whole pack</li><li>Your portion in millilitres, grams or pieces</li><li>Allergens near the top</li><li>A check for each person in your family</li><li>Best before date and the time left</li><li>A reminder before that date</li><li>The vegetarian or non-vegetarian mark</li><li>Maker, address and customer care</li><li>What common additives do</li><li>What WHO says about the ingredients</li></ul></div><div><h3>Ask and listen</h3><small>In your browser and on Android</small><ul><li>Ask by voice or by typing</li><li>Answers in your language</li><li>Each fact shown on your photo</li><li>Everything read aloud, or one part at a time</li><li>A picture of the result to share</li></ul></div><div><h3>Eat</h3><small>On Android</small><ul><li>Every scan saved by itself, as text</li><li>Search, rename and open packs without internet</li><li>Add food from a saved pack</li><li>Type a dish and get its calories estimated</li><li>Change any amount or number</li><li>Breakfast, lunch, snack and dinner</li><li>A day with unknown calories is marked incomplete</li></ul></div><div><h3>Move</h3><small>On Android</small><ul><li>Walks, runs and rides by GPS</li><li>Keeps recording with the screen off</li><li>Pause, and lock the screen</li><li>A real map, or only your line</li><li>Distance, pace, climb and calories</li><li>Time for each kilometre</li><li>Gym, yoga, swimming, cricket and more, added by hand</li></ul></div><div><h3>Add it up</h3><small>On Android</small><ul><li>Deficit or surplus for today</li><li>A calendar of the whole month</li><li>Totals for your activities</li><li>Calories at rest from your height, weight, age and sex</li><li>Food and activity work without a profile too</li></ul></div><div><h3>Quick to reach</h3><small>On Android</small><ul><li>A small scan panel over any screen</li><li>Open it from the power button, home screen or quick settings</li><li>Vibrations while scanning and on the ruler</li><li>Reminders as notifications</li><li>A walkthrough you can open again</li></ul></div><div><h3>Yours</h3><small>On Android</small><ul><li>No account</li><li>The diary is kept on your phone</li><li>Save a copy and restore it</li><li>Delete one thing, or everything</li></ul></div></div></div></section>
+
+<section class="band dark" id="film"><div class="in show">
+  <div class="rise"><h2>All of it in half a minute.</h2><p class="lead soft">The whole app, start to finish. There’s music, and every word is on screen.</p></div>
+  <figure><video src="film.mp4" poster="film.jpg" width="1080" height="1920" controls playsinline preload="none" aria-label="Uttachathu in half a minute. Music, with all words shown on screen."></video><figcaption>The app today, with example data.</figcaption></figure>
+  <figure><iframe src="https://www.youtube-nocookie.com/embed/9BHCGb5MoHM?playsinline=1&amp;rel=0" title="Uttachathu product demo video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allowfullscreen></iframe><figcaption>An earlier version, scanning a pack. <a href="https://www.youtube.com/shorts/9BHCGb5MoHM">Open on YouTube</a></figcaption></figure>
+</div></section>
+
 <section class="band"><div class="in">
-  <h2>Made for reading, not scoring</h2>
-  <div class="more">
-    <div><h3>The original stays with you</h3><p>Open the English wording and your photo at any time to compare.</p></div>
-    <div><h3>Unclear stays unclear</h3><p>The app takes two photos and uses the sharper one. If it is blurred or too dark, you get a warning before it is sent. A photo that is hard to read is cleared up and read once more, and the result then says to check the pack. It doesn’t guess the number.</p></div>
-    <div><h3>Front, back and side</h3><p>Add up to six photos of one pack. If two readings disagree, you choose the right one.</p></div>
-    <div><h3>Listen instead</h3><p>One button reads out allergens, nutrition, dates and ingredients in turn. You can also play each part by itself.</p></div>
-    <div><h3>No health scores</h3><p>It tells you what is printed and leaves the decision to you.</p></div>
-    <div><h3>You approve each photo</h3><p>You agree once to how your data is used. After that, a photo is sent only when you tap Send in the app, or Scan in the small Android panel. On the web, it passes through Vercel, which hosts this site, on the way to our server. Sarvam reads the photo and <a href="https://docs.sarvam.ai/doc-ai/resources/data-retention">keeps it for 45 days by default</a>.</p></div>
+  <h2 class="rise">Facts first. You decide.</h2>
+  <div class="facts" style="margin-top:44px">
+    <div class="rise"><h3>No health scores</h3><p class="soft">It never calls a food good, bad or safe. It shows what is printed.</p></div>
+    <div class="rise"><h3>No guessed print</h3><p class="soft">If part of a label is unclear, it stays unclear and you’re asked to check the pack.</p></div>
+    <div class="rise"><h3>No goals to chase</h3><p class="soft">It sets no weight targets, and green and yellow days are only a deficit or a surplus. Under 18, it shows neither.</p></div>
   </div>
 </div></section>
 
-<section class="band plan" id="coming"><div class="in">
-  <h2>Where it stands</h2>
-  <dl>
-    <div><dt>Ready to try</dt><dd>The web app, in English, Tamil, Telugu, Hindi and Kannada. <a href="https://uttachattu-sqtr.vercel.app/app/">Open it</a> with an access code from the team.</dd></div>
-    <div><dt>In testing</dt><dd>The Android app, with the food and activity diary, small scan panel, phone reminders and vibrations.</dd></div>
-    <div><dt>Before launch</dt><dd>Trying it on many more real packets and voices, and having fluent speakers check every language.</dd></div>
+<section class="band paper" id="ways"><div class="in">
+  <h2 class="rise">Where you can use it.</h2>
+  <div class="pair">
+    <div class="yellow rise"><h3>In your browser</h3><p>Scan a label, slide to your portion, ask by voice and hear the answer. It works on a phone or a computer, with nothing to install. You need an access code from the team for now.</p><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a></div>
+    <div class="green rise"><h3>On Android</h3><p>All of that, and the diary: saved packs, food, activity, days and months. It also has the small scan panel, notifications and vibrations.</p><p class="end">In testing with the team</p></div>
+  </div>
+  <dl class="plan">
+    <div><dt>Before launch</dt><dd>Trying it on many more real packets, voices and walks, and having fluent speakers check every language.</dd></div>
     <div><dt>Ideas for later</dt><dd>A daily sugar budget, comparing two packs, and sending an answer to family as a voice note.</dd></div>
   </dl>
 </div></section>
 </main>
-<footer><div class="in">
-  <div><h2>Have a packet nearby?</h2><p class="try"><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a><a href="https://github.com/Sainath26/uttachattu">See the code on GitHub</a></p></div>
-  <div><p>The name comes from <span lang="ta">ஊட்டச்சத்து</span>, Tamil for nutrition. Made with Sarvam AI for the <a href="https://www.sarvam.ai/year-end-hackathon">Sarvam Year-End Hackathon</a>.</p>
-  <p>Apart from the videos, the drink and screens on this page are illustrations. Always check the packet itself, especially for allergies.</p></div>
+<div class="crimp"></div>
+<footer class="yellow"><div class="in">
+  <h2>Have a packet nearby?</h2>
+  <p class="try"><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a><a href="https://github.com/Sainath26/uttachattu">See the code on GitHub</a></p>
+  <div class="fine"><p>The name comes from <span lang="ta">ஊட்டச்சத்து</span>, Tamil for nutrition. Made with Sarvam AI for the <a href="https://www.sarvam.ai/year-end-hackathon">Sarvam Year-End Hackathon</a>.</p>
+  <p>The screens and numbers on this page are examples. Calories are estimates. Always check the packet itself, especially for allergies.</p></div>
 </div></footer>
 <script>{
-const T=window.T={ta:{},te:{letter:"అ",name:"తెలుగు",aloud:"అన్నీ చదివి వినిపించు",share:"షేర్ చేయండి",askp:"ఈ ప్యాకెట్ గురించి అడగండి",sugar:"మొత్తం చక్కెర",whole:"మొత్తం ప్యాక్",energy:"శక్తి",protein:"ప్రోటీన్",ing:"పదార్థాలు",list:"నీరు, పాలు, చక్కెర, ఆమ్లత నియంత్రకం (INS 330), రంగు (INS 110)",all:"అలెర్జీ సమాచారం",nut:"వేరుశెనగలు ఉండవచ్చు"},hi:{letter:"अ",name:"हिन्दी",aloud:"सब कुछ पढ़कर सुनाएँ",share:"शेयर करें",askp:"इस पैकेट के बारे में पूछें",sugar:"कुल चीनी",whole:"पूरा पैक",energy:"ऊर्जा",protein:"प्रोटीन",ing:"सामग्री",list:"पानी, दूध, चीनी, अम्लता नियामक (INS 330), रंग (INS 110)",all:"एलर्जी की जानकारी",nut:"मूंगफली हो सकती है"},kn:{letter:"ಅ",name:"ಕನ್ನಡ",aloud:"ಎಲ್ಲವನ್ನೂ ಓದಿ ಹೇಳಿ",share:"ಹಂಚಿಕೊಳ್ಳಿ",askp:"ಈ ಪ್ಯಾಕೆಟ್ ಬಗ್ಗೆ ಕೇಳಿ",sugar:"ಒಟ್ಟು ಸಕ್ಕರೆ",whole:"ಇಡೀ ಪ್ಯಾಕ್",energy:"ಶಕ್ತಿ",protein:"ಪ್ರೋಟೀನ್",ing:"ಪದಾರ್ಥಗಳು",list:"ನೀರು, ಹಾಲು, ಸಕ್ಕರೆ, ಆಮ್ಲೀಯತೆ ನಿಯಂತ್ರಕ (INS 330), ಬಣ್ಣ (INS 110)",all:"ಅಲರ್ಜಿ ಮಾಹಿತಿ",nut:"ಕಡಲೆಕಾಯಿ ಇರಬಹುದು"},en:{letter:"A",name:"English",aloud:"Read everything aloud",share:"Share",askp:"Ask about this packet",sugar:"Total sugars",whole:"Whole pack",energy:"Energy",protein:"Protein",ing:"Ingredients",list:"Water, milk, sugar, acidity regulator (INS 330), colour (INS 110)",all:"Allergen statement",nut:"May contain peanuts"}};
-const s=document.getElementById("screen"),k=s.querySelectorAll("[data-k]"),b=document.querySelectorAll("[data-l]");
-k.forEach(e=>T.ta[e.dataset.k]=e.textContent);
-b.forEach(x=>x.onclick=()=>{const l=x.dataset.l;s.lang=l;k.forEach(e=>e.textContent=T[l][e.dataset.k]);b.forEach(y=>y.setAttribute("aria-pressed",y===x))});
-}{
-const $=x=>document.getElementById(x),a=$("amount"),b=document.querySelectorAll("[data-ml]"),set=()=>{const v=+a.value,f=x=>String(+(x*v/100).toFixed(1));$("ml").textContent=$("by").textContent=v;$("sg").textContent=f(6)+" g";$("en").textContent=f(40)+" kcal";a.setAttribute("aria-valuetext",`${v} ml, ${f(6)} g of sugar`);b.forEach(y=>y.setAttribute("aria-pressed",+y.dataset.ml===v))};
-a.oninput=set;b.forEach(x=>x.onclick=()=>{a.value=x.dataset.ml;set()});set();
-}</script>
-<script>
-(()=>{
-// Every frame is drawn from the step and the time in it, so pausing and jumping always look right.
-const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
-document.documentElement.classList.add("js");
-const stage=$(".stage"),bag=$(".bag"),mark=$(".mark"),cell=$(".cell"),fly=$(".fly"),panes=$$(".pane"),items=$$(".steps li"),rings=$$(".ring"),play=$("#play");
-const still=matchMedia("(prefers-reduced-motion:reduce)").matches,small=matchMedia("(max-width:860px)");
-// region on the pack, words that travel, length, tilt
-const S=[[null,"",5200,-4],["sugar","Total sugars 6 g",6000,-2],["ing","Water, milk, sugar…",7600,-3],["nut","May contain peanuts",4600,-1],["date","15/11/26 + 6 months",6400,-3],["veg","",6200,-2],["ing","INS 330 · INS 110 · Sugar",6600,-4],["table","",8200,-2],["ing","Water, milk, sugar…",7000,-3],["sugar","",5600,-1]];
-const cl=x=>Math.min(1,Math.max(0,x)),seg=(t,a,d)=>cl((t-a)/d),io=x=>x<.5?4*x*x*x:1-(2-2*x)**3/2,out=x=>1-(1-x)**4,mix=(a,b,p)=>a+(b-a)*p;
-const sun=(e,o)=>{e.style.opacity=o;e.style.visibility=o>0?"visible":"hidden"};
-const L=[["ta","தமிழ்"],["te","తెలుగు"],["hi","हिन्दी"],["kn","ಕನ್ನಡ"],["en","English"]];
-const tongue=$("#tongue");
-tongue.innerHTML=L.map(([l])=>`<div lang="${l}" style="position:absolute;inset:1em 1.05em auto"><div class="sec"><h4>${T[l].ing}</h4><span style="font-size:1.2em">${T[l].list}</span></div><div class="sec row"><span>${T[l].energy}</span><b>100 kcal</b></div><div class="sec row"><span>${T[l].sugar}</span><b>15 g</b></div></div>`).join("");
-const talks=[...tongue.children],pill=$("#pill");
-// The same count as the app: whole months, then days.
-$("#left").textContent=(()=>{const n=new Date,a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),z=new Date(2027,4,15);if(a>=z)return"Then it counts the time left from today.";
-let m=(z.getFullYear()-a.getFullYear())*12+z.getMonth()-a.getMonth();const on=k=>{const y=a.getFullYear(),q=a.getMonth()+k;return new Date(y,q,Math.min(a.getDate(),new Date(y,q+1,0).getDate()))};if(on(m)>z)m--;
-const d=Math.round((z-on(m))/864e5),w=(n,x)=>n?`${n} ${x}${n>1?"s":""}`:"";return[w(m,"month"),w(d,"day")].filter(Boolean).join(" and ")+" left from today."})();
-let i=0,t=0,last=0,on=!still,seen=false,raf=0;
-function spot(k){const u=stage.clientWidth/(small.matches?390:840),name=S[k][0];
- if(!name)return[u*8,u*26,bag.offsetWidth-u*16,bag.offsetHeight-u*52];
- const e=$(`[data-r=${name}]`,bag);let x=0,y=0;for(let n=e;n&&n!==bag;n=n.offsetParent){x+=n.offsetLeft;y+=n.offsetTop}
- const g=u*9;return[x-g,y-g,e.offsetWidth+2*g,e.offsetHeight+2*g]}
-function pose(k,r){const z=S[k][0]?1.07:1;return[S[k][3],z,S[k][0]?(bag.offsetHeight/2-r[1]-r[3]/2)*.16:0]}
-function draw(){
- const n=S.length,was=(i+n-1)%n,first=was===n-1&&!turned;
- const a=spot(first?0:was),b=spot(i),p=first?1:io(seg(t,100,800)),q=pose(first?0:was,a),w=pose(i,b);
- let box=a.map((v,k)=>mix(v,b[k],p));
- if(i===5){const m=io(seg(t,2300,700)),c=(()=>{S[5][0]="maker";const c=spot(5);S[5][0]="veg";return c})();box=box.map((v,k)=>mix(v,c[k],m))}
- bag.style.transform=`translateY(${mix(q[2],w[2],p)}px) rotate(${mix(q[0],w[0],p)}deg) scale(${mix(q[1],w[1],p)})`;
- mark.style.cssText=`transform:translate(${box[0]}px,${box[1]}px);width:${box[2]}px;height:${box[3]}px`;
- // On a phone screen there is room for one thing, so the pack shows first and the app slides over it.
- const lift=small.matches?(1-io(seg(t,i?1000:1300,700))*(1-io(seg(t,S[i][2]-450,450))))*stage.clientHeight*.93:0;
- cell.style.transform=`translateY(${lift}px)`;
- panes.forEach((e,k)=>sun(e,k===i?out(seg(t,first?0:250,350)):0));
- $$("[data-in]",panes[i]).forEach(e=>{const v=out(seg(t,+e.dataset.in,500));e.style.opacity=v;e.style.transform=`translateY(${(1-v)*1.1}em)`});
- // print leaves the pack and lands in the app
- const land=$("[data-land]",panes[i]),go=io(seg(t,950,850));fly.style.opacity=0;
- if(S[i][1]&&go>0&&go<1){fly.textContent=S[i][1];const o=stage.getBoundingClientRect(),f=mark.getBoundingClientRect(),d=land.getBoundingClientRect(),fw=fly.offsetWidth,fh=fly.offsetHeight;
-  const x=mix(f.left+f.width/2-o.left-fw/2,Math.min(d.left-o.left,o.width-fw),go),y=mix(f.top+f.height/2-o.top-fh/2,d.top-o.top,go)-Math.sin(go*Math.PI)*stage.clientHeight*.09;
-  fly.style.transform=`translate(${x}px,${y}px) rotate(${mix(S[i][3],0,go)}deg)`;fly.style.opacity=Math.min(seg(go,0,.08),1-seg(go,.88,.12))}
- pill.textContent="English";rings.forEach(e=>e.style.opacity=0);
- if(i===0){const h=panes[0];$(".scan",h).style.transform=`translateY(${seg(t,900,1400)*$(".lens",h).clientHeight}px)`;sun($(".scan",h),t>900&&t<2300?1:0);
-  $(".flash",h).style.opacity=t<2450?0:1-seg(t,2450,500);$(".shut",h).style.transform=`scale(${1-Math.sin(seg(t,2250,400)*Math.PI)*.16})`;$(".wait",h).style.opacity=seg(t,2900,300)}
- if(i===1){const g=io(seg(t,1900,1200));$("#grams").textContent=mix(6,15,g).toFixed(g%1?1:0)+" g";$("#grams").style.opacity=seg(t,1600,250);$("#fill").style.transform=`scaleX(${seg(t,1600,250)*mix(.4,1,g)})`}
- if(i===2){const f=cl((t-1700)/5300)*5,k=Math.min(4,Math.floor(f));talks.forEach((e,j)=>{const v=j===k?out(seg(t,1700+j*1060,300)):0;sun(e,v);e.style.transform=`translateX(${(1-v)*1.2}em)`});pill.textContent=L[k][1]}
- if(i===4)$$(".cal i").forEach((e,k)=>e.style.transform=`scaleX(${out(seg(t,1700+k*210,260))})`);
- if(i===5){const v=out(seg(t,1200,500));$("#veg").style.opacity=v;$("#veg").style.transform=`scale(${mix(2.2,1,v)})`}
- if(i===7){pill.textContent="తెలుగు";const h=t>700&&t<2400;$$(".wave i").forEach((e,k)=>e.style.transform=`scaleY(${h?.2+.8*Math.abs(Math.sin(t/170+k*1.3)*Math.cos(t/310+k*.6)):.14})`);$(".mic").style.transform=`scale(${h?1.14:1})`}
- if(i===8){pill.textContent="हिन्दी";$$(".read span").forEach((e,k)=>e.style.background=t>=1900+k*540&&t<2440+k*540?"#ffb81f":"none");$(".read").style.opacity=seg(t,1600,250);
-  if(t>1900&&t<6250)rings.forEach((e,k)=>{const v=((t-1900)/1500+k/2)%1;e.style.opacity=(1-v)*.8;e.style.transform=`translateY(${lift}px) scale(${1+v*.16},${1+v*.08})`})}
- if(i===9){$("#tap").style.transform=`scale(${1-Math.sin(seg(t,1300,350)*Math.PI)*.07})`;const c=seg(t,1300,175)-seg(t,1850,200);$("#tap").style.background=c>0?"#dfeadd":"none";
-  const e=$("#proof"),x=$(".shot .box"),o=$(".shot table"),v=out(seg(t,2600,450));x.style.cssText=`left:${o.offsetLeft+e.offsetLeft-4}px;top:${o.offsetTop+e.offsetTop-4}px;width:${e.offsetWidth+8}px;height:${e.offsetHeight+8}px;opacity:${v};transform:scale(${mix(1.25,1,v)})`}
- $("i",items[i]).style.transform=`scaleX(${still?1:t/S[i][2]})`;
+const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)],move=document.documentElement.classList.contains("move");
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),seg=(p,a,b)=>cl((p-a)/(b-a)),io=x=>x<.5?4*x**3:1-(2-2*x)**3/2,text=(e,v)=>{if(e.textContent!==v)e.textContent=v};
+// Shows the first n pictures of a pile. The last one covers the rest.
+const pile=(e,n)=>$$(".stack img",e).forEach((x,i)=>x.style.opacity=i<=n?1:0);
+const at=(p,n)=>Math.min(n-1,Math.floor(p*n));
+const line=$("#line"),long=line.getTotalLength(),ruler=$(".rule div"),cells=$$(".cal .c"),langs=$$(".tongues button"),gap=()=>innerWidth<700?15:24;
+const press=n=>langs.forEach((b,i)=>b.setAttribute("aria-pressed",i===n));
+const tell=(e,n)=>{const s=$$(".steps>*",e);let k=0;s.forEach((x,i)=>{if(+x.dataset.from<=n)k=i});s.forEach((x,i)=>{x.classList.toggle("on",i===k);x.classList.toggle("past",i<k)})};
+const act={
+ // One phone, then the whole wall of screens behind it.
+ wall(e,p){
+  const w=$(".wall",e),one=$(".first",w),out=io(seg(p,.12,.62)),H=innerHeight,S=H*.74/one.offsetHeight;
+  w.style.setProperty("--s",S+(1-S)*out);w.style.setProperty("--y",(1-out)*H*(innerWidth<800?.3:.26)+"px");w.style.setProperty("--o",seg(p,.12,.24));
+  const a=$(".say.first",e);a.style.opacity=1-seg(p,.1,.2);a.style.transform=`translateY(${-60*seg(p,.08,.2)}px)`;
+  const v=seg(p,.62,.76);$(".veil",e).style.opacity=v*.9;const t=$(".then",e);t.style.opacity=seg(p,.66,.78);t.style.transform=`translateY(${40*(1-io(seg(p,.64,.8)))}px)`},
+ langs(e,p){const n=at(p,5);pile(e,n);press(n)},
+ why(e,p){const n=at(p,4);$(".proof",e).dataset.n=n;tell(e,n)},
+ steps(e,p){const n=at(p,$$(".stack img",e).length);pile(e,n);tell(e,n)},
+ much(e,p){const v=250-150*io(seg(p,.12,.85)),r=Math.round(v/5)*5,f=x=>String(+(x*r/100).toFixed(1));text($("#ml"),""+r);text($("#sg"),f(6)+" g");text($("#en"),f(40)+" kcal");ruler.style.transform=`translateX(${-(v-100)/5*gap()}px)`},
+ run(e,p){const q=seg(p,.06,.84),s=Math.round(1872*q),d=line.getPointAtLength(long*q),o=$("#dot");line.style.strokeDasharray=`${q} 2`;line.style.opacity=q?1:0;o.setAttribute("cx",d.x);o.setAttribute("cy",d.y);
+  text($("#km"),(5.2*q).toFixed(2));text($("#tm"),`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`);text($("#kc"),""+Math.round(330*q))},
+ month(e,p){const n=Math.round(28*seg(p,.04,.84));let t=0,d=0;cells.forEach((c,i)=>{const on=i<n;c.classList.toggle("on",on);if(on&&c.dataset.v){t+=+c.dataset.v;d++}});text($("#tot"),Math.abs(t).toLocaleString("en-IN"));text($("#kind"),t>0?"Surplus":"Deficit");text($("#days"),""+d);text($("#dw"),d===1?"day":"days")},
+ vow(e,p){const s=$$(".big span",e),n=Math.ceil(seg(p,.02,.82)*s.length);s.forEach((x,i)=>x.classList.toggle("on",i<n));$("#bow").setAttribute("transform",`translate(0 ${-20*(1-io(seg(p,.5,.8)))})`)}
+};
+if(move){
+ const marks=()=>{ruler.innerHTML="";for(let i=-16;i<=30;i++){const v=100+i*5,x=i*gap(),k=v%50===0;if(v<0)continue;const t=document.createElement("i");t.style.left=x+"px";if(k){t.className="k";const s=document.createElement("span");s.textContent=v;s.style.left=x+"px";ruler.append(s)}ruler.append(t)}};
+ marks();
+ const scenes=$$(".scene").map(e=>({e,p:-1})),trio=$(".trio");let raf=0;
+ // The picture eases towards the scroll position, so a mouse wheel looks smooth too.
+ const frame=()=>{raf=0;let again=false;const H=innerHeight;
+  trio.style.setProperty("--p",cl(scrollY/(H*.9)));
+  const todo=scenes.map(s=>{const r=s.e.getBoundingClientRect();return[s,cl(-r.top/(r.height-H)),r.bottom>-H&&r.top<2*H]});
+  for(const[s,to,near]of todo){if(!near&&s.p>=0&&s.p===to)continue;const d=to-s.p,p=s.p<0||!near||Math.abs(d)<.0008?to:s.p+d*.2;if(p!==s.p){s.p=p;act[s.e.dataset.do](s.e,p)}if(p!==to)again=true}
+  if(again)wake()},wake=()=>{raf||=requestAnimationFrame(frame)};
+ addEventListener("scroll",wake,{passive:true});
+ addEventListener("resize",()=>{marks();scenes.forEach(s=>s.p=-1);wake()});
+ addEventListener("load",()=>{scenes.forEach(s=>s.p=-1);wake()});
+ frame();
+ const seen=new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting){x.target.classList.add("on");seen.unobserve(x.target)}}),{rootMargin:"0px 0px -8% 0px"});
+ $$(".rise").forEach(e=>seen.observe(e));
 }
-let turned=false;
-function show(k,at){if(k!==i)turned=true;i=(k+S.length)%S.length;t=at;items.forEach((e,j)=>{e.classList.toggle("on",j===i);const b=$("button",e);j===i?b.setAttribute("aria-current","step"):b.removeAttribute("aria-current")});draw()}
-// Without animation, each step opens on its finished picture.
-const start=()=>on?0:S[i][2]-700;
-function jump(k){show(k,0);t=start();draw()}
-function tick(now){raf=0;t+=Math.min(60,now-last);last=now;if(t>=S[i][2])show(i+1,0);else draw();run()}
-function run(){if(on&&seen&&!document.hidden){if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}else if(raf){cancelAnimationFrame(raf);raf=0}play.textContent=on?"Pause":"Play"}
-play.onclick=()=>{on=!on;if(on&&t>=S[i][2]-750)t=0;run()};
-$("#prev").onclick=()=>jump(i-1);$("#next").onclick=()=>jump(i+1);items.forEach((e,k)=>$("button",e).onclick=()=>jump(k));
-document.addEventListener("visibilitychange",run);addEventListener("resize",draw);
-new IntersectionObserver(([e])=>{seen=e.isIntersecting;run()},{threshold:.15}).observe(stage);
-jump(0);run();document.fonts?.ready.then(draw);
-})();
-</script>
+langs.forEach((b,i)=>b.onclick=()=>{const s=b.closest(".scene");if(move)scrollTo({top:s.offsetTop+(s.offsetHeight-innerHeight)*(i+.5)/5});else{pile(s,i);press(i)}});
+const gal=$("#gal"),prev=$("#prev"),next=$("#next"),ends=()=>{prev.disabled=gal.scrollLeft<8;next.disabled=gal.scrollLeft>gal.scrollWidth-gal.clientWidth-8},by=d=>gal.scrollBy({left:d*$("li",gal).offsetWidth*(innerWidth>900?2:1),behavior:move?"smooth":"auto"});
+prev.onclick=()=>by(-1);next.onclick=()=>by(1);gal.addEventListener("scroll",ends,{passive:true});ends();
+}</script>
 </body></html>

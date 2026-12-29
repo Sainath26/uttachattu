@@ -167,8 +167,9 @@ it('sends the site to the real server on Vercel', () => {
 
 it('makes the front page from the product page', () => {
   const page = productPage(readFileSync(new URL('../../docs/index.html', import.meta.url), 'utf8'));
-  expect(page.match(/href="\/app\/"/g)).toHaveLength(5);
+  expect(page.match(/href="\/app\/"/g)).toHaveLength(4);
   expect(page).not.toContain('fonts.googleapis.com');
+  expect(page).not.toContain('src="shots/');
   expect(page).toContain('src="../docs/film.mp4" poster="../docs/film.jpg"');
   expect(() => productPage('<html>')).toThrow();
 });
