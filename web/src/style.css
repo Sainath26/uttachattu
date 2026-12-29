@@ -49,17 +49,16 @@ svg { flex: none; }
 .logo:active:not(:disabled) { transform: scale(.94); }
 .crimp { height: 14px; border-bottom: 1px solid #d99200;
   background: repeating-linear-gradient(90deg, #d99200 0 2px, #ffcb57 2px 5px, var(--mango) 5px 9px); }
-.help-button, .language { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; border-radius: 24px; }
+.help-button { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; border-radius: 24px; }
 .help-button { padding: 0 12px; }
 .help-button:hover:not(:disabled) { background: #0000000f; }
-.language { flex: none; white-space: nowrap; background: #fff; padding: 4px 12px 4px 5px; }
+.language { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--leaf); }
 .language:hover:not(:disabled) { box-shadow: 0 2px 10px #0002; }
 .plain-icon { display: grid; place-items: center; width: 48px; height: 48px; }
 .letter { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--pale); color: var(--leaf); font-weight: 600; font-size: 1.375rem; line-height: 1; }
 .letter.on { background: var(--leaf); color: var(--mango); }
-.language .letter { width: 34px; height: 34px; font-size: 1.125rem; }
 @media (max-width: 640px) { .help-button span { display: none; } }
-@media (max-width: 350px) { .language > :not(.letter) { display: none; } .language { padding-right: 5px; } .top-row { padding: 6px 12px; gap: 4px; } }
+@media (max-width: 350px) { .top-row { padding: 6px 12px; gap: 4px; } }
 
 /* Pages */
 .app { min-height: 100dvh; display: flex; flex-direction: column; }

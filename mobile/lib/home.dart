@@ -180,15 +180,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     return ListenableBuilder(
       listenable: diary,
       builder: (context, _) {
-        // The name helps someone who cannot read the language in use. Narrow
-        // screens and large text have room for the letter only.
-        final roomy =
-            MediaQuery.sizeOf(context).width >= 380 &&
-            MediaQuery.textScalerOf(context).scale(1) <= 1.2;
         final you = [
           LanguageButton(
             locale: diary.locale,
-            small: !roomy,
             onPressed: () => unawaited(chooseLanguage()),
           ),
           const SizedBox(width: 4),

@@ -22,62 +22,29 @@ Future<String?> pickLanguage(BuildContext context, String locale) =>
       builder: (_) => LanguageSheet(locale: locale),
     );
 
-/// The language in use, on the mango header.
+/// Opens the languages, from the mango header. A screen reader also hears which
+/// one is in use.
 class LanguageButton extends StatelessWidget {
   const LanguageButton({
     super.key,
     required this.locale,
     required this.onPressed,
-    this.small = false,
   });
   final String locale;
   final VoidCallback? onPressed;
 
-  /// Only the letter, without the name.
-  final bool small;
-
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: wording(locale, 'language'),
-    child: Semantics(
-      button: true,
-      enabled: onPressed != null,
-      label: '${wording(locale, 'language')}, ${languages[locale]}',
-      excludeSemantics: true,
-      onTap: onPressed,
-      child: InkWell(
-        onTap: onPressed,
-        customBorder: const StadiumBorder(),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-          child: Center(
-            widthFactor: 1,
-            child: Container(
-              padding: EdgeInsets.fromLTRB(4, 4, small ? 4 : 14, 4),
-              decoration: const ShapeDecoration(
-                color: Colors.white,
-                shape: StadiumBorder(),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _Letter(locale, size: 30, selected: true),
-                  if (!small) ...[
-                    const SizedBox(width: 8),
-                    Text(
-                      languages[locale]!,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.labelLarge?.copyWith(color: ink),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+  Widget build(BuildContext context) => IconButton.filled(
+    onPressed: onPressed,
+    tooltip: '${wording(locale, 'language')}, ${languages[locale]}',
+    style: IconButton.styleFrom(
+      backgroundColor: Colors.white,
+      foregroundColor: leaf,
+      // It keeps its colours while a label is being read.
+      disabledBackgroundColor: Colors.white,
+      disabledForegroundColor: leaf,
     ),
+    icon: const Icon(Icons.translate),
   );
 }
 

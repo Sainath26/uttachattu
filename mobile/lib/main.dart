@@ -1285,7 +1285,6 @@ class _ScannerState extends State<Scanner>
                 ),
                 LanguageButton(
                   locale: locale,
-                  small: true,
                   onPressed: busy ? null : changeLanguage,
                 ),
                 IconButton(
@@ -1531,8 +1530,6 @@ class _ScannerState extends State<Scanner>
           ),
           LanguageButton(
             locale: locale,
-            // The name does not fit beside the title in very large text.
-            small: MediaQuery.textScalerOf(context).scale(10) >= 14,
             onPressed: busy ? null : changeLanguage,
           ),
           IconButton(

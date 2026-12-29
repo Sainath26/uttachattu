@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, Eye, EyeOff, Lock, ScanLine, WifiOff } from 'lucide-react';
+import { BookOpen, Eye, EyeOff, Languages, Lock, ScanLine, WifiOff } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AskBar } from './Ask';
 import { feel } from './feel';
@@ -8,7 +8,7 @@ import { Sheets } from './Sheets';
 import { Stage } from './Stage';
 import { Help, Tour } from './Tour';
 import { Notice, Panel, Waking, type View } from './ui';
-import { languages, letters } from './words';
+import { languages } from './words';
 
 export function App({ s }: View) {
   useSyncExternalStore(s.subscribe, s.current);
@@ -96,10 +96,9 @@ export function LanguageButton({ s }: View) {
       disabled={s.busy}
       onClick={() => s.openSheet({ kind: 'language' })}
       aria-label={`${s.tr('language')}, ${languages[s.locale]}`}
+      title={`${s.tr('language')}, ${languages[s.locale]}`}
     >
-      <span className="letter on" aria-hidden>{letters[s.locale]}</span>
-      <span>{languages[s.locale]}</span>
-      <ChevronDown size={16} aria-hidden />
+      <Languages size={22} aria-hidden />
     </button>
   );
 }
