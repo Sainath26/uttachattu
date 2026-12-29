@@ -1,3 +1,5 @@
+import 'words_diary.dart';
+
 const languages = {
   'en-IN': 'English',
   'ta-IN': 'தமிழ்',
@@ -1198,4 +1200,7 @@ const words = {
 };
 
 String wording(String locale, String key) =>
-    words[locale]?[key] ?? words['en-IN']![key] ?? key;
+    words[locale]?[key] ??
+    diaryWords[key]?[languages.keys.toList().indexOf(locale).clamp(0, 4)] ??
+    words['en-IN']![key] ??
+    key;

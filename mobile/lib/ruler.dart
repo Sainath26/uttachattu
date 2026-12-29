@@ -14,6 +14,8 @@ class Ruler extends StatefulWidget {
     required this.onChanged,
     required this.describe,
     this.every = 1,
+    this.from = 0,
+    this.mark,
   });
 
   /// Where the pointer is, in steps. May lie between two marks when it was set
@@ -23,6 +25,12 @@ class Ruler extends StatefulWidget {
 
   /// How much one step stands for, for the numbers under the marks.
   final int every;
+
+  /// The number under the first mark.
+  final int from;
+
+  /// The words under a mark, where they are not simply its number.
+  final String Function(int step)? mark;
   final void Function(int step) onChanged;
 
   /// What a step is called for a screen reader.
@@ -89,7 +97,7 @@ class _RulerState extends State<Ruler> {
     final parts = {0, widget.steps, widget.steps / 2};
     if (parts.any((mark) => mark == mark.round() && passes(mark.round()))) {
       Haptics.notchEnd();
-    } else if (high ~/ major * major >= low) {
+    } else if ((high + widget.from) ~/ major * major - widget.from >= low) {
       Haptics.notchMajor();
     } else {
       Haptics.notch();
@@ -142,7 +150,8 @@ class _RulerState extends State<Ruler> {
                       itemExtent: gap,
                       itemCount: widget.steps + 1,
                       itemBuilder: (_, step) {
-                        final large = step % major == 0;
+                        final place = step + widget.from;
+                        final large = place % major == 0;
                         return Column(
                           children: [
                             const SizedBox(height: 14),
@@ -150,7 +159,7 @@ class _RulerState extends State<Ruler> {
                               width: large ? 3 : 2,
                               height: large
                                   ? 30
-                                  : step * 2 % major == 0
+                                  : place * 2 % major == 0
                                   ? 22
                                   : 15,
                               decoration: BoxDecoration(
@@ -168,7 +177,8 @@ class _RulerState extends State<Ruler> {
                                 child: OverflowBox(
                                   maxWidth: 80,
                                   child: Text(
-                                    '${step * widget.every}',
+                                    widget.mark?.call(step) ??
+                                        '${place * widget.every}',
                                     style: style,
                                   ),
                                 ),
@@ -361,11 +371,12 @@ class _BigNumberState extends State<BigNumber> {
             ],
           ),
         ),
-        Text(
-          widget.rest,
-          textAlign: TextAlign.center,
-          style: text.bodyMedium?.copyWith(color: soft),
-        ),
+        if (widget.rest.isNotEmpty)
+          Text(
+            widget.rest,
+            textAlign: TextAlign.center,
+            style: text.bodyMedium?.copyWith(color: soft),
+          ),
       ],
     );
   }

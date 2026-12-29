@@ -13,14 +13,19 @@ import 'api.dart';
 import 'ask.dart';
 import 'blur.dart';
 import 'copy.dart';
+import 'diary_look.dart';
+import 'food.dart';
 import 'haptics.dart';
+import 'home.dart';
 import 'language.dart';
 import 'look.dart';
 import 'mic.dart';
 import 'pack_view.dart';
+import 'packs.dart';
 import 'profiles.dart';
 import 'quick.dart';
 import 'reminders.dart';
+import 'store.dart';
 import 'tour.dart';
 import 'voice.dart';
 
@@ -28,7 +33,7 @@ import 'voice.dart';
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
   unawaited(Haptics.prepare());
-  runApp(Uttachathu(quick: args.contains('quick')));
+  runApp(Uttachathu(store: Store(), quick: args.contains('quick')));
 }
 
 class Uttachathu extends StatelessWidget {
@@ -37,11 +42,15 @@ class Uttachathu extends StatelessWidget {
     this.api,
     this.mic,
     this.voice,
+    this.store,
     this.quick = false,
   });
   final ScanApi? api;
   final Mic? mic;
   final Voice? voice;
+
+  /// Where scans and the diary are kept. Without it there is only the scanner.
+  final Store? store;
 
   /// A panel over the app behind, showing only the key facts at first.
   final bool quick;
@@ -51,8 +60,18 @@ class Uttachathu extends StatelessWidget {
     title: 'Uttachathu',
     debugShowCheckedModeBanner: false,
     theme: appTheme,
-    home: Scanner(api: api, mic: mic, voice: voice, quick: quick),
+    home: switch (store) {
+      final store? when !quick => Home(
+        store: store,
+        api: api,
+        scanner: scanner,
+      ),
+      _ => scanner(),
+    },
   );
+
+  Widget scanner() =>
+      Scanner(api: api, mic: mic, voice: voice, store: store, quick: quick);
 }
 
 /// Longest side of an uploaded photo. Small print needs the detail.
@@ -119,17 +138,25 @@ Photo preparePhoto(Uint8List bytes) {
 Future<Photo> cropInBackground(Uint8List photo) =>
     Isolate.run(() => preparePhoto(photo));
 
+/// Where a scan is saved, and the save that is under way.
+class _Kept {
+  int? id;
+  Future<void> saving = Future.value();
+}
+
 class Scanner extends StatefulWidget {
   const Scanner({
     super.key,
     this.api,
     this.mic,
     this.voice,
+    this.store,
     this.quick = false,
   });
   final ScanApi? api;
   final Mic? mic;
   final Voice? voice;
+  final Store? store;
   final bool quick;
   @override
   State<Scanner> createState() => _ScannerState();
@@ -184,6 +211,10 @@ class _ScannerState extends State<Scanner>
   int generation = 0;
   int cameraGeneration = 0;
   int audioGeneration = 0;
+
+  /// The place of this scan among the saved packs. A new scan gets a new one, so
+  /// that a slow save of the old scan cannot end up in it.
+  _Kept kept = _Kept();
 
   bool get offline => config == null && problem != null;
   bool get fixture => config?['fixture'] == true;
@@ -240,7 +271,6 @@ class _ScannerState extends State<Scanner>
     final device = '$language-IN';
     final selected = prefs.getString('language') ?? device;
     if (!mounted) return;
-    final toured = prefs.getBool('toured') ?? false;
     agreed = prefs.getString('agreed');
     setState(
       () => locale = languages.containsKey(selected) ? selected : 'en-IN',
@@ -253,12 +283,11 @@ class _ScannerState extends State<Scanner>
       if (code.isNotEmpty) api.accessKey = code;
       ready = agreed != null;
     }
-    // The panel is for a quick scan, so the app itself shows the tour.
-    unawaited(toured || widget.quick ? openCamera() : showTour());
+    unawaited(openCamera());
     await connect();
   }
 
-  /// The walkthrough, then the access code, then the notices, then the camera.
+  /// The access code, then the notices, then the camera.
   /// Saying "not now" to the notices still lets someone look around. They are
   /// asked again before anything is sent.
   Future<void> welcome() async {
@@ -328,8 +357,7 @@ class _ScannerState extends State<Scanner>
     }
   }
 
-  /// What the app does and what to photograph. Shown on the first start, and
-  /// again from the help page.
+  /// What the app does and what to photograph, again from the help page.
   Future<void> showTour() async {
     touring = true;
     await releaseCamera();
@@ -346,8 +374,6 @@ class _ScannerState extends State<Scanner>
       ),
     );
     touring = false;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('toured', true);
     await welcome();
   }
 
@@ -690,9 +716,37 @@ class _ScannerState extends State<Scanner>
         }
         setState(() => result = reply);
       }
-      if ((reply['pendingSections'] as List).isEmpty) return;
+      if ((reply['pendingSections'] as List).isEmpty) return keepText();
       await Future<void>.delayed(const Duration(milliseconds: 650));
     }
+  }
+
+  /// Saves the text of a finished label on this phone, or updates it after
+  /// another side or another language. A failed save must not hide the result.
+  void keepText() {
+    final store = widget.store, read = result, place = kept;
+    if (store == null || read == null) return;
+    if (!const {'ready', 'partial'}.contains(read['state'])) return;
+    final name = packName(read, tr('thisPack'));
+    place.saving = place.saving.then((_) async {
+      try {
+        place.id = await store.keepScan(read, name, id: place.id);
+        if (mounted) setState(() {});
+      } catch (error) {
+        debugPrint('Scan was not saved: $error');
+      }
+    });
+  }
+
+  Future<void> addFood() async {
+    final store = widget.store!, id = kept.id;
+    final pack = id == null ? null : await store.pack(id);
+    if (pack == null || !mounted) return;
+    await stop();
+    if (!mounted) return;
+    final diary = Diary(store)..locale = locale;
+    await openFood(context, diary, pack: pack);
+    diary.dispose();
   }
 
   Future<void> change(Record update) async {
@@ -716,7 +770,11 @@ class _ScannerState extends State<Scanner>
       );
       if (!mounted || generation != attempt) return;
       setState(() => result = reply);
-      if ((reply['pendingSections'] as List).isNotEmpty) await poll(attempt);
+      if ((reply['pendingSections'] as List).isNotEmpty) {
+        await poll(attempt);
+      } else {
+        keepText();
+      }
     } catch (error) {
       if (mounted && generation == attempt) {
         setState(() => problem = failure(error));
@@ -951,6 +1009,7 @@ class _ScannerState extends State<Scanner>
       id = null;
       token = null;
       result = null;
+      kept = _Kept();
       crop = null;
       photos.clear();
       busy = false;
@@ -974,7 +1033,12 @@ class _ScannerState extends State<Scanner>
   Future<void> close() async {
     await reset(reopen: false);
     await releaseCamera();
-    await SystemNavigator.pop();
+    // Back to the diary when it was opened from there.
+    if (mounted && Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      await SystemNavigator.pop();
+    }
   }
 
   @override
@@ -1899,6 +1963,25 @@ class _ScannerState extends State<Scanner>
             ],
           ),
         if (settled && !busy && all.isNotEmpty) quickActions(),
+        if (kept.id != null && !busy && !widget.quick) ...[
+          FilledButton.icon(
+            onPressed: addFood,
+            style: FilledButton.styleFrom(
+              backgroundColor: mango,
+              foregroundColor: ink,
+            ),
+            icon: const Icon(Icons.restaurant),
+            label: Text(tr('hadThis')),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 12),
+            child: Text(
+              tr('savedHere'),
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
         ...labelCards(),
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -2025,7 +2108,6 @@ class _ScannerState extends State<Scanner>
     setState(() => adding = true);
     unawaited(openCamera());
   }
-
 }
 
 /// Everything that leaves the phone, agreed to once before the first scan.

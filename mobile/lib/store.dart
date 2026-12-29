@@ -117,6 +117,21 @@ class Activity {
   final int? level;
   final bool gps;
 
+  Activity changed({String? name, String? kind, double? Function()? kcal}) =>
+      Activity(
+        id: id,
+        at: at,
+        day: day,
+        kind: kind ?? this.kind,
+        name: name ?? this.name,
+        moving: moving,
+        metres: metres,
+        climb: climb,
+        kcal: kcal == null ? this.kcal : kcal(),
+        level: level,
+        gps: gps,
+      );
+
   Map<String, Object?> get row => {
     'id': id,
     'at': at.millisecondsSinceEpoch,
@@ -170,6 +185,8 @@ class Store extends ChangeNotifier {
       file ?? path.join(await engine.getDatabasesPath(), 'diary.db'),
       options: OpenDatabaseOptions(
         version: 1,
+        // Each one in memory, as in tests, is a database of its own.
+        singleInstance: file != inMemoryDatabasePath,
         onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
         onCreate: (db, _) async {
           for (final sql in _tables) {
@@ -243,7 +260,8 @@ class Store extends ChangeNotifier {
   Future<List<SavedPack>> packs({String search = '', int? limit}) async {
     final asked = search.trim().toLowerCase();
     // LIKE knows only the capitals of English, so both sides are lowered first.
-    final like = '%${asked.replaceAllMapped(RegExp(r'[%_\\]'), (m) => '\\${m[0]}')}%';
+    final like =
+        '%${asked.replaceAllMapped(RegExp(r'[%_\\]'), (m) => '\\${m[0]}')}%';
     final rows = await (await db).query(
       'scans',
       where: asked.isEmpty
@@ -318,7 +336,33 @@ class Store extends ChangeNotifier {
       'cm': body.cm,
       'kg': body.kg,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await _fillCalories();
     notifyListeners();
+  }
+
+  /// Activities from before there was a profile get their calories now. Those
+  /// that have them keep them.
+  Future<void> _fillCalories() async {
+    final base = await db;
+    final all = await bodies();
+    for (final row in await base.query('activities', where: 'kcal IS NULL')) {
+      final activity = Activity.of(row);
+      final kcal = activityKcal(
+        bodyOn(all, activity.day),
+        activity.day,
+        kind: activity.kind,
+        moving: activity.moving,
+        metres: activity.metres,
+        level: activity.level,
+      );
+      if (kcal == null) continue;
+      await base.update(
+        'activities',
+        {'kcal': kcal},
+        where: 'id = ?',
+        whereArgs: [activity.id],
+      );
+    }
   }
 
   Future<void> saveMeal(Meal meal) async {

@@ -7,8 +7,8 @@ import 'haptics.dart';
 import 'look.dart';
 import 'reminders.dart';
 
-/// Five screens for someone who has never seen the app. Shown on the first
-/// start, and again from the help page. Everything on them is made up.
+/// Screens for someone who has never seen the app. Shown on the first start, and
+/// again from the help page. Everything on them is made up.
 class Tour extends StatefulWidget {
   const Tour({
     super.key,
@@ -16,18 +16,32 @@ class Tour extends StatefulWidget {
     required this.onLanguage,
     required this.onFamily,
     required this.onQuick,
+    this.overview = false,
+    this.onlyOverview = false,
   });
   final String locale;
   final void Function(String locale) onLanguage;
   final VoidCallback onFamily;
   final VoidCallback onQuick;
 
+  /// Ends with what the diary does, and gives 'profile' back when the person
+  /// wants to set theirs up.
+  final bool overview;
+
+  /// For someone who saw the other pages before the diary existed.
+  final bool onlyOverview;
+
   @override
   State<Tour> createState() => _TourState();
 }
 
 class _TourState extends State<Tour> {
-  static const pages = 5;
+  int get pages => widget.onlyOverview
+      ? 1
+      : widget.overview
+      ? 6
+      : 5;
+  bool get atOverview => widget.overview && at == pages - 1;
   final screens = PageController();
   late String locale = widget.locale;
   int at = 0;
@@ -69,36 +83,53 @@ class _TourState extends State<Tour> {
                 setState(() => at = page);
               },
               children: [
-                page(
-                  const _Scanned(),
-                  tr('tourWelcome'),
-                  tr('tourWelcomeText'),
-                  extra: languageChoice(),
-                ),
-                page(_Pack(tr: tr), tr('tourWhat'), tr('tourWhatText')),
-                page(_GoodPhoto(tr: tr), tr('tourPhoto'), tr('tourPhotoText')),
-                page(_Example(tr: tr), tr('tourGet'), tr('tourGetText')),
-                page(
-                  const _Family(),
-                  tr('tourYours'),
-                  tr('tourYoursText'),
-                  extra: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: widget.onFamily,
-                        icon: const Icon(Icons.group_outlined),
-                        label: Text(tr('tourFamily')),
-                      ),
-                      const SizedBox(height: 10),
-                      OutlinedButton.icon(
-                        onPressed: widget.onQuick,
-                        icon: const Icon(Icons.bolt),
-                        label: Text(tr('quickTitle')),
-                      ),
-                    ],
+                if (!widget.onlyOverview) ...[
+                  page(
+                    const _Scanned(),
+                    tr('tourWelcome'),
+                    tr('tourWelcomeText'),
+                    extra: languageChoice(),
                   ),
-                ),
+                  page(_Pack(tr: tr), tr('tourWhat'), tr('tourWhatText')),
+                  page(
+                    _GoodPhoto(tr: tr),
+                    tr('tourPhoto'),
+                    tr('tourPhotoText'),
+                  ),
+                  page(_Example(tr: tr), tr('tourGet'), tr('tourGetText')),
+                  page(
+                    const _Family(),
+                    tr('tourYours'),
+                    tr('tourYoursText'),
+                    extra: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: widget.onFamily,
+                          icon: const Icon(Icons.group_outlined),
+                          label: Text(tr('tourFamily')),
+                        ),
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: widget.onQuick,
+                          icon: const Icon(Icons.bolt),
+                          label: Text(tr('quickTitle')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                if (widget.overview)
+                  page(
+                    _Overview(tr: tr),
+                    tr('overview'),
+                    tr('overviewText'),
+                    extra: Text(
+                      tr('overviewPrivate'),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -129,10 +160,23 @@ class _TourState extends State<Tour> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  FilledButton(
-                    onPressed: next,
-                    child: Text(tr(at == pages - 1 ? 'tourStart' : 'tourNext')),
-                  ),
+                  if (atOverview) ...[
+                    FilledButton(
+                      onPressed: () => Navigator.pop(context, 'profile'),
+                      child: Text(tr('setProfile')),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text(tr('justScan')),
+                    ),
+                  ] else
+                    FilledButton(
+                      onPressed: next,
+                      child: Text(
+                        tr(at == pages - 1 ? 'tourStart' : 'tourNext'),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -622,6 +666,61 @@ class _Family extends StatelessWidget {
                 border: Border.all(color: mango, width: 5),
               ),
               child: Icon(icon, size: size * .55, color: x == 0 ? mango : leaf),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// The four things the app does, one step further in each time.
+class _Overview extends StatelessWidget {
+  const _Overview({required this.tr});
+  final String Function(String key) tr;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 340,
+    child: Column(
+      children: [
+        for (final (index, (icon, key)) in const [
+          (Icons.document_scanner_outlined, 'doScan'),
+          (Icons.restaurant, 'doEat'),
+          (Icons.directions_run, 'doMove'),
+          (Icons.calendar_month_outlined, 'doMonth'),
+        ].indexed)
+          Padding(
+            padding: EdgeInsets.only(
+              top: 10,
+              left: index * 18,
+              right: (3 - index) * 18,
+            ),
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: pale,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(icon, color: leaf),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      tr(key),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
       ],

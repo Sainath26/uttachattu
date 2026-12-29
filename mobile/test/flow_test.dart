@@ -13,6 +13,7 @@ import 'package:uttachathu/language.dart';
 import 'package:uttachathu/main.dart';
 import 'package:uttachathu/tour.dart';
 
+import 'store_test.dart' show testStore;
 import 'ask_test.dart' show FakeMic, Server, askField, openScan;
 
 void main() {
@@ -79,14 +80,9 @@ void main() {
 
     setUp(asked.clear);
 
-    testWidgets('goes walkthrough, code, notices, then the camera', (
-      tester,
-    ) async {
+    testWidgets('goes code, notices, then the camera', (tester) async {
       SharedPreferences.setMockInitialValues({'language': 'en-IN'});
       await tester.pumpWidget(app());
-      await tester.pumpAndSettle();
-      expect(find.byType(Tour), findsOneWidget);
-      await tester.tap(find.text('Skip'));
       await tester.pumpAndSettle();
       expect(code, findsOneWidget);
       expect(find.text('Agree'), findsNothing);
@@ -296,7 +292,9 @@ void main() {
     expect(find.text('Photo notice'), findsOneWidget);
   });
 
-  testWidgets('the first start walks through the app, once', (tester) async {
+  testWidgets('the walkthrough can be seen again from the camera', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({'language': 'en-IN'});
     await tester.pumpWidget(
       Uttachathu(
@@ -304,6 +302,13 @@ void main() {
         mic: FakeMic(),
       ),
     );
+    await tester.pumpAndSettle();
+    expect(find.byType(Tour), findsNothing);
+    await tester.tap(find.text('Agree'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('How it works'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('See the walkthrough again'));
     await tester.pumpAndSettle();
     expect(find.text('Know what is in the pack'), findsOneWidget);
     for (final title in [
@@ -318,19 +323,6 @@ void main() {
     }
     await tester.tap(find.text('Scan my first pack'));
     await tester.pumpAndSettle();
-    expect(find.byType(Tour), findsNothing);
-    expect((await SharedPreferences.getInstance()).getBool('toured'), isTrue);
-    expect(find.text('Scan the food label'), findsNothing);
-    await tester.tap(find.text('Agree'));
-    await tester.pumpAndSettle();
-    expect(find.text('Scan the food label'), findsOneWidget);
-
-    await tester.tap(find.text('How it works'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('See the walkthrough again'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip'));
-    await tester.pumpAndSettle();
     expect(find.byType(HelpPage), findsOneWidget);
   });
 
@@ -340,6 +332,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'language': 'en-IN'});
     await tester.pumpWidget(
       Uttachathu(
+        store: testStore(),
         api: ScanApi(
           client: MockClient(
             (_) async => http.Response('{"code":"access_required"}', 401),

@@ -113,39 +113,42 @@ void main() {
     expect(await store.route(id), isNull);
   });
 
-  test('a copy brings everything back, and a wrong file changes nothing', () async {
-    final pack = await store.keepScan(scan, 'Mango milk');
-    await store.saveMeal(meal(pack: pack));
-    await store.saveActivity(
-      Activity(
-        at: DateTime(2026, 12, 29, 7),
-        day: '2026-12-29',
-        kind: 'walk',
-        moving: const Duration(minutes: 10),
-        gps: true,
-      ),
-      route: 'here',
-    );
-    final copy = await store.copy();
-    await store.deleteEverything();
-    expect(await store.packs(), isEmpty);
-    await store.restore(copy);
-    expect((await store.meals('2026-12-29')).single.packId, pack);
-    final walk = (await store.activities()).single;
-    expect(await store.route(walk.id!), 'here');
+  test(
+    'a copy brings everything back, and a wrong file changes nothing',
+    () async {
+      final pack = await store.keepScan(scan, 'Mango milk');
+      await store.saveMeal(meal(pack: pack));
+      await store.saveActivity(
+        Activity(
+          at: DateTime(2026, 12, 29, 7),
+          day: '2026-12-29',
+          kind: 'walk',
+          moving: const Duration(minutes: 10),
+          gps: true,
+        ),
+        route: 'here',
+      );
+      final copy = await store.copy();
+      await store.deleteEverything();
+      expect(await store.packs(), isEmpty);
+      await store.restore(copy);
+      expect((await store.meals('2026-12-29')).single.packId, pack);
+      final walk = (await store.activities()).single;
+      expect(await store.route(walk.id!), 'here');
 
-    Uint8List file(Object data) => utf8.encode(jsonEncode(data));
-    final half = jsonDecode(utf8.decode(copy)) as Map<String, dynamic>;
-    half['meals'] = [
-      {'id': 1, 'nonsense': true},
-    ];
-    for (final wrong in [
-      utf8.encode('hello'),
-      file({'app': 'other'}),
-      file(half),
-    ]) {
-      await expectLater(store.restore(wrong), throwsFormatException);
-    }
-    expect(await store.packs(), hasLength(1));
-  });
+      Uint8List file(Object data) => utf8.encode(jsonEncode(data));
+      final half = jsonDecode(utf8.decode(copy)) as Map<String, dynamic>;
+      half['meals'] = [
+        {'id': 1, 'nonsense': true},
+      ];
+      for (final wrong in [
+        utf8.encode('hello'),
+        file({'app': 'other'}),
+        file(half),
+      ]) {
+        await expectLater(store.restore(wrong), throwsFormatException);
+      }
+      expect(await store.packs(), hasLength(1));
+    },
+  );
 }

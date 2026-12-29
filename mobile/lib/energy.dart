@@ -195,7 +195,8 @@ class DayTotal {
   final double moved;
   final int activities;
 
-  double? get rest => body != null && body!.adultOn(day) ? body!.restOn(day) : null;
+  double? get rest =>
+      body != null && body!.adultOn(day) ? body!.restOn(day) : null;
   double? get used => rest == null ? null : rest! + moved;
 
   /// Positive is a deficit and negative a surplus. Null without a profile, or
@@ -210,4 +211,22 @@ class DayTotal {
   if (whole.isEmpty) return null;
   final sum = whole.fold(0.0, (sum, day) => sum + day.deficit!);
   return (deficit: sum / whole.length, days: whole.length);
+}
+
+/// Calories of one activity, or null without an adult's profile. The speed is
+/// used when there is a distance, and otherwise how hard it felt.
+double? activityKcal(
+  Body? body,
+  String day, {
+  required String kind,
+  required Duration moving,
+  double? metres,
+  int? level,
+}) {
+  if (body == null || !body.adultOn(day)) return null;
+  if (metres != null && tracked.contains(kind)) {
+    return burntMoving(kind, metres, moving, body.kg);
+  }
+  final met = levels[kind]?[level ?? 1];
+  return met == null ? null : burnt(met, body.kg, moving);
 }

@@ -52,6 +52,7 @@ class FakeMic implements Mic {
 class Server {
   final List<Record> questions = [];
   final List<String> paths = [];
+  String locale = 'en-IN';
   int answers = 0;
   int status = 200;
   Map<String, Object> failure = {'code': 'answer_unavailable'};
@@ -268,7 +269,10 @@ class Server {
       return json({'scanId': 's', 'accessToken': 't', 'revision': 1}, 202);
     }
     if (request.method == 'DELETE') return http.Response('', 204);
-    return json(scan('en-IN'));
+    if (request.method == 'PATCH') {
+      locale = (jsonDecode(request.body) as Record)['locale'] as String? ?? locale;
+    }
+    return json(scan(locale));
   }
 }
 
