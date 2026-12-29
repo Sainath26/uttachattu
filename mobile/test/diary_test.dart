@@ -291,6 +291,24 @@ void main() {
     }
   });
 
+  testWidgets('the scan icon opens the scanner from every main screen', (
+    tester,
+  ) async {
+    await open(tester);
+    for (final screen in [
+      Icons.home_outlined,
+      Icons.inventory_2_outlined,
+      Icons.directions_run,
+      Icons.calendar_month_outlined,
+    ]) {
+      await tap(tester, find.byIcon(screen).last);
+      await tap(tester, find.byTooltip('Scan a pack'));
+      expect(find.byType(Scanner), findsOne);
+      await tap(tester, find.byTooltip('Close'));
+      expect(find.byType(Scanner), findsNothing);
+    }
+  });
+
   testWidgets('a scan is saved by itself and opens without the server', (
     tester,
   ) async {

@@ -183,7 +183,7 @@ class DiaryPage extends StatelessWidget {
   final String title;
   final String? detail;
 
-  /// Off on the main screens, which show the logo instead.
+  /// Off on the main screens, which show the scan button instead.
   final bool back;
   final List<Widget> actions;
   final Widget? bottom;
@@ -213,7 +213,7 @@ class DiaryPage extends StatelessWidget {
                           icon: const Icon(Icons.arrow_back),
                         )
                       else
-                        const _Logo(),
+                        _Logo(diary),
                       SizedBox(width: back ? 4 : 12),
                       Expanded(
                         child: Column(
@@ -297,22 +297,22 @@ class DiaryPage extends StatelessWidget {
   );
 }
 
+/// The logo of the main screens. It opens the scanner.
 class _Logo extends StatelessWidget {
-  const _Logo();
+  const _Logo(this.diary);
+  final Diary diary;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 42,
-    height: 42,
-    decoration: BoxDecoration(
-      color: leaf,
-      borderRadius: BorderRadius.circular(12),
+  Widget build(BuildContext context) => IconButton.filled(
+    onPressed: diary.scan,
+    tooltip: diary.tr('scanPack'),
+    style: IconButton.styleFrom(
+      backgroundColor: leaf,
+      foregroundColor: Colors.white,
+      fixedSize: const Size.square(42),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
-    child: const Icon(
-      Icons.document_scanner_outlined,
-      color: Colors.white,
-      size: 22,
-    ),
+    icon: const Icon(Icons.document_scanner_outlined, size: 22),
   );
 }
 

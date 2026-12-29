@@ -1,6 +1,7 @@
 import { BookOpen, ChevronDown, Eye, EyeOff, Lock, ScanLine, WifiOff } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AskBar } from './Ask';
+import { feel } from './feel';
 import { Results } from './Results';
 import type { Session } from './session';
 import { Sheets } from './Sheets';
@@ -57,12 +58,21 @@ export function Header({ s }: View) {
     <header className="top">
       <div className="top-row">
         <button
+          className="logo"
+          disabled={!s.ready || s.offline || s.busy || s.taking}
+          onPointerDown={() => feel.press()}
+          onClick={() => s.scanNow()}
+          aria-label={s.tr(s.atCamera ? 'captureAction' : 'new')}
+          title={s.tr(s.atCamera ? 'captureAction' : 'new')}
+        >
+          <ScanLine size={22} aria-hidden />
+        </button>
+        <button
           className="brand"
           disabled={s.busy}
           onClick={() => (fresh ? void s.reset() : location.assign('/'))}
           title={fresh ? s.tr('new') : undefined}
         >
-          <span className="logo"><ScanLine size={22} aria-hidden /></span>
           <span>
             <strong>Uttachathu</strong>
             {s.config?.fixture && <small>{s.tr('fixtureBadge')}</small>}

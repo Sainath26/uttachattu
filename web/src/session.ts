@@ -390,6 +390,13 @@ export class Session {
     });
   }
 
+  /** The scan icon takes the photo at the camera, and starts a new scan from anywhere else. */
+  scanNow() {
+    if (!this.atCamera) void this.reset();
+    else if (this.stream) this.capture();
+    else void this.openCamera();
+  }
+
   choosePhoto(file: Blob) {
     if (this.atCamera) void this.take(() => photoFromFile(file));
   }
