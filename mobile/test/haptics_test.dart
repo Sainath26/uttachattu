@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uttachathu/haptics.dart';
 import 'package:uttachathu/look.dart';
 
-import 'ask_test.dart' show FakeMic, Server, micButton, openScan;
+import 'ask_test.dart' show FakeMic, Server, askField, micButton, openScan;
 
 const landed = 'resultReady';
 const done = 'HapticFeedbackType.successNotification';
@@ -55,7 +55,7 @@ void main() {
   setUp(() async {
     felt = [];
     SharedPreferences.setMockInitialValues({
-      'guided': true,
+      'toured': true,
       'agreed': 'n',
       'language': 'en-IN',
       'micAsked': true,
@@ -76,7 +76,7 @@ void main() {
   });
 
   Future<void> type(WidgetTester tester) async {
-    await tester.enterText(find.byType(TextField), 'How much sugar?');
+    await tester.enterText(askField, 'How much sugar?');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
   }
@@ -168,7 +168,7 @@ void main() {
     final beats = Haptics.passBeats(1);
     final length = beats.fold(0, (sum, beat) => sum + beat.$1);
     expect(length, Haptics.pass.inMilliseconds);
-    expect(beats.where((beat) => beat.$2 > 0), hasLength(16));
+    expect(beats.where((beat) => beat.$2 > 0), hasLength(17));
     expect(beats.last.$2, 255);
     expect(beats.every((beat) => beat.$1 > 0 && beat.$2 <= 255), isTrue);
     expect(Haptics.passBeats(.6).last.$2, 153);

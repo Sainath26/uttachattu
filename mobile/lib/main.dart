@@ -14,6 +14,7 @@ import 'ask.dart';
 import 'blur.dart';
 import 'copy.dart';
 import 'haptics.dart';
+import 'language.dart';
 import 'look.dart';
 import 'mic.dart';
 import 'portion.dart';
@@ -21,6 +22,7 @@ import 'profiles.dart';
 import 'quick.dart';
 import 'reminders.dart';
 import 'share.dart';
+import 'tour.dart';
 import 'voice.dart';
 
 /// Android passes "quick" when the scanner is opened as a small panel.
@@ -154,7 +156,10 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   String? token;
   String? problem;
   bool triedCode = false;
-  bool guided = true; // whether this phone has already shown how to scan
+  bool touring = false; // the first screens are open, so the camera waits
+  bool ready =
+      false; // the code and the notices are settled, so scanning can start
+  bool welcoming = false;
   String? agreed; // the version of the notices this phone has agreed to
   bool codeShown = false;
   bool busy = false;
@@ -178,6 +183,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   int audioGeneration = 0;
 
   String tr(String key) => wording(locale, key);
+  bool get offline => config == null && problem != null;
   bool get fixture => config?['fixture'] == true;
   List<Record> rows(String key) =>
       ((result?[key] as List?) ?? []).cast<Record>();
@@ -188,7 +194,6 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     asking.addListener(followAnswers);
     unawaited(settings());
-    unawaited(openCamera());
   }
 
   /// Null while the scan cannot be asked about.
@@ -235,13 +240,38 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     final device = '$language-IN';
     final selected = prefs.getString('language') ?? device;
     if (!mounted) return;
-    guided = prefs.getBool('guided') ?? false;
+    final toured = prefs.getBool('toured') ?? false;
     agreed = prefs.getString('agreed');
     setState(
       () => locale = languages.containsKey(selected) ? selected : 'en-IN',
     );
     unawaited(loadPeople());
+    // A phone that was let in before opens on the camera, without waiting for
+    // the server to wake up. Any other phone settles the code and notices first.
+    final code = prefs.getString('code');
+    if (code != null) {
+      if (code.isNotEmpty) api.accessKey = code;
+      ready = agreed != null;
+    }
+    // The panel is for a quick scan, so the app itself shows the tour.
+    unawaited(toured || widget.quick ? openCamera() : showTour());
     await connect();
+  }
+
+  /// The walkthrough, then the access code, then the notices, then the camera.
+  /// Saying "not now" to the notices still lets someone look around. They are
+  /// asked again before anything is sent.
+  Future<void> welcome() async {
+    if (touring || welcoming || config == null || !mounted) return;
+    welcoming = true;
+    try {
+      if (!ready && !hasAgreed) await agree();
+    } finally {
+      welcoming = false;
+    }
+    if (!mounted) return;
+    setState(() => ready = true);
+    if (atCamera) await openCamera();
   }
 
   /// Waits for the server, which the host stops when nobody has used it for a
@@ -276,40 +306,83 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           config = reply;
           problem = null;
         });
-        if (!guided && atCamera) unawaited(showGuide());
+        unawaited(welcome());
       }
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('code', api.accessKey ?? '');
     } catch (e) {
+      final code = e is ScanError ? e.code : 'unavailable';
       if (mounted) {
-        setState(() => problem = e is ScanError ? e.code : 'unavailable');
+        setState(() {
+          problem = code;
+          if (code == 'access_required') ready = false;
+        });
+        unawaited(releaseCamera());
+      }
+      if (code == 'access_required') {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('code');
       }
     } finally {
       connecting = false;
     }
   }
 
-  /// How to take the first photo. Shown once, and again from the help button.
-  Future<void> showGuide() async {
-    guided = true;
-    final shown = showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => ScanGuide(
-        locale: locale,
-        onAgreed: hasAgreed ? () => unawaited(showNotices()) : null,
-        reminders: Reminders.all(),
-        onReminders: () => unawaited(showReminders()),
-        onQuick: () => unawaited(
-          showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            builder: (_) => QuickAccessSheet(locale: locale),
-          ),
+  /// What the app does and what to photograph. Shown on the first start, and
+  /// again from the help page.
+  Future<void> showTour() async {
+    touring = true;
+    await releaseCamera();
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => Tour(
+          locale: locale,
+          onLanguage: (value) => unawaited(choose(value)),
+          onFamily: () => unawaited(showPeople()),
+          onQuick: () => unawaited(showQuickAccess()),
         ),
       ),
     );
+    touring = false;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('guided', true);
-    await shown;
+    await prefs.setBool('toured', true);
+    await welcome();
+  }
+
+  Future<void> showHelp() async {
+    final reminders = Reminders.all();
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => HelpPage(
+          locale: locale,
+          onTour: () => unawaited(showTour()),
+          onFamily: () => unawaited(showPeople()),
+          onQuick: () => unawaited(showQuickAccess()),
+          reminders: reminders,
+          onReminders: () => unawaited(showReminders()),
+          onAgreed: hasAgreed ? () => unawaited(showNotices()) : null,
+        ),
+      ),
+    );
+  }
+
+  Future<void> showQuickAccess() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => QuickAccessSheet(locale: locale),
+  );
+
+  Future<void> showPeople() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) =>
+          PeopleSheet(locale: locale, selected: null, onSelect: (_) {}),
+    );
+    await loadPeople();
   }
 
   Future<void> showReminders() async {
@@ -344,7 +417,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   }
 
   Future<void> openCamera() async {
-    if (opening || camera != null || !mounted) return;
+    if (!ready || offline || opening || touring) return;
+    if (camera != null || !mounted) return;
     opening = true;
     final attempt = cameraGeneration;
     CameraController? pending;
@@ -650,6 +724,11 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     } finally {
       if (mounted && generation == attempt) setState(() => busy = false);
     }
+  }
+
+  Future<void> changeLanguage() async {
+    final next = await pickLanguage(context, locale);
+    if (next != null && mounted) await choose(next);
   }
 
   Future<void> choose(String next) async {
@@ -997,9 +1076,9 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final offline = config == null && problem != null;
+    final outside = offline || !ready;
     final staged =
-        !offline && (atCamera || crop != null || result == null || beingRead);
+        !outside && (atCamera || crop != null || result == null || beingRead);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (popped, _) {
@@ -1020,7 +1099,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
         child: widget.quick
             ? Scaffold(
                 backgroundColor: Colors.transparent,
-                body: panel(staged: staged, offline: offline),
+                body: panel(staged: staged, outside: outside),
               )
             : Scaffold(
                 body: Column(
@@ -1031,7 +1110,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                     ),
                     const PacketEdge(),
                     Expanded(
-                      child: staged ? cameraPage() : resultPage(offline),
+                      child: staged ? cameraPage() : resultPage(outside),
                     ),
                     if (canAsk) askArea(),
                   ],
@@ -1061,18 +1140,18 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
     ),
   );
 
-  Widget resultPage(bool offline) => SafeArea(
+  Widget resultPage(bool outside) => SafeArea(
     top: false,
     bottom: !canAsk,
     child: centred(
       Column(
         children: [
           const SizedBox(height: 14),
-          if (!offline) ?failureNotice(),
+          if (!outside) ?failureNotice(),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-              child: offline ? connection() : results(),
+              child: outside ? connection() : results(),
             ),
           ),
         ],
@@ -1087,8 +1166,8 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
 
   /// The small panel. The app behind stays visible above it, and a tap there
   /// closes it.
-  Widget panel({required bool staged, required bool offline}) {
-    final brief = !staged && !offline && !needsWhole;
+  Widget panel({required bool staged, required bool outside}) {
+    final brief = !staged && !outside && !needsWhole;
     return LayoutBuilder(
       builder: (context, box) => Stack(
         children: [
@@ -1136,7 +1215,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                         )
                       else
                         Expanded(
-                          child: staged ? cameraPage() : resultPage(offline),
+                          child: staged ? cameraPage() : resultPage(outside),
                         ),
                       if (canAsk) askArea(),
                     ],
@@ -1190,13 +1269,10 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                     ).textTheme.titleMedium?.copyWith(color: ink),
                   ),
                 ),
-                PopupMenuButton<String>(
-                  enabled: !busy,
-                  initialValue: locale,
-                  tooltip: languages[locale],
-                  icon: Icon(Icons.translate, size: 22, color: ink),
-                  onSelected: (value) => unawaited(choose(value)),
-                  itemBuilder: (_) => languageItems,
+                LanguageButton(
+                  locale: locale,
+                  small: true,
+                  onPressed: busy ? null : changeLanguage,
                 ),
                 IconButton(
                   onPressed: close,
@@ -1211,11 +1287,6 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
       ),
     );
   }
-
-  List<PopupMenuEntry<String>> get languageItems => [
-    for (final entry in languages.entries)
-      PopupMenuItem(value: entry.key, child: Text(entry.value)),
-  ];
 
   /// What most people want to know, small enough to take in at once.
   Widget keyFactsCard() {
@@ -1454,7 +1525,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
   /// The scanner button takes the photo on the camera screen, and starts a new
   /// scan from anywhere else.
   VoidCallback? get scanAction {
-    if (config == null || busy || taking) return null;
+    if (config == null || !ready || busy || taking) return null;
     if (!atCamera) return () => unawaited(reset());
     return () => unawaited(camera == null ? openCamera() : capture());
   }
@@ -1509,38 +1580,11 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
               ],
             ),
           ),
-          PopupMenuButton<String>(
-            enabled: !busy,
-            initialValue: locale,
-            tooltip: languages[locale],
-            onSelected: (value) => unawaited(choose(value)),
-            itemBuilder: (_) => languageItems,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                border: Border.all(color: ink, width: 1.5),
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.translate, size: 20, color: ink),
-                  // The name does not fit beside the title in very large text.
-                  if (MediaQuery.textScalerOf(context).scale(10) < 14) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      languages[locale]!,
-                      style: const TextStyle(
-                        color: ink,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+          LanguageButton(
+            locale: locale,
+            // The name does not fit beside the title in very large text.
+            small: MediaQuery.textScalerOf(context).scale(10) >= 14,
+            onPressed: busy ? null : changeLanguage,
           ),
           IconButton(
             onPressed: close,
@@ -1572,6 +1616,35 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
 
   /// Shown until the server accepts the app.
   Widget connection() {
+    if (problem == null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 72),
+        child: Column(
+          children: [
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                if (config == null)
+                  const SizedBox.square(
+                    dimension: 88,
+                    child: CircularProgressIndicator(strokeWidth: 5),
+                  ),
+                const CircleAvatar(
+                  radius: 34,
+                  backgroundColor: leaf,
+                  child: Icon(
+                    Icons.document_scanner_outlined,
+                    size: 32,
+                    color: mango,
+                  ),
+                ),
+              ],
+            ),
+            if (starting) ...[const SizedBox(height: 28), startingNotice()],
+          ],
+        ),
+      );
+    }
     final needsCode = problem == 'access_required';
     return Panel(
       icon: needsCode ? Icons.lock_outline : Icons.wifi_off,
@@ -1691,6 +1764,7 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
+              flex: 2,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1711,11 +1785,18 @@ class _ScannerState extends State<Scanner> with WidgetsBindingObserver {
                 ],
               ),
             ),
-            IconButton(
-              onPressed: showGuide,
-              tooltip: tr('howTitle'),
-              color: Colors.white,
-              icon: const Icon(Icons.help_outline),
+            const SizedBox(width: 10),
+            Flexible(
+              child: FilledButton.tonalIcon(
+                onPressed: showHelp,
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xff26322c),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                icon: const Icon(Icons.menu_book_outlined, size: 20),
+                label: Text(tr('help'), maxLines: 2),
+              ),
             ),
           ],
         ),
@@ -2711,97 +2792,6 @@ class AgreeSheet extends StatelessWidget {
                 child: Text(wording(locale, 'notNow')),
               ),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Three steps for someone who has not scanned a pack before.
-class ScanGuide extends StatelessWidget {
-  const ScanGuide({
-    super.key,
-    required this.locale,
-    this.onAgreed,
-    this.reminders,
-    this.onReminders,
-    this.onQuick,
-  });
-  final String locale;
-
-  /// Opens the notices again, once they have been agreed to.
-  final VoidCallback? onAgreed;
-
-  /// The button to list these is shown only when there are some.
-  final Future<List<Reminder>>? reminders;
-  final VoidCallback? onReminders;
-
-  /// Shows how to open the small panel without going to the app.
-  final VoidCallback? onQuick;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              wording(locale, 'howTitle'),
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 16),
-            for (final (icon, step) in [
-              (Icons.flip_camera_android_outlined, 'howSide'),
-              (Icons.zoom_in, 'howClose'),
-              (Icons.photo_camera_outlined, 'howPhoto'),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CircleAvatar(radius: 24, child: Icon(icon, size: 26)),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Text(
-                        wording(locale, step),
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(wording(locale, 'howDone')),
-            ),
-            if (onQuick != null)
-              TextButton.icon(
-                onPressed: onQuick,
-                icon: const Icon(Icons.bolt),
-                label: Text(wording(locale, 'quickTitle')),
-              ),
-            FutureBuilder(
-              future: reminders,
-              builder: (_, found) => found.data?.isEmpty ?? true
-                  ? const SizedBox.shrink()
-                  : TextButton(
-                      onPressed: onReminders,
-                      child: Text(wording(locale, 'remindList')),
-                    ),
-            ),
-            if (onAgreed != null)
-              TextButton(
-                onPressed: onAgreed,
-                child: Text(wording(locale, 'agreed')),
-              ),
           ],
         ),
       ),

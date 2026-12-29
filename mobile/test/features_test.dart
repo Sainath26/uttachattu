@@ -14,6 +14,7 @@ import 'package:uttachathu/copy.dart';
 import 'package:uttachathu/main.dart';
 import 'package:uttachathu/portion.dart';
 import 'package:uttachathu/reminders.dart';
+import 'package:uttachathu/ruler.dart';
 import 'package:uttachathu/voice.dart';
 
 import 'ask_test.dart' show FakeMic, Server, openScan;
@@ -128,7 +129,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({
-      'guided': true,
+      'toured': true,
       'agreed': 'n',
       'language': 'en-IN',
     });
@@ -169,7 +170,8 @@ void main() {
 
     testWidgets('half, a quarter and pieces change the sugar', (tester) async {
       await openScan(tester, Pack(), FakeMic());
-      expect(find.text('125 ml / 250 ml'), findsOneWidget);
+      expect(find.text('125'), findsOneWidget);
+      expect(find.text('/ 250 ml'), findsOneWidget);
       expect(find.text('18.63 g'), findsOneWidget);
       expect(find.text('78.75 kcal'), findsOneWidget);
       expect(find.text('<0.5 mg'), findsOneWidget);
@@ -184,9 +186,9 @@ void main() {
         '10',
       );
       await tester.pumpAndSettle();
-      tester.widget<Slider>(find.byType(Slider)).onChanged!(.3);
+      tester.widget<Ruler>(find.byType(Ruler)).onChanged(3);
       await tester.pumpAndSettle();
-      expect(find.text('3 / 10 pieces · 75 ml'), findsOneWidget);
+      expect(find.text('/ 10 · 75 ml'), findsOneWidget);
       expect(find.text('11.18 g'), findsOneWidget);
     });
 
@@ -428,7 +430,7 @@ void main() {
   for (final locale in languages.keys) {
     testWidgets('large text fits in $locale', (tester) async {
       SharedPreferences.setMockInitialValues({
-        'guided': true,
+        'toured': true,
         'agreed': 'n',
         'language': locale,
       });

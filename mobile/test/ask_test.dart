@@ -295,12 +295,16 @@ Future<void> tapSuggestion(WidgetTester tester, String locale) async {
   await tester.tapAt(tester.getTopLeft(chip) + const Offset(20, 10));
 }
 
+/// The question box. The amount to eat is typed in a box of its own.
+Finder get askField =>
+    find.descendant(of: find.byType(AskBar), matching: find.byType(TextField));
+
 Finder get micButton => find.byIcon(Icons.mic);
 
 void main() {
   setUp(
     () => SharedPreferences.setMockInitialValues({
-      'guided': true,
+      'toured': true,
       'agreed': 'n',
       'language': 'en-IN',
     }),
@@ -309,7 +313,7 @@ void main() {
   testWidgets('typed question, answer, follow-up and proof', (tester) async {
     final server = Server();
     await openScan(tester, server, FakeMic());
-    await tester.enterText(find.byType(TextField), 'How much sugar?');
+    await tester.enterText(askField, 'How much sugar?');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
     expect(find.text('Answer number 1.'), findsOneWidget);
@@ -328,7 +332,7 @@ void main() {
     Navigator.of(tester.element(find.byType(ProofSheet))).pop();
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField), 'And half?');
+    await tester.enterText(askField, 'And half?');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
     expect(server.questions.last['followsAnswerId'], 'q1');
@@ -343,7 +347,7 @@ void main() {
       ..speech = true
       ..speechHold = Completer<void>();
     await openScan(tester, server, FakeMic());
-    await tester.enterText(find.byType(TextField), 'How much sugar?');
+    await tester.enterText(askField, 'How much sugar?');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
     final button = find.descendant(
@@ -399,7 +403,7 @@ void main() {
   testWidgets('editing a pending question discards its answer', (tester) async {
     final server = Server()..hold = Completer<void>();
     await openScan(tester, server, FakeMic());
-    await tester.enterText(find.byType(TextField), 'How much suger?');
+    await tester.enterText(askField, 'How much suger?');
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pump();
     final edit = find.byTooltip('Edit question');
@@ -441,7 +445,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
-      'guided': true,
+      'toured': true,
       'language': 'en-IN',
       'agreed': 'n',
       'micAsked': true,
@@ -473,7 +477,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
-      'guided': true,
+      'toured': true,
       'language': 'en-IN',
       'agreed': 'n',
       'micAsked': true,
@@ -485,13 +489,13 @@ void main() {
     expect(mic.asked, 0, reason: 'never asks again by itself');
     await tester.tap(find.text('Open settings'));
     expect(mic.settings, 1);
-    expect(find.byType(TextField), findsOneWidget);
+    expect(askField, findsOneWidget);
   });
 
   testWidgets('no microphone button when voice is off', (tester) async {
     await openScan(tester, Server()..voice = false, FakeMic());
     expect(micButton, findsNothing);
-    expect(find.byType(TextField), findsOneWidget);
+    expect(askField, findsOneWidget);
   });
 
   testWidgets('a profile sends its codes and never the name', (tester) async {
@@ -561,7 +565,7 @@ void main() {
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({
-        'guided': true,
+        'toured': true,
         'agreed': 'n',
         'language': locale,
       });

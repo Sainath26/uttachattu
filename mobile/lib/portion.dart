@@ -5,6 +5,7 @@ import 'api.dart';
 import 'copy.dart';
 import 'haptics.dart';
 import 'look.dart';
+import 'ruler.dart';
 
 /// The backend's rounding: two decimals, half up. A printed "less than" stays
 /// one, and is rounded up so that it is never too low.
@@ -59,8 +60,13 @@ class _PortionPanelState extends State<PortionPanel> {
   double get size => double.parse(widget.pack['quantity'] as String);
   String get unit => widget.pack['unit'] as String;
 
-  /// Small enough steps for a large bag. Every choice still allows a quarter.
-  int get steps => pieces ?? (size >= 500 ? 100 : 20);
+  /// Grams or millilitres for one step, so that every whole number can be
+  /// chosen. A sack of rice goes in tens.
+  int get every => pieces == null && size > 2000 ? 10 : 1;
+
+  /// How many steps make the whole pack.
+  double get whole => pieces?.toDouble() ?? size / every;
+  int get steps => whole.ceil();
 
   @override
   void dispose() {
@@ -72,15 +78,18 @@ class _PortionPanelState extends State<PortionPanel> {
     final number = int.tryParse(text) ?? 0;
     setState(() {
       pieces = number >= 1 && number <= 200 ? number : null;
-      share = (share * steps).round().clamp(1, steps) / steps;
+      share = (share * whole).round().clamp(1, steps) / whole;
     });
   }
 
-  String get amount {
-    final weight = '${shownAmount(size * share)} $unit';
-    final number = pieces;
-    if (number == null) return '$weight / ${shownAmount(size)} $unit';
-    return '${(share * number).round()} / $number ${tr('pieces')} · $weight';
+  /// The last mark is the whole pack, also for one of 52.5 g.
+  void choose(num step) => setState(() => share = (step / whole).clamp(0, 1));
+
+  String describe(int step) {
+    final part = (step / whole).clamp(0.0, 1.0);
+    return pieces == null
+        ? '${shownAmount(size * part)} $unit'
+        : '$step ${tr('pieces')}';
   }
 
   double total(Record line) => double.parse(
@@ -98,19 +107,30 @@ class _PortionPanelState extends State<PortionPanel> {
       icon: Icons.pie_chart_outline,
       title: tr('howMuch'),
       children: [
-        Text(amount, style: theme.textTheme.titleLarge),
-        Slider(
-          value: share,
-          divisions: steps,
-          semanticFormatterCallback: (_) => amount,
-          onChanged: (value) {
-            // One tick for each piece. By weight there would be too many.
-            if (pieces != null) Haptics.choice();
-            setState(() => share = value);
-          },
+        const SizedBox(height: 6),
+        BigNumber(
+          label: tr('howMuch'),
+          text: pieces == null
+              ? shownAmount(size * share)
+              : '${(share * whole).round()}',
+          unit: pieces == null ? unit : tr('pieces'),
+          rest: pieces == null
+              ? '/ ${shownAmount(size)} $unit'
+              : '/ $pieces · ${shownAmount(size * share)} $unit',
+          onTyped: (number) => choose(number / every),
         ),
+        const SizedBox(height: 10),
+        Ruler(
+          value: share * whole,
+          steps: steps,
+          every: every,
+          describe: describe,
+          onChanged: choose,
+        ),
+        const SizedBox(height: 14),
         if (pieces == null)
           Wrap(
+            alignment: WrapAlignment.center,
             spacing: 8,
             children: [
               for (final (key, part) in [
@@ -123,6 +143,7 @@ class _PortionPanelState extends State<PortionPanel> {
                   selected: (share - part).abs() < .001,
                   onSelected: (_) {
                     Haptics.choice();
+                    FocusScope.of(context).unfocus();
                     setState(() => share = part);
                   },
                 ),

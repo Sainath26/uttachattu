@@ -16,7 +16,7 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
-      'guided': true,
+      'toured': true,
       'language': 'en-IN',
     });
     const picker = MethodChannel('plugins.flutter.io/image_picker');
@@ -47,6 +47,9 @@ void main() {
       ),
     );
     await tester.pumpWidget(Uttachathu(api: api));
+    await tester.pumpAndSettle();
+    // Looking around first is fine. Sending the photo asks again.
+    await tester.tap(find.text(wording('en-IN', 'notNow')));
     await tester.pumpAndSettle();
 
     // With no camera here, the app offers the gallery once that is reported.

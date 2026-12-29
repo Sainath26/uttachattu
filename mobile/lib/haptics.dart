@@ -61,12 +61,12 @@ abstract final class Haptics {
       _play('scanning', count < 5 ? _pass : _softPass, null);
 
   static final _pass = passBeats(1);
-  static final _softPass = passBeats(.6);
+  static final _softPass = passBeats(.75);
 
   /// A click for each row that the line crosses, faster and stronger in the
   /// middle where it moves fastest, then a bump where it turns.
   static List<Beat> passBeats(double strength) {
-    const rows = 16, click = 14, bump = 36;
+    const rows = 16, click = 24, bump = 30;
     final beats = <Beat>[];
     var now = 0;
     void at(int start, int length, int power) {
@@ -76,13 +76,15 @@ abstract final class Haptics {
       now = start + length;
     }
 
-    final last = pass.inMilliseconds - bump;
+    final last = pass.inMilliseconds - 3 * bump;
     for (var row = 1; row < rows; row++) {
       final time = (_timeAt(row / rows) * pass.inMilliseconds).round();
       final middle = sin(pi * row / rows);
-      if (time + click < last) at(time, click, (110 + 110 * middle).round());
+      if (time + click < last) at(time, click, (170 + 85 * middle).round());
     }
+    // Two clicks close together, so that the turn stands out.
     at(last, bump, 255);
+    at(last + 2 * bump, bump, 255);
     return beats;
   }
 
@@ -146,6 +148,22 @@ abstract final class Haptics {
   static void cancelled() => _spare(HapticFeedback.mediumImpact);
 
   static void choice() => _spare(HapticFeedback.selectionClick);
+
+  // The ruler. A step, every tenth, and the ends and the half.
+
+  static void notch() => _step('notch', 120, 22);
+  static void notchMajor() => _step('notchMajor', 200, 22);
+  static void notchEnd() => _step('notchEnd', 255, 0);
+
+  static DateTime _stepped = DateTime(0);
+
+  /// Clicks closer together than [rest] would blur into a buzz.
+  static void _step(String name, int strength, int rest) {
+    final now = DateTime.now();
+    if (now.difference(_stepped).inMilliseconds < rest) return;
+    _stepped = now;
+    _play(name, [(20, strength)], HapticFeedback.selectionClick);
+  }
 
   static Future<void> Function() get _success =>
       _older ? HapticFeedback.heavyImpact : HapticFeedback.successNotification;

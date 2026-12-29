@@ -1,0 +1,770 @@
+import 'dart:ui' as ui;
+
+import 'package:material_ui/material_ui.dart';
+
+import 'copy.dart';
+import 'haptics.dart';
+import 'look.dart';
+import 'reminders.dart';
+
+/// Five screens for someone who has never seen the app. Shown on the first
+/// start, and again from the help page. Everything on them is made up.
+class Tour extends StatefulWidget {
+  const Tour({
+    super.key,
+    required this.locale,
+    required this.onLanguage,
+    required this.onFamily,
+    required this.onQuick,
+  });
+  final String locale;
+  final void Function(String locale) onLanguage;
+  final VoidCallback onFamily;
+  final VoidCallback onQuick;
+
+  @override
+  State<Tour> createState() => _TourState();
+}
+
+class _TourState extends State<Tour> {
+  static const pages = 5;
+  final screens = PageController();
+  late String locale = widget.locale;
+  int at = 0;
+
+  String tr(String key) => wording(locale, key);
+
+  @override
+  void dispose() {
+    screens.dispose();
+    super.dispose();
+  }
+
+  void next() {
+    if (at == pages - 1) return Navigator.pop(context);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      screens.jumpToPage(at + 1);
+    } else {
+      screens.nextPage(
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: at == 0,
+    onPopInvokedWithResult: (popped, _) {
+      if (!popped) screens.jumpToPage(at - 1);
+    },
+    child: Scaffold(
+      body: Column(
+        children: [
+          Expanded(
+            child: PageView(
+              controller: screens,
+              onPageChanged: (page) {
+                Haptics.choice();
+                setState(() => at = page);
+              },
+              children: [
+                page(
+                  const _Scanned(),
+                  tr('tourWelcome'),
+                  tr('tourWelcomeText'),
+                  extra: languageChoice(),
+                ),
+                page(_Pack(tr: tr), tr('tourWhat'), tr('tourWhatText')),
+                page(_GoodPhoto(tr: tr), tr('tourPhoto'), tr('tourPhotoText')),
+                page(_Example(tr: tr), tr('tourGet'), tr('tourGetText')),
+                page(
+                  const _Family(),
+                  tr('tourYours'),
+                  tr('tourYoursText'),
+                  extra: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: widget.onFamily,
+                        icon: const Icon(Icons.group_outlined),
+                        label: Text(tr('tourFamily')),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: widget.onQuick,
+                        icon: const Icon(Icons.bolt),
+                        label: Text(tr('quickTitle')),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    label: '${at + 1} / $pages',
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var dot = 0; dot < pages; dot++)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            margin: const EdgeInsets.symmetric(horizontal: 4),
+                            width: dot == at ? 26 : 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: dot == at ? leaf : line,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton(
+                    onPressed: next,
+                    child: Text(tr(at == pages - 1 ? 'tourStart' : 'tourNext')),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget languageChoice() => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: 8,
+    runSpacing: 4,
+    children: [
+      for (final entry in languages.entries)
+        ChoiceChip(
+          label: Text(entry.value),
+          selected: entry.key == locale,
+          onSelected: (_) {
+            Haptics.choice();
+            setState(() => locale = entry.key);
+            widget.onLanguage(entry.key);
+          },
+        ),
+    ],
+  );
+
+  /// A picture on yellow over its words. All of it scrolls when large text
+  /// leaves too little room.
+  Widget page(Widget picture, String title, String words, {Widget? extra}) {
+    final text = Theme.of(context).textTheme;
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        child: Column(
+          children: [
+            ColoredBox(
+              color: mango,
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 10, top: 4),
+                        child: TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: TextButton.styleFrom(foregroundColor: ink),
+                          child: Text(tr('tourSkip')),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      height: (box.maxHeight * .46).clamp(250, 400),
+                      width: double.infinity,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 18),
+                        // Pictures keep their shape at any text size.
+                        child: ExcludeSemantics(
+                          child: MediaQuery.withNoTextScaling(
+                            child: FittedBox(child: picture),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const PacketEdge(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(28, 18, 28, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: text.headlineSmall,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    words,
+                    textAlign: TextAlign.center,
+                    style: text.bodyLarge?.copyWith(color: soft),
+                  ),
+                  if (extra != null) ...[const SizedBox(height: 18), extra],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+const _print = TextStyle(
+  fontFamily: 'Anek Latin',
+  color: ink,
+  fontSize: 11,
+  height: 1.35,
+  letterSpacing: 0,
+);
+
+/// Made-up print, as on the back of a pack.
+class _Label extends StatelessWidget {
+  const _Label({this.mark = false});
+
+  /// Boxes round the parts that matter.
+  final bool mark;
+
+  Widget part(Widget child) => Container(
+    margin: const EdgeInsets.only(bottom: 7),
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+    decoration: BoxDecoration(
+      color: mark ? amber : null,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: mark ? leaf : Colors.transparent, width: 2),
+    ),
+    child: child,
+  );
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 220,
+    padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x33000000),
+          blurRadius: 18,
+          offset: Offset(0, 8),
+        ),
+      ],
+    ),
+    child: DefaultTextStyle(
+      style: _print,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          part(
+            const Text(
+              'INGREDIENTS: Wheat flour, sugar, palm oil, milk solids, salt, emulsifier (INS 322).\nCONTAINS WHEAT, MILK.',
+            ),
+          ),
+          part(
+            Column(
+              children: [
+                for (final (name, amount) in [
+                  ('NUTRITION', 'per 100 g'),
+                  ('Energy', '482 kcal'),
+                  ('Total sugars', '24.6 g'),
+                  ('Added sugars', '22.1 g'),
+                  ('Sodium', '312 mg'),
+                ])
+                  Container(
+                    decoration: const BoxDecoration(
+                      border: Border(bottom: BorderSide(color: line)),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name,
+                            style: name == 'NUTRITION'
+                                ? const TextStyle(fontWeight: FontWeight.w700)
+                                : null,
+                          ),
+                        ),
+                        Text(
+                          amount,
+                          style: name == 'NUTRITION'
+                              ? const TextStyle(fontWeight: FontWeight.w700)
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          part(const Text('NET QUANTITY: 200 g')),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A label with the reading line across it.
+class _Scanned extends StatelessWidget {
+  const _Scanned();
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: Alignment.center,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(40, 8, 40, 30),
+        child: Transform.rotate(angle: -.05, child: const _Label()),
+      ),
+      Positioned(
+        left: 0,
+        right: 0,
+        child: Container(
+          height: 5,
+          decoration: BoxDecoration(
+            color: leaf,
+            borderRadius: BorderRadius.circular(3),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x66123c2f),
+                blurRadius: 18,
+                spreadRadius: 4,
+              ),
+            ],
+          ),
+        ),
+      ),
+      // The word for sugar in the four Indian languages.
+      const Positioned(
+        bottom: 0,
+        child: _Tag('சர்க்கரை · చక్కెర · चीनी · ಸಕ್ಕರೆ'),
+      ),
+    ],
+  );
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.words, {this.icon});
+  final String words;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    decoration: BoxDecoration(
+      color: leaf,
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[
+          Icon(icon, size: 16, color: mango),
+          const SizedBox(width: 6),
+        ],
+        Text(
+          words,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The parts of a pack to include in the photo.
+class _Pack extends StatelessWidget {
+  const _Pack({required this.tr});
+  final String Function(String key) tr;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const _Label(mark: true),
+      const SizedBox(width: 12),
+      SizedBox(
+        height: 250,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Tag(tr('ingredients'), icon: Icons.check),
+            _Tag(tr('nutrition'), icon: Icons.check),
+            _Tag(tr('tagWeight'), icon: Icons.check),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// One good photo and three that are hard to read.
+class _GoodPhoto extends StatelessWidget {
+  const _GoodPhoto({required this.tr});
+  final String Function(String key) tr;
+
+  Widget shot(BuildContext context, String key, bool good, Widget label) =>
+      SizedBox(
+        width: 146,
+        child: Column(
+          children: [
+            Container(
+              height: 104,
+              width: 146,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: const Color(0xff4a4038),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: good ? leaf : Colors.white, width: 4),
+              ),
+              child: label,
+            ),
+            const SizedBox(height: 5),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  good ? Icons.check_circle : Icons.cancel,
+                  size: 18,
+                  color: ink,
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      tr(key),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w600,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    const near = FittedBox(fit: BoxFit.cover, child: _Label());
+    return SizedBox(
+      width: 306,
+      child: Wrap(
+        spacing: 14,
+        runSpacing: 10,
+        children: [
+          shot(context, 'photoGood', true, near),
+          shot(
+            context,
+            'photoFar',
+            false,
+            const Center(
+              child: SizedBox(height: 44, child: FittedBox(child: _Label())),
+            ),
+          ),
+          shot(
+            context,
+            'photoBlurred',
+            false,
+            ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(sigmaX: 3.2, sigmaY: 3.2),
+              child: near,
+            ),
+          ),
+          shot(
+            context,
+            'photoDark',
+            false,
+            const Stack(
+              fit: StackFit.expand,
+              children: [
+                near,
+                ColoredBox(color: Color(0xd9000000)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A made-up result.
+class _Example extends StatelessWidget {
+  const _Example({required this.tr});
+  final String Function(String key) tr;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    Widget strip(IconData icon, String words, {bool strong = false}) =>
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: strong ? amber : pale,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: strong ? amberInk : leaf),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  words,
+                  style: text.bodyMedium?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+    return Container(
+      width: 310,
+      padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '49.2 g',
+            style: text.displayLarge?.copyWith(
+              fontSize: 50,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -2,
+              height: 1.15,
+              color: ink,
+            ),
+          ),
+          Text(
+            '${tr('totalSugars')} · ${tr('thisPack')}',
+            style: text.bodyMedium?.copyWith(color: soft),
+          ),
+          strip(
+            Icons.campaign_outlined,
+            '${tr('t_allergen')}: ${tr('a_milk')}, ${tr('a_gluten')}',
+            strong: true,
+          ),
+          strip(Icons.mic_none, tr('s_dates')),
+          strip(Icons.volume_up_outlined, tr('readAll')),
+        ],
+      ),
+    );
+  }
+}
+
+class _Family extends StatelessWidget {
+  const _Family();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 280,
+    height: 220,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        for (final (x, size, icon) in [
+          (-.95, 96.0, Icons.face_3),
+          (.95, 96.0, Icons.face_6),
+          (0.0, 132.0, Icons.face),
+        ])
+          Align(
+            alignment: Alignment(x, .1),
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: x == 0 ? leaf : Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: mango, width: 5),
+              ),
+              child: Icon(icon, size: size * .55, color: x == 0 ? mango : leaf),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// How the app works, for whenever someone wants it again.
+class HelpPage extends StatelessWidget {
+  const HelpPage({
+    super.key,
+    required this.locale,
+    required this.onTour,
+    required this.onFamily,
+    required this.onQuick,
+    this.reminders,
+    this.onReminders,
+    this.onAgreed,
+  });
+  final String locale;
+  final VoidCallback onTour;
+  final VoidCallback onFamily;
+  final VoidCallback onQuick;
+
+  /// The row to list these is shown only when there are some.
+  final Future<List<Reminder>>? reminders;
+  final VoidCallback? onReminders;
+
+  /// Null until the notices have been agreed to.
+  final VoidCallback? onAgreed;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: reminders,
+    builder: (context, found) => page(context, found.data?.isNotEmpty ?? false),
+  );
+
+  Widget page(BuildContext context, bool reminded) {
+    String tr(String key) => wording(locale, key);
+    final text = Theme.of(context).textTheme;
+    Widget row(IconData icon, String title, VoidCallback onTap) => ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+      leading: Icon(icon, color: leaf),
+      title: Text(title, style: text.titleMedium),
+      trailing: const Icon(Icons.chevron_right, color: soft),
+      onTap: onTap,
+    );
+    final rows = [
+      row(Icons.bolt, tr('quickTitle'), onQuick),
+      row(Icons.group_outlined, tr('tourFamily'), onFamily),
+      if (onReminders case final open? when reminded)
+        row(Icons.notifications_none, tr('remindList'), open),
+      if (onAgreed case final open?)
+        row(Icons.privacy_tip_outlined, tr('agreed'), open),
+    ];
+    return Scaffold(
+      body: Column(
+        children: [
+          ColoredBox(
+            color: mango,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(tr('help'), style: text.titleLarge),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      tooltip: tr('close'),
+                      color: ink,
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const PacketEdge(),
+          Expanded(
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: onTour,
+                      icon: const Icon(Icons.slideshow),
+                      label: Text(tr('helpTour')),
+                    ),
+                    const SizedBox(height: 14),
+                    Panel(
+                      icon: Icons.photo_camera_outlined,
+                      title: tr('howTitle'),
+                      children: [
+                        for (final (icon, step) in [
+                          (Icons.flip_camera_android_outlined, 'howSide'),
+                          (Icons.zoom_in, 'howClose'),
+                          (Icons.light_mode_outlined, 'howLight'),
+                          (Icons.photo_library_outlined, 'howParts'),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(icon, size: 24, color: leaf),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(tr(step), style: text.bodyLarge),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                    Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (final (index, row) in rows.indexed) ...[
+                            if (index > 0) const Divider(height: 1),
+                            row,
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

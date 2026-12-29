@@ -89,7 +89,7 @@ void main() {
   Object? started;
 
   void save(List<Person> people) => SharedPreferences.setMockInitialValues({
-    'guided': true,
+    'toured': true,
     'agreed': 'n',
     'language': 'en-IN',
     'people': jsonEncode([for (final person in people) person.saved]),
