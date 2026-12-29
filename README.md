@@ -44,7 +44,7 @@ A group is not a verdict on the food, because the amount matters. Ingredients we
 
 ## How it works
 
-The Android app uses Flutter and talks only to a FastAPI backend.
+The Android app uses Flutter and the website uses React. Both talk only to the same FastAPI backend.
 
 | Step | Done by |
 | --- | --- |
@@ -80,6 +80,28 @@ flutter run --dart-define=UTTACHATHU_API=https://uttachathu-ad4u.onrender.com
 ```
 
 Open [the health page](https://uttachathu-ad4u.onrender.com/health) first and wait for `"ok":true`, because the free server sleeps when nobody is using it. The app then asks for the access code. Get it privately from the team, and never commit it.
+
+## The website
+
+[web/](web/) is one site with two pages: the product page at `/` and the scanner at `/app/`. The scanner does what the Android app does, using the browser's camera or a chosen photo. A few things differ:
+
+- There is no small panel, because a website cannot open over other apps.
+- A reminder is saved as a calendar file, because a website cannot set a phone notification for a later day.
+- Vibration works only in browsers that support it. Safari on iPhone does not.
+- Photos, questions and recordings pass through Vercel on the way to our server. The agreement screen says so.
+
+To run it with Node 22 or newer:
+
+```powershell
+Set-Location web
+npm ci
+$env:UTTACHATHU_API = 'https://uttachathu-ad4u.onrender.com'   # leave out to use a backend on port 8000
+npm run dev
+```
+
+The product page is built from [docs/index.html](docs/index.html), so edit it there. The wording comes from the Android app: after changing `mobile/lib/copy.dart`, run `npm run words`. `npm run build` and `npm test` check the site.
+
+To put it online, import this repository in [Vercel](https://vercel.com/new) and keep the root directory as it is. [vercel.json](vercel.json) holds the build settings and the backend's address. It needs no secrets.
 
 ## Run locally
 
