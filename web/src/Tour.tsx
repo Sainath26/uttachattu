@@ -104,8 +104,8 @@ const Label = ({ mark = false }) => (
   </div>
 );
 
-/** The newest Android test version. docs/index.html links to the same file. */
-export const androidApp = 'https://github.com/Sainath26/uttachattu/releases/download/v0.1.2/Uttachathu-0.1.2.apk';
+/** The newest Android version. docs/index.html links to the same file. */
+export const androidApp = 'https://github.com/Sainath26/uttachattu/releases/download/v1.0.0/Uttachathu-1.0.0.apk';
 
 /** How it works, for whenever someone wants it again. */
 export function Help({ s }: View) {
