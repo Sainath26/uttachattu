@@ -169,5 +169,6 @@ it('makes the front page from the product page', () => {
   const page = productPage(readFileSync(new URL('../../docs/index.html', import.meta.url), 'utf8'));
   expect(page.match(/href="\/app\/"/g)).toHaveLength(5);
   expect(page).not.toContain('fonts.googleapis.com');
+  expect(page).toContain('src="../docs/film.mp4" poster="../docs/film.jpg"');
   expect(() => productPage('<html>')).toThrow();
 });

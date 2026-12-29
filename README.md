@@ -37,7 +37,7 @@ You can ask questions such as "How much sugar is in it?", "Is this vegetarian?",
 The Android app also remembers. It opens on **Today**, and no account is needed.
 
 - **Saved packs.** Every scan is saved as text, never as a photo. Search, open it without internet, rename it or delete it.
-- **What you ate.** Take it from a saved pack, and the calories come from the label. Or type a name and calories. If the calories aren't known, the day is marked incomplete instead of counting them as zero.
+- **What you ate.** Take it from a saved pack, and the calories come from the label. Or type a dish, such as “2 dosa”, and Sarvam AI estimates its calories. You can change the amount and the number, and the entry is marked as an estimate. If the calories aren't known, the day is marked incomplete instead of counting them as zero.
 - **Walks, runs and rides.** GPS records the route with the screen off. You see it on a map with the distance, pace, climb and time for each kilometre. Gym, yoga, swimming and other activities can be added by hand.
 - **Deficit or surplus** for each day and month. This needs your height, weight, age and sex. Everything else works without them.
 
@@ -86,7 +86,7 @@ The language model never writes a number or a sentence that you see.
 - **Our server keeps little.** A scan is held in memory and deleted after ten minutes, or sooner if you start another.
 - **Sarvam may keep data.** It documents a [45-day default](https://docs.sarvam.ai/doc-ai/resources/data-retention) for Document AI photos and results. The period for its other services depends on your Sarvam workspace.
 - **Names stay on the phone.** Only the allergies and conditions you tick are sent to our server with a question.
-- **The diary stays on the phone.** Saved packs, food, routes and your profile are never sent to us or to Sarvam. Removing the app deletes them, unless you save a copy first. That copy is a readable file with health and location data.
+- **The diary stays on the phone.** Saved packs, food, routes and your profile are never sent to us or to Sarvam. If you ask for a dish's calories, only the name you typed is sent, and our server doesn't keep it. Removing the app deletes them, unless you save a copy first. That copy is a readable file with health and location data.
 - **The map is your choice.** Maps come from [OpenFreeMap](https://openfreemap.org/), which can then tell roughly which area you are looking at. You can keep the route line without a map.
 - **WHO is never contacted during a scan.** The app uses a saved copy of its information.
 

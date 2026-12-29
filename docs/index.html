@@ -83,6 +83,7 @@ footer .try{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
 .ask .turn{border-top:1px solid #47695d;padding-top:24px;margin-top:32px}
 .ask figure{margin:0} .ask iframe{display:block;width:100%;aspect-ratio:9/19.5;border:0;border-radius:32px;background:#0e1311;box-shadow:0 0 0 8px #0e1311} .ask figcaption{margin-top:22px;font-size:16px;color:#c9dbd2;text-align:center}
 
+.film{background:var(--mango)} .film .in{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:clamp(40px,8vw,120px);align-items:center} .film p{font-size:20px;margin-top:20px;max-width:30em} .film video{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:32px;background:#0e1311;box-shadow:0 0 0 8px #0e1311}
 .more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px clamp(40px,7vw,100px);margin-top:clamp(40px,5vw,64px)}
 .more p{margin-top:6px;color:var(--soft);max-width:32em}
 .plan{border-top:1px solid var(--line)}
@@ -153,8 +154,8 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
  .hero{grid-template-columns:var(--gut) minmax(0,1fr) var(--gut)}
  .pitch{grid-area:1/2;padding:20px 0 36px} .pitch p{font-size:19px} .pack{grid-area:2/1/5/-1}
  .phone{grid-area:2/2;justify-self:center;margin-block:58px 0} .pick{grid-area:3/2;justify-content:center;padding:24px 0 0} .print{grid-area:4/2;padding:36px 0 40px}
- .pour,.pair,.ask .in,.more,.plan dl>div,footer .in{grid-template-columns:minmax(0,1fr)}
- .ask .in{gap:28px} .more{gap:28px} .ask .in{gap:52px} .ask figure{width:min(100%,300px);justify-self:center}
+ .pour,.pair,.ask .in,.film .in,.more,.plan dl>div,footer .in{grid-template-columns:minmax(0,1fr)}
+ .ask .in{gap:28px} .more{gap:28px} .ask .in,.film .in{gap:52px} .film video{width:min(100%,300px);justify-self:center} .ask figure{width:min(100%,300px);justify-self:center}
  .tour .in{grid-template-columns:minmax(0,1fr);gap:18px} .steps{min-height:0;order:1} .js .steps{min-height:176px} .js .steps li:not(.on){display:none} .js .steps li{border:0} .steps .on button{font-size:23px;padding-top:0} .steps i{margin:0 0 10px}
  .view{order:2} .stage{--u:calc(100cqw / 390);height:calc(var(--u)*600);margin-inline:calc(var(--gut)*-1);padding:0;overflow:hidden} .bag{left:calc(var(--u)*20);top:calc(var(--u)*24)} .cell,.ring{left:calc(var(--u)*50);top:calc(var(--u)*10)} .ctl{order:3;justify-content:center;margin:0} .tour .side{display:contents}
 }
@@ -191,6 +192,13 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
     <div class="say"><span data-k="askp">இந்தப் பொட்டலம் பற்றிக் கேளுங்கள்</span><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></i></div>
   </div></div>
 </div>
+
+<section class="band film" id="film"><div class="in">
+  <div><h2>The whole app in half a minute</h2>
+  <p>Scan a pack and read it in your language. Slide to your portion, or type a dish and get an estimate of its calories. Record a walk, run or ride, and see how the month adds up.</p>
+  <p>Your diary stays on your phone. There is no account and no copy online.</p></div>
+  <video src="film.mp4" poster="film.jpg" width="1080" height="1920" controls playsinline preload="none" aria-label="Uttachathu in half a minute. Music, with all words shown on screen."></video>
+</div></section>
 
 <section class="band tour" id="tour"><div class="in">
   <h2>From the pack to your phone</h2>
@@ -244,7 +252,7 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
       <ul><li>Use the camera, or choose a photo you already have.</li><li>Scan, slide to your portion, ask by voice and hear the answers, in all five languages.</li><li>Save a best before reminder to your calendar.</li></ul>
       <a class="open light" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a></div>
     <div class="droid"><h3>On Android</h3><p>In testing with the team. It does all of that, and more:</p>
-      <ul><li>A private diary. Saved packs, what you ate, and walks, runs and rides recorded by GPS add up to a calorie deficit or surplus for each day and month. It all stays on your phone.</li><li>A small scan panel over whatever is on screen. Hold the power button, or use the home screen or quick settings.</li><li>Reminders as phone notifications, even with the app closed.</li><li>Vibrations you can feel while it scans and as you slide the portion.</li></ul></div>
+      <ul><li>A private diary. Saved packs, what you ate, with calories estimated for a dish you type, and walks, runs and rides recorded by GPS add up to a calorie deficit or surplus for each day and month. It all stays on your phone.</li><li>A small scan panel over whatever is on screen. Hold the power button, or use the home screen or quick settings.</li><li>Reminders as phone notifications, even with the app closed.</li><li>Vibrations you can feel while it scans and as you slide the portion.</li></ul></div>
   </div>
 </div></section>
 
@@ -297,7 +305,7 @@ footer p{font-size:17px} footer p+p{margin-top:10px}
 <footer><div class="in">
   <div><h2>Have a packet nearby?</h2><p class="try"><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a><a href="https://github.com/Sainath26/uttachattu">See the code on GitHub</a></p></div>
   <div><p>The name comes from <span lang="ta">ஊட்டச்சத்து</span>, Tamil for nutrition. Made with Sarvam AI for the <a href="https://www.sarvam.ai/year-end-hackathon">Sarvam Year-End Hackathon</a>.</p>
-  <p>Apart from the video, the drink and screens on this page are illustrations. Always check the packet itself, especially for allergies.</p></div>
+  <p>Apart from the videos, the drink and screens on this page are illustrations. Always check the packet itself, especially for allergies.</p></div>
 </div></footer>
 <script>{
 const T=window.T={ta:{},te:{letter:"అ",name:"తెలుగు",aloud:"అన్నీ చదివి వినిపించు",share:"షేర్ చేయండి",askp:"ఈ ప్యాకెట్ గురించి అడగండి",sugar:"మొత్తం చక్కెర",whole:"మొత్తం ప్యాక్",energy:"శక్తి",protein:"ప్రోటీన్",ing:"పదార్థాలు",list:"నీరు, పాలు, చక్కెర, ఆమ్లత నియంత్రకం (INS 330), రంగు (INS 110)",all:"అలెర్జీ సమాచారం",nut:"వేరుశెనగలు ఉండవచ్చు"},hi:{letter:"अ",name:"हिन्दी",aloud:"सब कुछ पढ़कर सुनाएँ",share:"शेयर करें",askp:"इस पैकेट के बारे में पूछें",sugar:"कुल चीनी",whole:"पूरा पैक",energy:"ऊर्जा",protein:"प्रोटीन",ing:"सामग्री",list:"पानी, दूध, चीनी, अम्लता नियामक (INS 330), रंग (INS 110)",all:"एलर्जी की जानकारी",nut:"मूंगफली हो सकती है"},kn:{letter:"ಅ",name:"ಕನ್ನಡ",aloud:"ಎಲ್ಲವನ್ನೂ ಓದಿ ಹೇಳಿ",share:"ಹಂಚಿಕೊಳ್ಳಿ",askp:"ಈ ಪ್ಯಾಕೆಟ್ ಬಗ್ಗೆ ಕೇಳಿ",sugar:"ಒಟ್ಟು ಸಕ್ಕರೆ",whole:"ಇಡೀ ಪ್ಯಾಕ್",energy:"ಶಕ್ತಿ",protein:"ಪ್ರೋಟೀನ್",ing:"ಪದಾರ್ಥಗಳು",list:"ನೀರು, ಹಾಲು, ಸಕ್ಕರೆ, ಆಮ್ಲೀಯತೆ ನಿಯಂತ್ರಕ (INS 330), ಬಣ್ಣ (INS 110)",all:"ಅಲರ್ಜಿ ಮಾಹಿತಿ",nut:"ಕಡಲೆಕಾಯಿ ಇರಬಹುದು"},en:{letter:"A",name:"English",aloud:"Read everything aloud",share:"Share",askp:"Ask about this packet",sugar:"Total sugars",whole:"Whole pack",energy:"Energy",protein:"Protein",ing:"Ingredients",list:"Water, milk, sugar, acidity regulator (INS 330), colour (INS 110)",all:"Allergen statement",nut:"May contain peanuts"}};
