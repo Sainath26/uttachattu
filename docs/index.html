@@ -26,7 +26,7 @@ p{text-wrap:pretty}.lead{font-size:clamp(19px,1.7vw,24px);line-height:1.4;max-wi
 .paper{background:var(--paper)}.yellow{background:var(--mango)}.green{background:var(--leaf);color:#fff}.dark{background:var(--night);color:#fff}
 .green .soft,.dark .soft{color:#b9c9bf}
 .open{display:inline-block;background:var(--leaf);color:#fff;text-decoration:none;font-weight:600;padding:9px 20px;border-radius:99px;transition:transform .25s var(--ease)}
-.open:hover{transform:scale(1.04)}.open.big{font-size:20px;padding:14px 30px}.open.sun{background:var(--mango);color:var(--ink)}
+.open:hover{transform:scale(1.04)}.open.big{font-size:20px;padding:14px 30px}.open.line{background:none;color:var(--leaf);box-shadow:inset 0 0 0 2.5px var(--leaf)}.hero .try{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.open.sun{background:var(--mango);color:var(--ink)}
 nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);transition:background .35s,color .35s;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 nav .in{display:flex;align-items:center;gap:28px;height:60px;font-size:16px}nav b{font-size:21px;font-weight:700;margin-right:auto}nav b a{text-decoration:none}
 nav .in>a:not(.open){text-decoration:none;color:var(--soft);padding-block:12px}nav .in>a:not(.open):hover{color:var(--ink)}nav .in>a{transition:color .35s,background .35s,transform .25s var(--ease)}
@@ -170,8 +170,8 @@ nav .in{gap:16px}nav .in>a:not(.open){display:none}
 <section class="hero yellow"><div class="in">
   <h1>Know your food. Track your activity. On your phone.</h1>
   <p class="lead">Scan a packet and read it in your own language. Add up what you eat. Record your walks, runs and rides. See what it all comes to.</p>
-  <p class="try"><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a></p>
-  <p class="small">Scanning works in your browser, with an access code from the team for now. The whole app runs on Android and is in testing.</p>
+  <p class="try"><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a><a class="open big line" href="https://github.com/Sainath26/uttachattu/releases/download/v0.1.0/Uttachathu-0.1.0-test.apk">Download for Android</a></p>
+  <p class="small">Scan in your browser, or get the whole app as an Android test version. <a href="https://github.com/Sainath26/uttachattu/releases/tag/v0.1.0">How to install it</a>. Scanning needs an access code from the team for now.</p>
 </div>
 <div class="trio"><div class="phone"><img src="shots/read-ta.webp" width="600" height="1301" alt="A food label read in Tamil, with 15 g of sugar in the whole pack" decoding="async"></div><div class="phone"><img src="shots/today-3.webp" width="600" height="1301" alt="Today’s screen, with a deficit of 1,010 kcal" decoding="async"></div><div class="phone"><img src="shots/live-44.webp" width="600" height="1301" alt="A run being recorded, with its route" decoding="async"></div></div>
 <div class="crimp"></div></section>
@@ -308,7 +308,7 @@ nav .in{gap:16px}nav .in>a:not(.open){display:none}
   <h2 class="rise">Where you can use it.</h2>
   <div class="pair">
     <div class="yellow rise"><h3>In your browser</h3><p>Scan a label, slide to your portion, ask by voice and hear the answer. It works on a phone or a computer, with nothing to install. You need an access code from the team for now.</p><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a></div>
-    <div class="green rise"><h3>On Android</h3><p>All of that, and the diary: saved packs, food, activity, days and months. It also has the small scan panel, notifications and vibrations.</p><p class="end">In testing with the team</p></div>
+    <div class="green rise"><h3>On Android</h3><p>All of that, and the diary: saved packs, food, activity, days and months. It also has the small scan panel, notifications and vibrations.</p><p>This is a test version for Android 7 or newer on a 64-bit (arm64) phone. It isn’t on the Play Store, so Android may ask you to allow the install. <a href="https://github.com/Sainath26/uttachattu/releases/tag/v0.1.0">See the steps</a>.</p><a class="open big sun" href="https://github.com/Sainath26/uttachattu/releases/download/v0.1.0/Uttachathu-0.1.0-test.apk">Download for Android</a></div>
   </div>
   <dl class="plan">
     <div><dt>Before launch</dt><dd>Trying it on many more real packets, voices and walks, and having fluent speakers check every language.</dd></div>
@@ -319,7 +319,7 @@ nav .in{gap:16px}nav .in>a:not(.open){display:none}
 <div class="crimp"></div>
 <footer class="yellow"><div class="in">
   <h2>Have a packet nearby?</h2>
-  <p class="try"><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a><a href="https://github.com/Sainath26/uttachattu">See the code on GitHub</a></p>
+  <p class="try"><a class="open big" href="https://uttachattu-sqtr.vercel.app/app/">Try it out here</a><a class="open big line" href="https://github.com/Sainath26/uttachattu/releases/download/v0.1.0/Uttachathu-0.1.0-test.apk">Download for Android</a><a href="https://github.com/Sainath26/uttachattu">See the code on GitHub</a></p>
   <div class="fine"><p>The name comes from <span lang="ta">ஊட்டச்சத்து</span>, Tamil for nutrition. Made with Sarvam AI for the <a href="https://www.sarvam.ai/year-end-hackathon">Sarvam Year-End Hackathon</a>.</p>
   <p>The screens and numbers on this page are examples. Calories are estimates. Always check the packet itself, especially for allergies.</p></div>
 </div></footer>
