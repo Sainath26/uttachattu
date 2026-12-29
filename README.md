@@ -1,6 +1,8 @@
 # Uttachathu
 
-[See the product page](https://sainath26.github.io/uttachattu/), which has an animated tour of the features.
+**[Open the web app](https://uttachattu-sqtr.vercel.app)** to see an animated tour of the features and scan a label in your browser. It needs a camera or a photo of a label, and an access code from the team. The first connection can take up to a minute while the free server wakes.
+
+There is also an [Android app](#run-with-the-online-backend) in development.
 
 Ask a food packet a question in your own language, and see the proof on the label.
 
@@ -83,7 +85,9 @@ Open [the health page](https://uttachathu-ad4u.onrender.com/health) first and wa
 
 ## The website
 
-[web/](web/) is one site with two pages: the product page at `/` and the scanner at `/app/`. The scanner does what the Android app does, using the browser's camera or a chosen photo. A few things differ:
+The site is online at [uttachattu-sqtr.vercel.app](https://uttachattu-sqtr.vercel.app), and each push to `main` updates it.
+
+[web/](web/) is one site with two pages: the product page at `/` and the [scanner](https://uttachattu-sqtr.vercel.app/app/) at `/app/`. The scanner does what the Android app does, using the browser's camera or a chosen photo. A few things differ:
 
 - There is no small panel, because a website cannot open over other apps.
 - A reminder is saved as a calendar file, because a website cannot set a phone notification for a later day.
@@ -101,7 +105,7 @@ npm run dev
 
 The product page is built from [docs/index.html](docs/index.html), so edit it there. The wording comes from the Android app: after changing `mobile/lib/copy.dart`, run `npm run words`. `npm run build` and `npm test` check the site.
 
-To put it online, import this repository in [Vercel](https://vercel.com/new) and keep the root directory as it is. [vercel.json](vercel.json) holds the build settings and the backend's address. It needs no secrets.
+To put your own copy online, import this repository in [Vercel](https://vercel.com/new) and leave **Root Directory** empty, even if Vercel suggests `web`. [vercel.json](vercel.json) holds the build settings and the backend's address. It needs no secrets.
 
 ## Run locally
 
