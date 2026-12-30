@@ -2,15 +2,40 @@
 
 **Know your food. Track your activity. On your phone.**
 
-Uttachathu reads the small English print on a food packet and shows it in English, Tamil, Telugu, Hindi or Kannada. On Android, it also keeps a private diary of what you eat and how you move, and shows what each day and month add up to.
+Uttachathu reads the small English print on a food packet and shows it in English, Tamil, Telugu, Hindi or Kannada. You can ask about the pack by voice and hear the answer. On Android, it also keeps a private diary of what you eat and how you move.
 
-**[See the product page](https://uttachattu-sqtr.vercel.app)**, **[scan a label in your browser](https://uttachattu-sqtr.vercel.app/app/)** or **[download the Android app](https://github.com/Sainath26/uttachattu/releases/tag/v1.0.0)**. No sign-up or code is needed. The first connection can take up to a minute while the free server wakes. The Android app has everything. It needs Android 7 or newer on a 64-bit (arm64) phone, and the download page has the steps.
+Our entry for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), built on five Sarvam AI services.
+
+## Try it
+
+1. **[Watch the demo](https://youtu.be/WuP3zKRFKOQ)** (3 minutes).
+2. **[Scan a label in your browser](https://uttachattu-sqtr.vercel.app/app/)**, on a phone or a computer. There is nothing to install.
+3. **[Download the Android app](https://github.com/Sainath26/uttachattu/releases/tag/v1.0.0)** for everything, including the diary. It needs Android 7 or newer on a 64-bit (arm64) phone.
+
+No sign-up or code is needed. Two things to know first:
+
+- The first connection can take up to a minute while our free server wakes.
+- Everyone shares a limit of 100 calls to each Sarvam service, which starts again when the server restarts. If scans stop working, the limit may have run out.
+
+There is also a [product page](https://uttachattu-sqtr.vercel.app).
 
 | Read a label | Ask about it | See your day | Record a run |
 | --- | --- | --- | --- |
 | <img src="docs/shots/read-ta.webp" width="190" alt="A label read in Tamil, with 15 g of sugar in the whole pack"> | <img src="docs/shots/ask-en.webp" width="190" alt="A question about diabetes, answered with the sugar in the pack and advice to check with a doctor"> | <img src="docs/shots/today-3.webp" width="190" alt="Today's screen, with a deficit of 1,010 kcal"> | <img src="docs/shots/live-44.webp" width="190" alt="A run being recorded, with its route"> |
 
 These are the app's own screens with example data.
+
+## Where Sarvam AI comes in
+
+| Sarvam service | What it does here |
+| --- | --- |
+| **Document AI** | Reads the text and tables in the label photo |
+| **Sarvam Translate** | Puts ingredients and allergen statements into your language |
+| **Saaras** | Turns a spoken question into text |
+| **Sarvam 105B** | Works out what you are asking, and estimates the calories in a dish you type |
+| **Bulbul** | Reads the result and the answers aloud |
+
+**The language model never writes an answer or a label number.** Our own code finds the facts on the label, does the sums and writes the answer, and each fact points to the printed words behind it. The one number the model gives is the calorie estimate for a dish, which is marked as an estimate and can be changed.
 
 ## The problem
 
@@ -99,119 +124,40 @@ The Android app uses Flutter and the website uses React. Both talk only to our o
 | Read the answer aloud | Sarvam Bulbul |
 | Add up food, activity and the deficit | Our code, on the phone |
 
-The language model never writes an answer or a label number. The one number it gives is the calorie estimate for a dish you type, which is marked as an estimate and can be changed.
-
 ## Privacy
 
-- **You agree once.** Before the first photo is sent, one screen explains what goes to Sarvam: photos, questions, voice recordings and text to be read aloud. It covers later scans too. The app asks again only if these notices change. To read them again, tap **?** and then **What you agreed to**.
+- **You agree once.** Before the first photo is sent, one screen explains what goes to Sarvam: photos, label text, questions, voice recordings, dish names and text to be read aloud. It covers later scans too. The app asks again only if these notices change. To read them again, tap **?** and then **What you agreed to**.
 - **You choose each photo.** A photo leaves the phone only when you tap **Send photo**, or **Scan** in the small panel.
 - **Our server keeps little.** It has no database. A scan is held in memory and deleted after ten minutes, or sooner if you start another.
 - **The Sarvam key stays on the server.** The app never holds it.
 - **Sarvam may keep data.** It documents a [45-day default](https://docs.sarvam.ai/doc-ai/resources/data-retention) for Document AI photos and results. The period for its other services depends on your Sarvam workspace.
 - **Names stay on the phone.** Only the allergies and conditions you tick are sent to our server with a question.
-- **The diary stays on the phone.** Saved packs, food, routes and your profile are never sent to us or to Sarvam. If you ask for a dish's calories, only the name you typed is sent, and our server doesn't keep it. Removing the app deletes them, unless you save a copy first. That copy is a readable file with health and location data.
+- **The diary stays on the phone.** Saved packs, food, routes and your profile are never sent to us or to Sarvam. If you ask for a dish's calories, only the name you typed is sent. It goes through our server, which doesn't keep it, to Sarvam. Removing the app deletes them, unless you save a copy first. That copy is a readable file with health and location data.
 - **The map is your choice.** Maps come from [OpenFreeMap](https://openfreemap.org/), which can then tell roughly which area you are looking at. You can keep the route line without a map.
 - **WHO is never contacted during a scan.** The app uses a saved copy of its information.
 
-## Run with the online backend
+## Known limits
 
-You do not need Python or a Sarvam key for this. Connect an Android phone with USB debugging on, open the repository root in VS Code with the Flutter extension, choose **Uttachathu (online backend)** under **Run and Debug**, and press **F5**. Or use a terminal:
+- **Hard photos.** Faint stamps, glare and tilted vegetarian marks can still be missed. We have used the app on an Android phone with real packs. Dates, the vegetarian mark, the maker and the WHO groups have been checked mostly with generated labels.
+- **Activity recording** passes automated tests with made-up routes, but has not yet been tried on a real walk.
+- **Languages.** The Tamil, Telugu, Hindi and Kannada wording still needs checking by fluent speakers. The detailed privacy notices are in English only, with a short summary in all five languages.
 
-```powershell
-Set-Location mobile
-flutter pub get
-flutter run --dart-define=UTTACHATHU_API=https://uttachathu-ad4u.onrender.com
-```
+Always check the pack itself, especially for allergies and dates.
 
-Open [the health page](https://uttachathu-ad4u.onrender.com/health) first and wait for `"ok":true`, because the free server sleeps when nobody is using it.
+## What's next
 
-## The website
+- Many more real packs, voices and walks, and fluent speakers to check every language.
+- A server that is always on, with limits for each person instead of one shared limit.
+- A private signing key for the Android app, and a privacy policy.
 
-The site is online at [uttachattu-sqtr.vercel.app](https://uttachattu-sqtr.vercel.app), and each push to `main` updates it.
+## For developers
 
-[web/](web/) is one site with two pages: the product page at `/` and the [scanner](https://uttachattu-sqtr.vercel.app/app/) at `/app/`. The scanner does what the Android app does, using the browser's camera or a chosen photo. A few things differ:
+| Folder | What is in it |
+| --- | --- |
+| [mobile/](mobile/) | The Android app, in Flutter and Kotlin |
+| [web/](web/) | The website, in React |
+| [backend/](backend/) | The server, in Python with FastAPI |
+| [docs/](docs/) | The product page |
+| [specs/](specs/) | What we planned for each version |
 
-- There is no diary or activity recording.
-- There is no small panel, because a website cannot open over other apps.
-- A reminder is saved as a calendar file, because a website cannot set a phone notification for a later day.
-- Vibration works only in browsers that support it. Safari on iPhone does not.
-- Photos, questions and recordings pass through Vercel on the way to our server. The agreement screen says so.
-
-To run it with Node 22 or newer:
-
-```powershell
-Set-Location web
-npm ci
-$env:UTTACHATHU_API = 'https://uttachathu-ad4u.onrender.com'   # leave out to use a backend on port 8000
-npm run dev
-```
-
-The product page is built from [docs/index.html](docs/index.html), so edit it there. The wording comes from the Android app: after changing `mobile/lib/copy.dart`, run `npm run words`. `npm run build` and `npm test` check the site.
-
-To put your own copy online, import this repository in [Vercel](https://vercel.com/new) and leave **Root Directory** empty, even if Vercel suggests `web`. [vercel.json](vercel.json) holds the build settings and the backend's address. It needs no secrets.
-
-## Run locally
-
-Use Python 3.12, Flutter 3.50.4, JDK 21 and Android SDK 36. On Windows, clone to an ASCII-only path for the Android build.
-
-If you have the dedicated Windows toolchain installed, run `. .\scripts\Use-LocalToolchain.ps1` from the repository root to select it for your current terminal.
-
-```powershell
-Set-Location backend
-py -3.12 -m venv .venv
-& .venv/Scripts/python.exe -m pip install -r requirements.lock
-& .venv/Scripts/python.exe -m uvicorn app.main:new_app --factory --host 127.0.0.1 --port 8000
-```
-
-In a second terminal, open the repository root and run the app on a connected Android phone or emulator.
-
-```powershell
-adb reverse tcp:8000 tcp:8000
-Set-Location mobile
-flutter pub get
-flutter run
-```
-
-Tap **Open synthetic example** to try the flow without a Sarvam account. For a live scan, copy [.env.example](.env.example) to `.env` at the repository root, and supply your Sarvam key. Restart the backend. If you set the optional access code, the app asks for it. The app shows your processing notices once, on the agreement screen before the first photo. If you change a notice, everyone is asked to agree again.
-
-## Checks
-
-Run `python -m pytest -q -m "not live"` from the backend environment and `flutter analyze` and `flutter test` from `mobile/`. After changing a file in `backend/reference/`, run `python -m tools.build_reference`.
-
-Live checks are opt-in because they use paid Sarvam calls. They use generated labels and generated speech.
-
-```powershell
-Set-Location backend
-$env:UTTACHATHU_LIVE_TEST = '1'
-& .venv/Scripts/python.exe -m pytest -q -s -m live
-```
-
-## Where it stands
-
-We have used the app on an Android phone with real packs, and fixed problems found that way. The newest parts (dates, the vegetarian mark, the maker and the WHO groups) have been checked mostly with generated labels, so they need more real packs. Faint stamps, glare and tilted marks can still be missed. Always check the pack itself, especially for allergies and dates.
-
-The diary and activity recording are new. They pass automated tests with made-up food and routes, but have not yet been tried on a real walk.
-
-The Tamil, Telugu, Hindi and Kannada wording is a draft that fluent speakers still need to check.
-
-The detailed privacy notices are in English only. The short summary above them is in all five languages.
-
-Questions, voice and read-aloud are off by default in live mode. Turn them on with the settings in [.env.example](.env.example) after confirming the processing terms and your Sarvam data retention period.
-
-### Put the backend online
-
-[render.yaml](render.yaml) sets the backend up on [Render](https://render.com). Choose **New > Blueprint**, pick this repository, and type in your Sarvam key. Anyone can then use the server, up to its call limit. To ask for a code instead, add `UTTACHATHU_ACCESS_KEY` in Render. Then build the app with the address Render gives you:
-
-```powershell
-flutter build apk --release --dart-define=UTTACHATHU_API=https://your-service.onrender.com
-```
-
-The free plan sleeps after 15 minutes without use, so the first scan after a break can fail while it wakes. The call limit starts again each time the server restarts.
-
-### Before a public launch
-
-- Use an always-on plan. Scans are held in memory, so run a single server process.
-- Add limits for each user, and review `UTTACHATHU_REQUEST_LIMIT`, which stops each paid service after a set number of calls.
-- Sign the release build with a private key. It uses the debug key now.
-- Publish a privacy policy and translate the detailed notices.
-- Have fluent speakers check the wording, and try many more real packs.
+[DEVELOPING.md](DEVELOPING.md) explains how to run, test and host each part.
